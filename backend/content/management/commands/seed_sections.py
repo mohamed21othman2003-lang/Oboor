@@ -211,7 +211,7 @@ NEWS_CATEGORIES = [
     ("أخبار المراكز", "Center News", None),
     ("الفعاليات", "Events", None),
     ("الورش التدريبية", "Training Workshops", None),
-    ("التوعية الأسرية", "Family Awareness", None),
+    ("المكتبة التوعوية", "Awareness Library", None),
 ]
 
 

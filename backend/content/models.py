@@ -6,7 +6,7 @@ class NewsArticle(models.Model):
         ("workshops", "الورش التدريبية"),
         ("center", "أخبار المراكز"),
         ("events", "الفعاليات"),
-        ("articles", "التوعية الأسرية"),
+        ("articles", "المكتبة التوعوية"),
     ]
     slug = models.SlugField("المعرّف (slug)", max_length=120, unique=True)
     section = models.CharField("القسم", max_length=20, choices=SECTIONS)
