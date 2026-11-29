@@ -72,3 +72,8 @@ backend/staticfiles/
 
 # GA4 service-account key (secret — never commit)
 backend/secrets/
+
+# design exports / screenshots dropped at the repo root
+/*.png
+/*.jpg
+/*.jpeg
