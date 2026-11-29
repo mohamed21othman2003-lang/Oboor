@@ -209,7 +209,8 @@ export default function CollectionEditor({ type, id }: { type: string; id: strin
       if (type === "branches" && f.base === "manager" && !SHOW_BRANCH_MANAGER) continue;
       if (type === "site" && f.base === "privacy_label" && !HAS_PRIVACY_PAGE) continue;
       // بطاقات البرامج/الخدمات/التقنيات: الاسم بيتاخد من صفحة العنصر المرتبط (مصدر واحد) ⇒ نخفي خانة الاسم هنا
-      if (type === "service-cards" && f.base === "title") continue;
+      // (البطاقة الجديدة: الاسم مطلوب عند الإنشاء ⇒ يظهر فقط وقت الإضافة)
+      if (type === "service-cards" && f.base === "title" && !isNew) continue;
       // الأخبار: حقول كارت الفعالية تظهر فقط للفعاليات والورش
       if (type === "news" && EVENT_FIELDS.has(f.name) && !["events", "workshops"].includes(String(values.section ?? ""))) continue;
       // بطاقات التقييم: «عدد الأسئلة» يُحسب تلقائياً من قائمة الأسئلة، فنخفي الحقل اليدوي
@@ -230,7 +231,7 @@ export default function CollectionEditor({ type, id }: { type: string; id: strin
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fields, baseline, type, values.section, sectionBlock, isLinkBlock, groupField, en]);
+  }, [fields, baseline, type, values.section, sectionBlock, isLinkBlock, groupField, en, isNew]);
 
   // تقسيم الحقول إلى أقسام مرئية بعناوين بارزة (حسب FIELD_SECTIONS)؛ الحقول غير المُدرَجة في «إعدادات»
   const sectionGroups = useMemo(() => {
