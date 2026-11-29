@@ -21,6 +21,8 @@ export default async function CtaSection({
   showApply = true,
   showBranches = true,
   starBadge = false,
+  whatsappLabel,
+  branchesLabel,
 }: {
   locale: Locale;
   title: React.ReactNode;
@@ -31,6 +33,8 @@ export default async function CtaSection({
   showApply?: boolean;
   showBranches?: boolean;
   starBadge?: boolean;
+  whatsappLabel?: string;
+  branchesLabel?: string;
 }) {
   const whatsapp = await getWhatsAppUrl();
   return (
@@ -69,12 +73,12 @@ export default async function CtaSection({
           )}
           <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#2ba73e] px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:w-auto sm:min-w-[190px]">
             <WhatsappIcon />
-            {pick(locale, "تواصل عبر الواتساب", "Contact via WhatsApp")}
+            {whatsappLabel ?? pick(locale, "تواصل عبر الواتساب", "Contact via WhatsApp")}
           </a>
           {showBranches && (
             <Link href="/branches" className="flex w-full items-center justify-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-ink transition-colors hover:bg-surface sm:w-auto sm:min-w-[190px]">
               <PinIcon />
-              {pick(locale, "اعثر على أقرب فرع", "Find Nearest Branch")}
+              {branchesLabel ?? pick(locale, "اعثر على أقرب فرع", "Find Nearest Branch")}
             </Link>
           )}
         </div>

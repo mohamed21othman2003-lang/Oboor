@@ -216,7 +216,7 @@ export default function CollectionEditor({ type, id }: { type: string; id: strin
       // شارتا الهيرو: تظهران فقط في «المقدمة العلوية» بصفحة «عن عبور»
       if (BADGE_FIELDS.has(f.name) && !(type === "sections" && String(values.page ?? "") === "about" && sectionBlock === "hero")) continue;
       // الترويسة الصغيرة (eyebrow): تظهر لأقسام محدّدة + كل عناصر بلوك «الكل» (عناوين أقسام الأخبار)
-      if (TAGLINE_FIELDS.has(f.name) && !(type === "sections" && (TAGLINE_KEYS.has(String(values.key ?? "")) || sectionBlock === "overview"))) continue;
+      if (TAGLINE_FIELDS.has(f.name) && !(type === "sections" && (TAGLINE_KEYS.has(String(values.key ?? "")) || TAGLINE_BLOCKS.has(sectionBlock) || (sectionBlock === "join" && values.key === "visual")))) continue;
       if (f.bilingual) {
         const ar = fields.find((x) => x.base === f.base && x.lang === "ar");
         const en = fields.find((x) => x.base === f.base && x.lang === "en");
@@ -814,6 +814,8 @@ const BADGE_FIELDS = new Set([
 // الترويسة الصغيرة (eyebrow) فوق العنوان — تظهر فقط لعناصر الأقسام التي تعرضها على الموقع
 const TAGLINE_FIELDS = new Set(["tagline_ar", "tagline_en"]);
 const TAGLINE_KEYS = new Set(["about-intro", "about-branches"]);
+// أقسام تعرض الـtagline على الموقع: شارة قسم التواصل السفلي (cta) + ترويسة أقسام «إعلامنا» (overview)
+const TAGLINE_BLOCKS = new Set(["overview", "cta"]);
 // حقول مقفولة (تُعرض للاطلاع فقط؛ تغييرها يكسر مكان المحتوى)
 const LOCKED_FIELDS = new Set(["block"]);
 // قوائم بطاقات — كل عنصر كائن بخانات معنونة بسيطة (بدل JSON)
@@ -1918,6 +1920,7 @@ function BlocksEditor({ ar, en, onChange }: { ar: unknown[]; en: unknown[]; onCh
         else if (kind === "agePrograms") body = (
           <>
             {sc("heading", tt("العنوان", "Heading"))}
+            {introField("intro")}
             <div className="rounded-xl border border-line bg-white p-3">
               <p className="mb-2 text-xs font-bold text-ink">{tt("بطاقة الكبار", "Adults Card")}</p>
               <div className="space-y-2">{nestScalar("adult", "title", tt("العنوان", "Title"))}{nestScalar("adult", "sub", tt("الوصف", "Description"))}{nestScalar("adult", "label", tt("الوسم", "Badge"))}</div>

@@ -146,7 +146,7 @@ export default async function TechniqueDetailPage({ params }: { params: Promise<
               {/* العنوان الرئيسي فقط حسب الشيت المعتمد: «تقنية <الاسم>» للأسماء اللاتينية،
                   والاسم العربي يُضاف تحته سطر لاتيني. باقي العناوين (ماذا يقدم…) تبقى بالاسم وحده. */}
               <h1 className="mt-4 text-4xl font-extrabold text-brand">
-                {locale !== "en" && !/[؀-ۿ]/.test(t.title) ? `تقنية ${t.title}` : t.title}
+                {locale !== "en" ? (!/[؀-ۿ]/.test(t.title) ? `تقنية ${t.title}` : t.title) : /technology$/i.test(t.title) ? t.title : `${t.title} Technology`}
               </h1>
               {locale !== "en" && TECH_LATIN_LINE[t.slug] && /[؀-ۿ]/.test(t.title) && (
                 <p dir="ltr" className="mt-1 text-start text-base font-semibold text-ink-soft">{TECH_LATIN_LINE[t.slug]}</p>

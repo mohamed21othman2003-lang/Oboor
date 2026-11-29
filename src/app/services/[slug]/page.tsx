@@ -97,7 +97,8 @@ function Block({ b }: { b: ClinicalBlock }) {
     return (
       <section className="bg-gradient-to-bl from-[#0d3d45] via-[#13505b] to-[#123749] py-16 text-white">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <h2 className="mb-10 text-center text-3xl font-extrabold">{b.heading}</h2>
+          <h2 className={`${b.intro ? "mb-3" : "mb-10"} text-center text-3xl font-extrabold`}>{b.heading}</h2>
+          {b.intro && <p className="mx-auto mb-10 max-w-3xl text-center text-sm leading-7 text-white/70">{b.intro}</p>}
           <div className="grid gap-5 sm:grid-cols-2">
             {/* Adult */}
             <div className="flex flex-col items-center rounded-2xl border border-white/10 bg-gradient-to-br from-[#1c4e57] to-[#215d68] p-7 text-center">
