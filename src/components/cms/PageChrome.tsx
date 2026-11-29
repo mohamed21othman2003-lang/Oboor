@@ -26,7 +26,11 @@ const LIST_BLOCKS = new Set([
   "answer_options", "prelim_questions", "cities", "employment_types",
   "accreditations", "journey", "profile_stats", "join_cards",
   "features", "stats", "steps", "services", "certs",
+  // كروت «برامج عبور» في صفحة «عن عبور» (عدا عنوان القسم about-programs)
+  "programs",
 ]);
+// عناصر داخل قوائم الإضافة/الحذف لكنها عناوين ثابتة للقسم — لا تُحذف
+const isFixedHeading = (block: string, key: string) => (block === "certs" && key === "heading") || (block === "programs" && key === "about-programs");
 // عناصر الشهادات (عدا عنوان القسم): لها حقول ثابتة — الجهة المانحة + تاريخ الإصدار + تاريخ الانتهاء
 const isCertItem = (block: string, key: string) => block === "certs" && key !== "heading";
 // بلوكات لم تعُد تُدار من هنا (انتقل تحكّمها لمكان أنسب) — تُخفى من محرّر الصفحة
@@ -41,6 +45,7 @@ const HIDDEN_BLOCKS = new Set([
 const ICON_BLOCK_NAMES: Record<string, string[]> = {
   features: ["graduation", "shield", "heart", "building", "team", "book", "target", "star", "trophy", "bulb", "hand", "activity", "clipboard", "list", "chart", "search"],
   join_cards: ["growth", "building", "book", "heart", "target", "star", "trophy", "bulb", "hand", "activity", "team", "graduation", "shield", "clipboard"],
+  programs: ["chat", "activity", "hand", "brain", "team", "heart", "shield", "star", "bulb", "target"],
 };
 // عناصر مفردة (block.key) تعرض منتقي أيقونة — لبلوكات فيها بعض العناصر أيقونات فقط
 const CONTACT_FEATURE_ICONS = ["clock", "clipboard", "phone", "heart", "chat", "shield", "star", "bulb", "hand", "user", "team", "calendar", "activity"];
@@ -63,7 +68,7 @@ const BLOCK_ADD: Record<string, string> = {
   accreditations: "إضافة اعتماد", journey: "إضافة خطوة",
   profile_stats: "إضافة إحصائية", join_cards: "إضافة بطاقة",
   features: "إضافة ميزة",
-  stats: "إضافة رقم", steps: "إضافة خطوة", services: "إضافة خدمة",
+  stats: "إضافة رقم", steps: "إضافة خطوة", services: "إضافة خدمة", programs: "إضافة برنامج",
   certs: "إضافة شهادة",
 };
 const BLOCK_ADD_EN: Record<string, string> = {
@@ -72,7 +77,7 @@ const BLOCK_ADD_EN: Record<string, string> = {
   accreditations: "Add accreditation", journey: "Add step",
   profile_stats: "Add statistic", join_cards: "Add card",
   features: "Add feature",
-  stats: "Add number", steps: "Add step", services: "Add service",
+  stats: "Add number", steps: "Add step", services: "Add service", programs: "Add program",
   certs: "Add certificate",
 };
 
@@ -702,7 +707,7 @@ export default function PageChrome({ page }: { page: string }) {
                           </div>
                         )}
                       </div>
-                      {LIST_BLOCKS.has(g.block) && !(g.block === "certs" && String(it.key ?? "") === "heading") && (
+                      {LIST_BLOCKS.has(g.block) && !isFixedHeading(g.block, String(it.key ?? "")) && (
                         <div className="mt-3 flex">
                           <button type="button" onClick={() => removeItem(it)} disabled={savingId === it.id} className="ms-auto rounded-lg bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-600 hover:text-white disabled:opacity-50">{savingId === it.id ? "…" : t("حذف", "Delete")}</button>
                         </div>
