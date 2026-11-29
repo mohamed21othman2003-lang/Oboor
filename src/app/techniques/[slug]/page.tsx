@@ -128,15 +128,15 @@ export default async function TechniqueDetailPage({ params }: { params: Promise<
             <Link href="/" className="hover:text-brand">{pick(locale, "الرئيسية", "Home")}</Link>
           </nav>
 
-          <div className="grid items-center gap-8 lg:grid-cols-2">
-            {/* Image */}
-            <div className="relative order-1 h-[420px]">
+          <div className={`grid items-center gap-8 ${t.image ? "lg:grid-cols-2" : ""}`}>
+            {/* Image — يُخفى لو التقنية بلا صورة (بدل مربّع فارغ) */}
+            {t.image && <div className="relative order-1 h-[420px]">
               <div className="absolute -right-4 -top-4 h-24 w-24 rounded-2xl bg-brand/10" />
               <div className="absolute -bottom-4 left-8 h-20 w-20 rounded-full bg-brand/10" />
               <div className="relative h-full w-full overflow-hidden rounded-3xl shadow-lg">
                 <Image src={t.image} alt={t.title} fill className="object-cover" />
               </div>
-            </div>
+            </div>}
             {/* Content */}
             <div className="order-2 text-start">
               <span className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium ${available ? "bg-brand/10 text-brand-dark" : "bg-surface text-ink-soft"}`}>
@@ -154,7 +154,7 @@ export default async function TechniqueDetailPage({ params }: { params: Promise<
               <div className="mt-5 space-y-4">
                 {t.about.map((p, i) => <p key={i} className="text-sm leading-8 text-ink-muted">{p}</p>)}
               </div>
-              <div className="mt-6">
+              {t.targets.length > 0 && <div className="mt-6">
                 <h2 className="mb-3 text-base font-bold text-ink">{pick(locale, "الفئات المستهدفة", "Target Groups")}</h2>
                 <div className="flex flex-wrap gap-2">
                   {t.targets.map((tg) => (
@@ -164,14 +164,14 @@ export default async function TechniqueDetailPage({ params }: { params: Promise<
                     </span>
                   ))}
                 </div>
-              </div>
+              </div>}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Offers */}
-      <section className="bg-white py-16">
+      {/* Offers — يُخفى القسم لو مفيش عناصر */}
+      {t.offers.length > 0 && <section className="bg-white py-16">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <h2 className="mb-10 text-center text-3xl font-extrabold text-ink">{pick(locale, "ماذا يقدم ", "What ")}<span className="text-brand">{t.title}</span>{pick(locale, "", " offers")}</h2>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -183,7 +183,7 @@ export default async function TechniqueDetailPage({ params }: { params: Promise<
             ))}
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* How it helps (technique-specific) */}
       {t.helpSection && (
