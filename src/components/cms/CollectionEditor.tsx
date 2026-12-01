@@ -1,6 +1,6 @@
 "use client";
 
-import { SHOW_BRANCH_MANAGER, HAS_PRIVACY_PAGE } from "@/lib/flags";
+import { SHOW_BRANCH_MANAGER, HAS_PRIVACY_PAGE, SHOW_BRANCH_STORIES } from "@/lib/flags";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -207,6 +207,7 @@ export default function CollectionEditor({ type, id }: { type: string; id: strin
       }
       // خانات ملهاش أثر على الموقع حاليًا ⇒ مخفية (نفس المفاتيح اللي الموقع بيقرا منها)
       if (type === "branches" && f.base === "manager" && !SHOW_BRANCH_MANAGER) continue;
+      if (type === "branches" && BRANCH_STORY_BASES.has(f.base) && !SHOW_BRANCH_STORIES) continue;
       if (type === "site" && f.base === "privacy_label" && !HAS_PRIVACY_PAGE) continue;
       // بطاقات البرامج/الخدمات/التقنيات: الاسم بيتاخد من صفحة العنصر المرتبط (مصدر واحد) ⇒ نخفي خانة الاسم هنا
       // (البطاقة الجديدة: الاسم مطلوب عند الإنشاء ⇒ يظهر فقط وقت الإضافة)
@@ -638,6 +639,8 @@ function previewHref(type: string, v: Record<string, unknown>): string | null {
 // حقول مخفية من الفورم (الترتيب يُدار بأسهم القائمة)
 // «مسار الصورة» النصّي مخفي — الصورة تُدار بأداة الرفع (image_file) التي تعرض الصورة الحالية تلقائياً
 const HIDDEN_IN_FORM = new Set(["order", "page", "image"]);
+// خانات قصص النجاح في محرر الفرع (مخفية لما SHOW_BRANCH_STORIES = false)
+const BRANCH_STORY_BASES = new Set(["success_heading", "success_sub", "success_story_slugs", "success_stories"]);
 // أقسام صفحات تعرض صورة على الموقع ⇒ يظهر لها رافع الصورة (حتى قبل رفع صورة) وتُحتسب في الاكتمال.
 // بقية الأقسام (عناوين/نصوص) لا تعرض صورة، فلا نعرض لها رافعاً ولا نحسبها ناقصة.
 const IMAGE_SECTION_KEYS = new Set(["about-intro", "about-programs"]);
@@ -687,9 +690,11 @@ const FIELD_SECTIONS: Record<string, { title: string; title_en: string; bases: s
     { title: "ما يميّز الفرع", title_en: "What sets the branch apart", bases: ["distinctions"],
       note: "البطاقات في قسم «ما يميّز الفرع» داخل صفحة الفرع — لكل بطاقة أيقونة + عنوان + وصف.",
       note_en: "The cards in the \"What sets the branch apart\" section on the branch page — each card has an icon + title + description.", preview: "/branches/{slug}" },
-    { title: "قصص النجاح", title_en: "Success stories", bases: ["success_heading", "success_sub", "success_story_slugs", "success_stories"],
+    ...(SHOW_BRANCH_STORIES ? [
+      { title: "قصص النجاح", title_en: "Success stories", bases: ["success_heading", "success_sub", "success_story_slugs", "success_stories"],
       note: "عنوان ووصف قسم «قصص النجاح» في صفحة الفرع فقط. أمّا بطاقات القصص نفسها فتُدار من صفحة «أبطال عبور». (لتمييز جزء من العنوان بلون مختلف ضعه بين نجمتين **هكذا**).",
       note_en: "The heading and subtitle of the \"Success stories\" section on the branch page only. The story cards themselves are managed from the \"Oboor Heroes\" page. (Wrap part of the heading in **asterisks** to highlight it).", preview: "/branches/{slug}" },
+    ] : []),
     { title: "ملف الفرع (PDF)", title_en: "Branch profile (PDF)", bases: ["profile_intro", "profile_stats", "journey", "accreditations"],
       note: "يظهر داخل ملف الـPDF الذي يُنزَّل عند الضغط على «تحميل البروفايل» في صفحة الفرع.",
       note_en: "Appears inside the PDF downloaded when clicking \"Download profile\" on the branch page.", preview: "/branches/{slug}/profile" },

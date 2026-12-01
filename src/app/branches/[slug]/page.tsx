@@ -4,13 +4,10 @@ import { pageMeta } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { ALL_BRANCHES, getBranch, BRANCH_FEATURES, BRANCH_FEATURES_EN, SHOW_BRANCH_MANAGER } from "@/lib/branchesData";
 import { loadBranch } from "@/lib/server/branches";
-import { loadStories } from "@/lib/server/successStories";
 import ProgramCard, { type Program } from "@/components/ProgramCard";
-import SuccessStoryCard from "@/components/SuccessStoryCard";
 import BranchGallery from "@/components/BranchGallery";
 import { getLocale } from "@/i18n/locale";
 import { pick, type Locale } from "@/i18n/config";
-import { hl } from "@/lib/highlight";
 import { CMS_ICONS } from "@/lib/cms/icons";
 
 export function generateStaticParams() {
@@ -76,16 +73,6 @@ export default async function BranchDetailPage({ params }: { params: Promise<{ s
   if (!b) notFound();
 
   const en = locale === "en";
-  // قصص «أبطال عبور» من الـCMS (المنشورة وبترتيبها) — مش من الملف الثابت
-  const allStories = await loadStories(locale);
-  // قصص نجاح هذا الفرع: المختارة من «أبطال عبور» (بالـslug) + القصص الخاصة بالفرع.
-  // لو الفرع لم يحدّد أياً منها ⇒ نرجع لأول ٣ قصص عامة (السلوك الافتراضي القديم).
-  const selectedStories = (b.successStorySlugs ?? [])
-    .map((sl) => allStories.find((s) => s.slug === sl))
-    .filter((s): s is NonNullable<typeof s> => Boolean(s));
-  const branchOwnStories = b.branchStories ?? [];
-  const merged = [...selectedStories, ...branchOwnStories];
-  const successStories = merged.length ? merged : allStories.slice(0, 3);
   // «ما يميّز الفرع» — خاص بهذا الفرع (يتحكّم فيه من لوحة الفرع) مع fallback ثابت
   const branchFeatures = b.distinctions?.length
     ? b.distinctions
@@ -215,18 +202,7 @@ export default async function BranchDetailPage({ params }: { params: Promise<{ s
         </div>
       </section>
 
-      {/* Success stories */}
-      <section className="bg-white py-16">
-        <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <div className="mb-10 text-start">
-            <h2 className="text-3xl font-extrabold text-ink">{b.successHeading ? hl(b.successHeading) : <>{pick(locale, "قصص نجاح من ", "Success Stories from ")}<span className="text-brand">{b.name}</span></>}</h2>
-            <p className="mt-2 text-sm text-ink-muted">{b.successSub || pick(locale, "كل قصة نجاح تُعبّر عن رحلة حقيقية من التحدي إلى الإنجاز.", "Every success story reflects a real journey from challenge to achievement.")}</p>
-          </div>
-          <div className="grid gap-7 md:grid-cols-2 lg:grid-cols-3">
-            {successStories.map((s, i) => <SuccessStoryCard key={s.slug || i} story={s} locale={locale} />)}
-          </div>
-        </div>
-      </section>
+      {/* قصص النجاح اتشالت من صفحات الفروع بطلب العميل — موجودة في «أبطال عبور» بس */}
 
       {/* Gallery */}
       <BranchGallery images={b.gallery?.length ? b.gallery : GALLERY} branchName={b.name} locale={locale} />
