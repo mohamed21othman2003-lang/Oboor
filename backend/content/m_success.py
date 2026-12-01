@@ -17,7 +17,7 @@ class SuccessStory(models.Model):
     before_en = models.TextField("قبل الالتحاق (إنجليزي)", blank=True)
     after_ar = models.TextField("بعد البرنامج (عربي)")
     after_en = models.TextField("بعد البرنامج (إنجليزي)", blank=True)
-    quote_ar = models.TextField("الاقتباس (عربي)")
+    quote_ar = models.TextField("الاقتباس (عربي)", blank=True)
     quote_en = models.TextField("الاقتباس (إنجليزي)", blank=True)
     meta_duration_ar = models.CharField("مدة العلاج (عربي)", max_length=300, blank=True)
     meta_duration_en = models.CharField("مدة العلاج (إنجليزي)", max_length=300, blank=True)

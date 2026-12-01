@@ -55,9 +55,9 @@ export default function SuccessStoryCard({ story, locale = "ar", highlights }: {
           </div>
 
           <div className="mt-auto rounded-xl border border-brand/15 bg-[#f7fcfd] p-4 text-start">
-            <QuoteIcon />
-            <p className="mt-1 line-clamp-3 min-h-18 text-xs leading-6 text-ink-muted">{story.quote}</p>
-            <div className="mt-3 flex items-center justify-between gap-2 border-t border-brand/10 pt-3 text-[11px] text-ink-soft">
+            {story.quote && <QuoteIcon />}
+            {story.quote && <p className="mt-1 line-clamp-3 min-h-18 text-xs leading-6 text-ink-muted">{story.quote}</p>}
+            <div className={`flex items-center justify-between gap-2 text-[11px] text-ink-soft ${story.quote ? "mt-3 border-t border-brand/10 pt-3" : ""}`}>
               <div className="flex items-center gap-3">
                 <span className="flex items-center gap-1"><span className="text-brand"><UserIcon /></span>{story.author}</span>
                 {story.metaAge && <span className="flex items-center gap-1"><span className="text-brand"><UsersIcon /></span>{story.metaAge}</span>}
@@ -185,7 +185,8 @@ function StoryModal({ story, locale, highlights, onClose }: { story: SuccessStor
             </ul>
           </div>
 
-          {/* Quote */}
+          {/* Quote — يظهر بس لو ولي الأمر كتب تعليق */}
+          {story.quote && (
           <div className="rounded-2xl border border-brand/20 bg-[#f3fbfc] p-3.5 text-start">
             <p className="text-[13px] leading-6 text-ink">“{story.quote}”</p>
             <div className="mt-2.5 flex items-center justify-between">
@@ -200,6 +201,7 @@ function StoryModal({ story, locale, highlights, onClose }: { story: SuccessStor
               </div>
             </div>
           </div>
+          )}
         </div>
       </div>
     </div>

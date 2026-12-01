@@ -112,10 +112,12 @@ function Story({ s, locale }: { s: (typeof STORIES)[number]; locale: Locale }) {
           </div>
         </div>
 
-        <div className="mt-4 rounded-xl bg-surface p-4">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" className="mb-2 text-brand/40"><path d="M7 7h4v10H3v-6a4 4 0 0 1 4-4zm10 0h4v10h-8v-6a4 4 0 0 1 4-4z" /></svg>
-          <p className="text-sm leading-7 text-ink">{s.quote}</p>
-        </div>
+        {s.quote && (
+          <div className="mt-4 rounded-xl bg-surface p-4">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" className="mb-2 text-brand/40"><path d="M7 7h4v10H3v-6a4 4 0 0 1 4-4zm10 0h4v10h-8v-6a4 4 0 0 1 4-4z" /></svg>
+            <p className="text-sm leading-7 text-ink">{s.quote}</p>
+          </div>
+        )}
 
         <div className="mt-auto flex items-center justify-between border-t border-line pt-3 text-xs text-ink-muted">
           <span className="flex items-center gap-3">
