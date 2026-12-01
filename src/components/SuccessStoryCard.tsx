@@ -22,7 +22,9 @@ export default function SuccessStoryCard({ story, locale = "ar", highlights }: {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <article className="flex flex-col overflow-hidden rounded-3xl border border-line bg-white shadow-[0_6px_24px_rgba(13,61,69,0.08)] transition-shadow hover:shadow-[0_12px_30px_rgba(13,61,69,0.13)]">
+      {/* الكارت بياخد 5 صفوف من الشبكة (subgrid): الصورة/الاسم/قبل وبعد/التعليق/الزرار —
+          كل جزء بيتساوى مع نفس الجزء في باقي كروت الصف، فالكلام بيظهر كامل من غير قص ولا فراغات عشوائية */}
+      <article className="row-span-5 mb-7 grid grid-rows-subgrid gap-0 overflow-hidden rounded-3xl border border-line bg-white shadow-[0_6px_24px_rgba(13,61,69,0.08)] transition-shadow hover:shadow-[0_12px_30px_rgba(13,61,69,0.13)]">
         {/* Image */}
         <div className="relative h-[220px] w-full">
           {story.image ? <Image src={bust(story.image)} alt={story.name} fill className="object-cover" sizes="(max-width: 768px) 100vw, 33vw" /> : <PhotoFallback name={story.name} />}
@@ -39,25 +41,27 @@ export default function SuccessStoryCard({ story, locale = "ar", highlights }: {
           )}
         </div>
 
-        {/* Body */}
-        <div className="flex flex-1 flex-col p-5">
-          <h3 className="text-start text-lg font-extrabold text-ink">{story.name} - {story.age}</h3>
+        {/* Name */}
+        <h3 className="px-5 pt-5 text-start text-lg font-extrabold text-ink">{story.name} - {story.age}</h3>
 
-          <div className="mb-4 mt-4 grid grid-cols-2 gap-3">
-            <div className="rounded-xl border border-[#f4dcdc] bg-[#fdf3f3] p-3 text-start">
-              <p className="text-xs font-bold text-[#d9534f]">{pick(locale, "قبل الالتحاق", "Before")}</p>
-              <p className="mt-1.5 line-clamp-4 min-h-24 text-xs leading-6 text-ink-muted">{story.before}</p>
-            </div>
-            <div className="rounded-xl border border-brand/15 bg-[#eef9fa] p-3 text-start">
-              <p className="text-xs font-bold text-brand-dark">{pick(locale, "بعد البرنامج", "After")}</p>
-              <p className="mt-1.5 line-clamp-4 min-h-24 text-xs leading-6 text-ink-muted">{story.after}</p>
-            </div>
+        {/* Before / After */}
+        <div className="grid grid-cols-2 gap-3 px-5 pt-4">
+          <div className="rounded-xl border border-[#f4dcdc] bg-[#fdf3f3] p-3 text-start">
+            <p className="text-xs font-bold text-[#d9534f]">{pick(locale, "قبل الالتحاق", "Before")}</p>
+            <p className="mt-1.5 text-xs leading-6 text-ink-muted">{story.before}</p>
           </div>
+          <div className="rounded-xl border border-brand/15 bg-[#eef9fa] p-3 text-start">
+            <p className="text-xs font-bold text-brand-dark">{pick(locale, "بعد البرنامج", "After")}</p>
+            <p className="mt-1.5 text-xs leading-6 text-ink-muted">{story.after}</p>
+          </div>
+        </div>
 
-          <div className="mt-auto rounded-xl border border-brand/15 bg-[#f7fcfd] p-4 text-start">
+        {/* Parent's words */}
+        <div className="px-5 pt-4">
+          <div className="flex h-full flex-col rounded-xl border border-brand/15 bg-[#f7fcfd] p-4 text-start">
             {story.quote && <QuoteIcon />}
-            {story.quote && <p className="mt-1 line-clamp-3 min-h-18 text-xs leading-6 text-ink-muted">{story.quote}</p>}
-            <div className={`flex items-center justify-between gap-2 text-[11px] text-ink-soft ${story.quote ? "mt-3 border-t border-brand/10 pt-3" : ""}`}>
+            {story.quote && <p className="mt-1 text-xs leading-6 text-ink-muted">{story.quote}</p>}
+            <div className={`mt-auto flex items-center justify-between gap-2 text-[11px] text-ink-soft ${story.quote ? "border-t border-brand/10 pt-3" : ""}`}>
               <div className="flex items-center gap-3">
                 <span className="flex items-center gap-1"><span className="text-brand"><UserIcon /></span>{story.author}</span>
                 {story.metaAge && <span className="flex items-center gap-1"><span className="text-brand"><UsersIcon /></span>{story.metaAge}</span>}
@@ -65,10 +69,12 @@ export default function SuccessStoryCard({ story, locale = "ar", highlights }: {
               {story.metaDuration && <span className="flex items-center gap-1"><span className="text-brand"><ClockIcon /></span>{story.metaDuration}</span>}
             </div>
           </div>
+        </div>
 
+        <div className="px-5 pb-5 pt-5">
           <button
             onClick={() => setOpen(true)}
-            className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-dark"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-dark"
           >
             <EyeIcon />
             {pick(locale, "عرض التفاصيل", "View Details")}

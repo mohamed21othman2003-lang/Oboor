@@ -24,14 +24,14 @@ export default function SuccessStoriesGrid({
 
   return (
     <>
-      <div className="grid gap-7 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-x-7 md:grid-cols-2 lg:grid-cols-3">
         {shown.map((story) => (
           <SuccessStoryCard key={story.slug} story={story} locale={locale} highlights={highlights} />
         ))}
       </div>
 
       {visible < stories.length && (
-        <div className="mt-12 flex justify-center">
+        <div className="mt-5 flex justify-center">
           <button
             type="button"
             onClick={() => setVisible((v) => v + STEP)}
