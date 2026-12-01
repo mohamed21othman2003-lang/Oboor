@@ -9,6 +9,15 @@ import { pick, type Locale } from "@/i18n/config";
 // كسر كاش الصور بعد تنظيف ملفات /figma (نفس المسار بمحتوى جديد)
 const bust = (src: string) => (src?.startsWith("/") ? `${src}?v=2` : src);
 
+// بديل الصورة لما القصة ملهاش صورة (العميل لسه مبعتهاش): خلفية هادية + أول حرف من الاسم
+function PhotoFallback({ name, small }: { name: string; small?: boolean }) {
+  return (
+    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#e8f7f9] to-[#cfeef2]" aria-hidden="true">
+      <span className={`${small ? "text-4xl" : "text-6xl"} font-extrabold text-brand/45`}>{(name || "").trim().charAt(0)}</span>
+    </div>
+  );
+}
+
 export default function SuccessStoryCard({ story, locale = "ar", highlights }: { story: SuccessStory; locale?: Locale; highlights?: StoryHighlightsData }) {
   const [open, setOpen] = useState(false);
   return (
@@ -16,16 +25,18 @@ export default function SuccessStoryCard({ story, locale = "ar", highlights }: {
       <article className="flex flex-col overflow-hidden rounded-3xl border border-line bg-white shadow-[0_6px_24px_rgba(13,61,69,0.08)] transition-shadow hover:shadow-[0_12px_30px_rgba(13,61,69,0.13)]">
         {/* Image */}
         <div className="relative h-[220px] w-full">
-          <Image src={bust(story.image)} alt={story.name} fill className="object-cover" sizes="(max-width: 768px) 100vw, 33vw" />
+          {story.image ? <Image src={bust(story.image)} alt={story.name} fill className="object-cover" sizes="(max-width: 768px) 100vw, 33vw" /> : <PhotoFallback name={story.name} />}
           {/* category (top, teal) — مسافة بسيطة عن سقف الكارد */}
           {story.category && (
             <span className="absolute right-3 top-3 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white shadow-sm">{story.category}</span>
           )}
           {/* duration (bottom, dark slate) */}
-          <span className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-lg bg-[#36474d]/90 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm">
-            <ClockIcon />
-            {story.durationLabel}
-          </span>
+          {story.durationLabel && (
+            <span className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-lg bg-[#36474d]/90 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm">
+              <ClockIcon />
+              {story.durationLabel}
+            </span>
+          )}
         </div>
 
         {/* Body */}
@@ -49,9 +60,9 @@ export default function SuccessStoryCard({ story, locale = "ar", highlights }: {
             <div className="mt-3 flex items-center justify-between gap-2 border-t border-brand/10 pt-3 text-[11px] text-ink-soft">
               <div className="flex items-center gap-3">
                 <span className="flex items-center gap-1"><span className="text-brand"><UserIcon /></span>{story.author}</span>
-                <span className="flex items-center gap-1"><span className="text-brand"><UsersIcon /></span>{story.metaAge}</span>
+                {story.metaAge && <span className="flex items-center gap-1"><span className="text-brand"><UsersIcon /></span>{story.metaAge}</span>}
               </div>
-              <span className="flex items-center gap-1"><span className="text-brand"><ClockIcon /></span>{story.metaDuration}</span>
+              {story.metaDuration && <span className="flex items-center gap-1"><span className="text-brand"><ClockIcon /></span>{story.metaDuration}</span>}
             </div>
           </div>
 
@@ -89,7 +100,7 @@ function StoryModal({ story, locale, highlights, onClose }: { story: SuccessStor
     { label: h.durationLabel, value: story.metaDuration, icon: <ClockIcon /> },
     { label: h.ageLabel, value: story.age, icon: <UsersIcon /> },
     { label: h.programLabel, value: program, icon: <BookIcon small /> },
-  ];
+  ].filter((x) => x.value);
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true">
@@ -112,7 +123,7 @@ function StoryModal({ story, locale, highlights, onClose }: { story: SuccessStor
           {/* framed photo */}
           <div className="absolute left-1/2 top-1/2 h-[126px] w-[118px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl bg-white p-1.5 shadow-[0_12px_30px_rgba(13,61,69,0.18)]">
             <div className="relative h-full w-full overflow-hidden rounded-xl">
-              <Image src={bust(story.image)} alt={story.name} fill className="object-cover" sizes="140px" />
+              {story.image ? <Image src={bust(story.image)} alt={story.name} fill className="object-cover" sizes="140px" /> : <PhotoFallback name={story.name} small />}
             </div>
           </div>
           {/* Close */}
@@ -180,7 +191,7 @@ function StoryModal({ story, locale, highlights, onClose }: { story: SuccessStor
             <div className="mt-2.5 flex items-center justify-between">
               <span className="flex items-center gap-2 text-xs font-semibold text-ink">
                 <UserIcon />{story.author}
-                <span className="text-ink-soft">· {story.metaDuration}</span>
+                {story.metaDuration && <span className="text-ink-soft">· {story.metaDuration}</span>}
               </span>
               <div className="flex gap-0.5">
                 {Array.from({ length: 5 }).map((_, i) => (
