@@ -12,6 +12,7 @@ from rest_framework.throttling import AnonRateThrottle
 class LoginRateThrottle(AnonRateThrottle):
     scope = "login"
 
+from content.cms_roles import can, role_of, permissions_payload
 from submissions.models import ContactMessage, AdmissionRequest, JobApplication, AssessmentResult
 from content.models import (
     NewsArticle, ProgramDetail, ClinicalService, Technique, Branch,
@@ -26,6 +27,7 @@ def _user_payload(user):
         "name": (user.get_full_name() or user.username),
         "email": user.email,
         "is_staff": user.is_staff,
+        **permissions_payload(user),
     }
 
 
@@ -37,7 +39,7 @@ def login(request):
     username = (request.data.get("username") or "").strip()
     password = request.data.get("password") or ""
     user = authenticate(username=username, password=password)
-    if not user or not user.is_staff:
+    if not user or not user.is_staff or role_of(user) is None:
         return Response({"detail": "بيانات الدخول غير صحيحة أو لا تملك صلاحية الدخول."}, status=status.HTTP_401_UNAUTHORIZED)
     token, _ = Token.objects.get_or_create(user=user)
     return Response({"token": token.key, "user": _user_payload(user)})
@@ -77,6 +79,11 @@ def stats(request):
         {"key": "service-cards", "label": "بطاقات الخدمات", "count": ServiceCard.objects.count()},
         {"key": "sections", "label": "عناصر أقسام الصفحات", "count": SectionItem.objects.count()},
     ]
+    # كل مستخدم يشوف أرقام الأقسام المسموحة له بس
+    u = request.user
+    submissions = [s for s in submissions if can(u, s["key"], "view")]
+    content = [c for c in content if can(u, c["key"], "view")]
+    home = [h for h in home if can(u, h["key"], "view")]
     return Response({
         "submissions": submissions,
         "content": content,

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getStats, type DashboardStats, typeLabel } from "@/lib/cms/api";
 import { useCmsLang } from "@/lib/cms/i18n";
+import { canOpen, useCmsUser } from "@/lib/cms/perms";
 
 // ===== خريطة الأيقونات =====
 function I({ children }: { children: React.ReactNode }) {
@@ -69,6 +70,7 @@ export default function CmsDashboard() {
   const t = (ar: string, e: string) => (en ? e : ar);
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [user, setUser] = useState<string>("");
+  const me = useCmsUser();
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -85,8 +87,9 @@ export default function CmsDashboard() {
   // كل عناصر المحتوى مفهرسة بالمفتاح + بطاقة الإعدادات
   const byKey: Record<string, { key: string; label: string; count: number }> = {};
   [...stats.content, ...stats.home].forEach((c) => (byKey[c.key] = { ...c, label: typeLabel(c.key, lang) }));
-  byKey["settings"] = { key: "settings", label: t("إعدادات الموقع", "Site Settings"), count: stats.totals.site_configured ? 1 : 0 };
+  if (canOpen(me, "/cms/settings")) byKey["settings"] = { key: "settings", label: t("إعدادات الموقع", "Site Settings"), count: stats.totals.site_configured ? 1 : 0 };
 
+  const quick = QUICK.filter((a) => canOpen(me, a.href));
   const maxSub = Math.max(1, ...stats.submissions.map((s) => s.count));
 
   return (
@@ -125,10 +128,10 @@ export default function CmsDashboard() {
       </div>
 
       {/* ===== إجراءات سريعة ===== */}
-      <div>
+      {quick.length > 0 && <div>
         <SectionTitle icon={ICONS.stats}>{t("إجراءات سريعة", "Quick Actions")}</SectionTitle>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {QUICK.map((a) => (
+          {quick.map((a) => (
             <Link key={a.href} href={a.href} className="group flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#e6eff0] transition-all hover:-translate-y-0.5 hover:shadow-md hover:ring-[#1FA6A8]/40">
               <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1FA6A8] text-white transition-colors group-hover:bg-[#0F6C73]">
                 {ICONS[a.icon]}
@@ -143,7 +146,7 @@ export default function CmsDashboard() {
             </Link>
           ))}
         </div>
-      </div>
+      </div>}
 
       {/* ===== أقسام المحتوى ===== */}
       {GROUPS.map((g) => {

@@ -7,6 +7,7 @@ from rest_framework.response import Response
 
 from submissions.models import ContactMessage, AdmissionRequest, JobApplication, AssessmentResult
 from submissions.cv_access import cv_signed_url
+from content.cms_roles import can, can_upload
 from content.models import (
     NewsArticle, ProgramDetail, ClinicalService, Technique, Branch,
     Specialist, JobOpening, SuccessStory, AssessmentCard,
@@ -215,6 +216,8 @@ def collection(request, type_key):
     Model, is_sub = _resolve(type_key)
     if Model is None:
         return Response({"detail": "نوع غير معروف."}, status=404)
+    if not can(request.user, type_key, "view" if request.method == "GET" else "create"):
+        return Response({"detail": "ليس لديك صلاحية لهذا القسم."}, status=403)
     Ser = _serializer_for(Model)
 
     if request.method == "GET":
@@ -268,6 +271,9 @@ def item(request, type_key, pk):
     Model, is_sub = _resolve(type_key)
     if Model is None:
         return Response({"detail": "نوع غير معروف."}, status=404)
+    action = {"GET": "view", "DELETE": "delete"}.get(request.method, "edit")
+    if not can(request.user, type_key, action):
+        return Response({"detail": "ليس لديك صلاحية لهذا القسم."}, status=403)
     try:
         obj = Model.objects.get(pk=pk)
     except Model.DoesNotExist:
@@ -303,6 +309,8 @@ def item(request, type_key, pk):
 @permission_classes([IsAuthenticated])
 def upload(request):
     """رفع صورة عامّة (للمعارض) — تُخزَّن وتُرجِع رابطها العام."""
+    if not can_upload(request.user):
+        return Response({"detail": "ليس لديك صلاحية لهذا القسم."}, status=403)
     from django.core.files.storage import default_storage
     from PIL import Image as PILImage
     f = request.FILES.get("file")
@@ -403,6 +411,8 @@ def schema(request, type_key):
     Model, is_sub = _resolve(type_key)
     if Model is None:
         return Response({"detail": "نوع غير معروف."}, status=404)
+    if not can(request.user, type_key, "view"):
+        return Response({"detail": "ليس لديك صلاحية لهذا القسم."}, status=403)
     # حقل التجميع (القسم) — يُحدَّد عند الإضافة من داخل مجموعته ويُخفى من المحرّر
     group_field = CONTENT[type_key][2] if (not is_sub and len(CONTENT[type_key]) > 2) else None
     return Response({"fields": _schema(Model), "readonly": is_sub, "group_field": group_field})
@@ -415,6 +425,8 @@ def reorder(request, type_key):
     Model, is_sub = _resolve(type_key)
     if Model is None or is_sub:
         return Response({"detail": "غير مسموح."}, status=400)
+    if not can(request.user, type_key, "edit"):
+        return Response({"detail": "ليس لديك صلاحية لهذا القسم."}, status=403)
     if not any(f.name == "order" for f in Model._meta.get_fields() if isinstance(f, djm.Field)):
         return Response({"detail": "هذا النوع لا يدعم الترتيب."}, status=400)
     ids = request.data.get("ids", [])
@@ -434,6 +446,8 @@ def reset_default(request, type_key, pk):
     Model, is_sub = _resolve(type_key)
     if Model is None or is_sub:
         return Response({"detail": "غير مسموح."}, status=400)
+    if not can(request.user, type_key, "edit"):
+        return Response({"detail": "ليس لديك صلاحية لهذا القسم."}, status=403)
     try:
         obj = Model.objects.get(pk=pk)
     except Model.DoesNotExist:

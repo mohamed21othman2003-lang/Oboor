@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { clearToken, getToken, type CmsUser } from "@/lib/cms/api";
+import { clearToken, getToken, getMe, type CmsUser } from "@/lib/cms/api";
+import { canOpen, storeUser } from "@/lib/cms/perms";
 import { useCmsLang, type CmsLang } from "@/lib/cms/i18n";
 
 type NavItem = { label: string; label_en: string; href: string; icon: keyof typeof ICONS; newTab?: boolean };
@@ -101,15 +102,31 @@ export default function CmsShell({ children }: { children: React.ReactNode }) {
       if (u) setUser(JSON.parse(u));
     } catch {}
     setReady(true);
+    // تحديث بيانات المستخدم وصلاحياته من السيرفر (لو الصلاحية اتغيّرت أو اتشالت ⇒ تنعكس فورًا)
+    getMe()
+      .then(({ user: fresh }) => {
+        if (!fresh.role) {
+          clearToken();
+          localStorage.removeItem("oboor_cms_user");
+          router.replace("/cms/login");
+          return;
+        }
+        storeUser(fresh);
+        setUser(fresh);
+      })
+      .catch(() => {});
   }, [router]);
 
   // فلترة عناصر القائمة بالبحث (بلغة اللوحة)
   const lbl = (it: NavItem) => (en ? it.label_en : it.label);
   const groups = useMemo(() => {
     const term = q.trim().toLowerCase();
-    if (!term) return NAV;
-    return NAV.map((g) => ({ ...g, items: g.items.filter((it) => (en ? it.label_en : it.label).toLowerCase().includes(term)) })).filter((g) => g.items.length);
-  }, [q, en]);
+    // كل مستخدم يشوف الأقسام المسموحة لدوره بس
+    const allowed = NAV.map((g) => ({ ...g, items: g.items.filter((it) => canOpen(user, it.href)) })).filter((g) => g.items.length);
+    if (!term) return allowed;
+    return allowed.map((g) => ({ ...g, items: g.items.filter((it) => (en ? it.label_en : it.label).toLowerCase().includes(term)) })).filter((g) => g.items.length);
+  }, [q, en, user]);
+  const pageAllowed = canOpen(user, pathname);
 
   if (!ready) {
     return <div className="flex min-h-screen items-center justify-center bg-[#F7FAFA] text-[#0F6C73]">{t("جارٍ التحميل…", "Loading…")}</div>;
@@ -215,7 +232,7 @@ export default function CmsShell({ children }: { children: React.ReactNode }) {
             <Link href="/cms/account" title={t("حسابي", "My Account")} className="flex items-center gap-2 rounded-xl px-1.5 py-1 transition-colors hover:bg-[#1FA6A8]/8 sm:gap-3">
               <div className="hidden min-w-0 text-end sm:block">
                 <p className="truncate text-sm font-bold leading-tight">{user?.name || "—"}</p>
-                <p className="text-[11px] text-ink-soft">{t("مدير النظام", "System Administrator")}</p>
+                <p className="text-[11px] text-ink-soft">{user?.role_label ? (en ? user.role_label_en : user.role_label) : t("مدير النظام", "System Administrator")}</p>
               </div>
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1FA6A8]/12 text-sm font-bold text-[#0F6C73]">{(user?.name || (en ? "A" : "ع")).charAt(0)}</span>
             </Link>
@@ -225,7 +242,15 @@ export default function CmsShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 overflow-x-clip p-4 sm:p-5 lg:p-8">{children}</main>
+        <main className="flex-1 overflow-x-clip p-4 sm:p-5 lg:p-8">
+          {pageAllowed ? children : (
+            <div className="mx-auto mt-16 max-w-md rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-[#e6eff0]">
+              <p className="text-lg font-extrabold text-ink">{t("ليس لديك صلاحية لهذا القسم", "You don't have access to this section")}</p>
+              <p className="mt-2 text-sm leading-7 text-ink-muted">{t("هذا القسم غير متاح لحسابك. لو محتاج صلاحية، تواصل مع فريق تقنية المعلومات.", "This section isn't available for your account. If you need access, contact the IT team.")}</p>
+              <Link href="/cms" className="mt-5 inline-block rounded-xl bg-[#1FA6A8] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#0F6C73]">{t("العودة للوحة التحكّم", "Back to dashboard")}</Link>
+            </div>
+          )}
+        </main>
       </div>
     </div>
   );

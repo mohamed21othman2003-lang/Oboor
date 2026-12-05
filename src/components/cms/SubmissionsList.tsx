@@ -8,6 +8,7 @@ import ContactMessagesView from "@/components/cms/ContactMessagesView";
 import JobApplicationsTable from "@/components/cms/JobApplicationsTable";
 import AssessmentResultsTable from "@/components/cms/AssessmentResultsTable";
 import { useCmsLang } from "@/lib/cms/i18n";
+import { canDelete, useCmsUser } from "@/lib/cms/perms";
 import { fieldLabelEn } from "@/lib/cms/fieldLabels";
 
 const isArabic = (v: string) => /[؀-ۿ]/.test(v);
@@ -72,6 +73,7 @@ export default function SubmissionsList({ type }: { type: string }) {
   const [busy, setBusy] = useState<number | null>(null);
 
   const label = typeLabel(type, lang);
+  const me = useCmsUser();
   const fl = (f: FieldSchema) => (en ? (fieldLabelEn(f.name) || f.label) : f.label);
 
   useEffect(() => {
@@ -116,7 +118,7 @@ export default function SubmissionsList({ type }: { type: string }) {
     return (
       <>
         {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>}
-        {loading ? <p className="text-ink-soft">{t("جارٍ التحميل…", "Loading…")}</p> : <SubmissionsTable items={items} fields={fields} label={label} onDelete={deleteById} busy={busy} />}
+        {loading ? <p className="text-ink-soft">{t("جارٍ التحميل…", "Loading…")}</p> : <SubmissionsTable items={items} fields={fields} label={label} onDelete={deleteById} busy={busy} canDel={canDelete(me, type)} />}
       </>
     );
   }
@@ -126,7 +128,7 @@ export default function SubmissionsList({ type }: { type: string }) {
     return (
       <>
         {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>}
-        {loading ? <p className="text-ink-soft">{t("جارٍ التحميل…", "Loading…")}</p> : <ContactMessagesView items={items} label={label} onDelete={deleteById} busy={busy} />}
+        {loading ? <p className="text-ink-soft">{t("جارٍ التحميل…", "Loading…")}</p> : <ContactMessagesView items={items} label={label} onDelete={deleteById} busy={busy} canDel={canDelete(me, type)} />}
       </>
     );
   }
@@ -136,7 +138,7 @@ export default function SubmissionsList({ type }: { type: string }) {
     return (
       <>
         {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>}
-        {loading ? <p className="text-ink-soft">{t("جارٍ التحميل…", "Loading…")}</p> : <JobApplicationsTable items={items} fields={fields} label={label} onDelete={deleteById} busy={busy} />}
+        {loading ? <p className="text-ink-soft">{t("جارٍ التحميل…", "Loading…")}</p> : <JobApplicationsTable items={items} fields={fields} label={label} onDelete={deleteById} busy={busy} canDel={canDelete(me, type)} />}
       </>
     );
   }
@@ -146,7 +148,7 @@ export default function SubmissionsList({ type }: { type: string }) {
     return (
       <>
         {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>}
-        {loading ? <p className="text-ink-soft">{t("جارٍ التحميل…", "Loading…")}</p> : <AssessmentResultsTable items={items} label={label} onDelete={deleteById} busy={busy} />}
+        {loading ? <p className="text-ink-soft">{t("جارٍ التحميل…", "Loading…")}</p> : <AssessmentResultsTable items={items} label={label} onDelete={deleteById} busy={busy} canDel={canDelete(me, type)} />}
       </>
     );
   }

@@ -67,9 +67,9 @@ const I = {
 };
 
 export default function AssessmentResultsTable({
-  items, label, onDelete, busy,
+  items, label, onDelete, busy, canDel = true,
 }: {
-  items: CmsItem[]; label: string; onDelete: (id: number) => Promise<void>; busy: number | null;
+  items: CmsItem[]; label: string; onDelete: (id: number) => Promise<void>; busy: number | null; canDel?: boolean;
 }) {
   const { lang } = useCmsLang();
   const en = lang === "en";
@@ -224,17 +224,17 @@ export default function AssessmentResultsTable({
                           </button>
                           {email && <a href={`mailto:${email}`} className={`${actBtn} text-[#1FA6A8] hover:border-[#1FA6A8] hover:bg-[#1FA6A8]/10`} title={t("إيميل", "Email")} aria-label={t("إيميل", "Email")}>{I.mail}</a>}
                           {wa && <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener" className={`${actBtn} text-[#25D366] hover:border-[#25D366] hover:bg-[#25D366]/10`} title={t("واتساب", "WhatsApp")} aria-label={t("واتساب", "WhatsApp")}>{I.wa}</a>}
-                          <div className="relative">
+                          {canDel && <div className="relative">
                             <button onClick={() => setMenu(menu === it.id ? null : it.id)} className={`${actBtn} text-ink hover:bg-surface`} title={t("المزيد", "More")} aria-label={t("المزيد", "More")}>{I.more}</button>
                             {menu === it.id && (
                               <>
                                 <div className="fixed inset-0 z-20" onClick={() => setMenu(null)} />
                                 <div className="absolute end-0 z-30 mt-1 w-40 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-xl">
-                                  <button onClick={() => del(it.id)} disabled={busy === it.id} className="flex w-full items-center gap-2 px-3 py-2 text-start text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50">{I.trash}{busy === it.id ? t("جارٍ الحذف…", "Deleting…") : t("حذف النتيجة", "Delete Result")}</button>
+                                  {canDel && <button onClick={() => del(it.id)} disabled={busy === it.id} className="flex w-full items-center gap-2 px-3 py-2 text-start text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50">{I.trash}{busy === it.id ? t("جارٍ الحذف…", "Deleting…") : t("حذف النتيجة", "Delete Result")}</button>}
                                 </div>
                               </>
                             )}
-                          </div>
+                          </div>}
                         </div>
                       </td>
                     </tr>

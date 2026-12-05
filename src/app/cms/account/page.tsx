@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getMe, updateAccountEmail, changeAccountPassword, getEmailSettings, saveEmailSettings, sendTestEmail, type EmailSettings } from "@/lib/cms/api";
 import { useCmsLang } from "@/lib/cms/i18n";
+import { useCmsUser } from "@/lib/cms/perms";
 
 // أيقونة عامة
 function I({ children, size = 18 }: { children: React.ReactNode; size?: number }) {
@@ -72,6 +73,7 @@ function Note({ ok, children }: { ok: boolean; children: React.ReactNode }) {
 }
 
 export default function AccountPage() {
+  const me = useCmsUser();
   const { lang } = useCmsLang();
   const en = lang === "en";
   const t = (ar: string, e: string) => (en ? e : ar);
@@ -260,7 +262,7 @@ export default function AccountPage() {
       </section>
 
       {/* ===== كرت: إعدادات البريد (SMTP) ===== */}
-      <section className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-[#e6eff0] sm:p-7">
+      {(me?.perms?.settings ?? true) && <section className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-[#e6eff0] sm:p-7">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1FA6A8]/12 text-[#0F6C73]"><I><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></I></span>
           <div>
@@ -377,7 +379,7 @@ export default function AccountPage() {
             </div>
           </form>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

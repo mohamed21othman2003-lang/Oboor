@@ -6,7 +6,14 @@ import { bustContentCache } from "@/app/actions/cache";
 const BASE = process.env.NEXT_PUBLIC_DJANGO_API_URL || "http://127.0.0.1:8000/api";
 const TOKEN_KEY = "oboor_cms_token";
 
-export type CmsUser = { username: string; name: string; email: string; is_staff: boolean };
+export type CmsPerms = { view: string[]; edit: string[]; delete: string[]; upload: boolean; analytics: boolean; settings: boolean };
+export type CmsUser = {
+  username: string; name: string; email: string; is_staff: boolean;
+  // الدور والصلاحيات (IT / خدمة العملاء / التسويق) — من backend/content/cms_roles.py
+  role?: "it" | "customer_service" | "marketing" | null;
+  role_label?: string; role_label_en?: string;
+  perms?: CmsPerms;
+};
 
 // ترجمة رسائل خطأ Django الشائعة حسب لغة اللوحة (تُقرأ من localStorage)
 const API_ERRORS_EN: Record<string, string> = {

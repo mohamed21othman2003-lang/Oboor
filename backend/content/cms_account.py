@@ -17,6 +17,8 @@ from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view, permission_classes, authentication_classes, throttle_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny
+
+from content.cms_roles import is_it
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
@@ -157,7 +159,7 @@ def _email_settings_payload(cfg):
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
 def email_settings(request):
-    if not request.user.is_staff:
+    if not is_it(request.user):
         return _err("غير مصرّح.", status.HTTP_403_FORBIDDEN)
     cfg = EmailSettings.load()
 
@@ -188,7 +190,7 @@ def email_settings(request):
 @permission_classes([IsAuthenticated])
 def email_settings_test(request):
     """يرسل رسالة تجريبية بالإعدادات المحفوظة، ويعيد خطأ SMTP الحقيقي عند الفشل."""
-    if not request.user.is_staff:
+    if not is_it(request.user):
         return _err("غير مصرّح.", status.HTTP_403_FORBIDDEN)
     cfg = EmailSettings.load()
     if not cfg.is_ready():

@@ -100,5 +100,8 @@ def save_preview(request):
     from .cms_crud import CONTENT
     if type_key not in CONTENT:
         return Response({"detail": "نوع غير معروف."}, status=404)
+    from .cms_roles import can
+    if not can(request.user, type_key, "edit"):
+        return Response({"detail": "ليس لديك صلاحية لهذا القسم."}, status=403)
     set_preview_draft(type_key, pid, data)
     return Response({"ok": True})

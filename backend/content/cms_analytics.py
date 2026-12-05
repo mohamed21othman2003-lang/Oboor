@@ -14,6 +14,8 @@ from django.utils import timezone
 from .m_branches import Branch
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
+
+from content.cms_roles import is_it
 from rest_framework.response import Response
 from rest_framework import status
 
@@ -146,7 +148,7 @@ def _age_bands(qs):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def analytics_overview(request):
-    if not request.user.is_staff:
+    if not is_it(request.user):
         return Response({"detail": "غير مصرّح."}, status=status.HTTP_403_FORBIDDEN)
 
     adm = AdmissionRequest.objects.all()
@@ -226,7 +228,7 @@ def _ga_client():
 @permission_classes([IsAuthenticated])
 def traffic_overview(request):
     """زيارات الموقع من GA4 (Sessions/Users/Devices/Cities/…). للأدمن فقط، مع كاش."""
-    if not request.user.is_staff:
+    if not is_it(request.user):
         return Response({"detail": "غير مصرّح."}, status=status.HTTP_403_FORBIDDEN)
 
     now = time.time()
@@ -332,7 +334,7 @@ _GSC_CACHE = {"ts": 0.0, "data": None}
 @permission_classes([IsAuthenticated])
 def seo_overview(request):
     """كلمات البحث والنقرات والظهور من Search Console. للأدمن فقط، مع كاش."""
-    if not request.user.is_staff:
+    if not is_it(request.user):
         return Response({"detail": "غير مصرّح."}, status=status.HTTP_403_FORBIDDEN)
 
     now = time.time()

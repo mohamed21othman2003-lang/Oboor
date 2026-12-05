@@ -56,12 +56,14 @@ export default function SubmissionsTable({
   fields,
   label,
   onDelete,
+  canDel = true,
   busy,
 }: {
   items: CmsItem[];
   fields: FieldSchema[];
   label: string;
   onDelete: (id: number) => Promise<void>;
+  canDel?: boolean;
   busy: number | null;
 }) {
   const { lang } = useCmsLang();
@@ -243,7 +245,7 @@ export default function SubmissionsTable({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm font-semibold text-ink-soft">{t("إجمالي الطلبات:", "Total requests:")} <span className="font-extrabold text-[#0F6C73]">{total}</span> {t("طلب", "request(s)")}</p>
         <div className="flex items-center gap-2">
-          {selected.size > 0 && (
+          {canDel && selected.size > 0 && (
             <button onClick={bulkDelete} className="inline-flex items-center gap-1.5 rounded-xl bg-red-50 px-4 py-2.5 text-xs font-bold text-red-600 transition-colors hover:bg-red-600 hover:text-white">{I.trash} {t("حذف المحدد", "Delete selected")} ({selected.size})</button>
           )}
           <button onClick={exportCsv} className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F6C73] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#1FA6A8]">{I.export} {t("تصدير", "Export")}</button>
@@ -307,7 +309,7 @@ export default function SubmissionsTable({
                               <div className="fixed inset-0 z-20" onClick={() => setMenu(null)} />
                               <div className="absolute end-0 z-30 mt-1 w-44 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-xl">
                                 <button onClick={() => { setMenu(null); setViewing(it); }} className="flex w-full items-center gap-2 px-3 py-2 text-start text-xs font-semibold text-ink transition-colors hover:bg-surface">{I.eye} {t("عرض التفاصيل", "View details")}</button>
-                                <button onClick={() => del(it.id)} disabled={busy === it.id} className="flex w-full items-center gap-2 px-3 py-2 text-start text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50">{I.trash}{busy === it.id ? t("جارٍ الحذف…", "Deleting…") : t("حذف الطلب", "Delete request")}</button>
+                                {canDel && <button onClick={() => del(it.id)} disabled={busy === it.id} className="flex w-full items-center gap-2 px-3 py-2 text-start text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50">{I.trash}{busy === it.id ? t("جارٍ الحذف…", "Deleting…") : t("حذف الطلب", "Delete request")}</button>}
                               </div>
                             </>
                           )}
@@ -352,7 +354,7 @@ export default function SubmissionsTable({
                 <button onClick={() => setViewing(it)} className={`${actBtn} text-[#0F6C73] hover:border-[#1FA6A8]`} aria-label={t("عرض التفاصيل", "View details")}>{I.eye}</button>
                 {wa && <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener" className={`${actBtn} text-[#25D366] hover:border-[#25D366]`} aria-label={t("واتساب", "WhatsApp")}>{I.wa}</a>}
                 {email && <a href={`mailto:${email}`} className={`${actBtn} text-[#1FA6A8]`} aria-label={t("إيميل", "Email")}>{I.mail}</a>}
-                <button onClick={() => del(it.id)} disabled={busy === it.id} className="ms-auto inline-flex items-center gap-1.5 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 disabled:opacity-50">{I.trash} {t("حذف", "Delete")}</button>
+                {canDel && <button onClick={() => del(it.id)} disabled={busy === it.id} className="ms-auto inline-flex items-center gap-1.5 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 disabled:opacity-50">{I.trash} {t("حذف", "Delete")}</button>}
               </div>
             </div>
           );
@@ -436,7 +438,7 @@ export default function SubmissionsTable({
               ))}
 
               <div className="flex justify-end border-t border-line px-5 py-4">
-                <button onClick={removeAndClose} disabled={busy === it.id} className="inline-flex items-center gap-1.5 rounded-xl bg-red-50 px-4 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-600 hover:text-white disabled:opacity-50">{I.trash}{busy === it.id ? t("جارٍ الحذف…", "Deleting…") : t("حذف الطلب", "Delete request")}</button>
+                {canDel && <button onClick={removeAndClose} disabled={busy === it.id} className="inline-flex items-center gap-1.5 rounded-xl bg-red-50 px-4 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-600 hover:text-white disabled:opacity-50">{I.trash}{busy === it.id ? t("جارٍ الحذف…", "Deleting…") : t("حذف الطلب", "Delete request")}</button>}
               </div>
             </div>
           </div>

@@ -50,12 +50,14 @@ export default function JobApplicationsTable({
   fields,
   label,
   onDelete,
+  canDel = true,
   busy,
 }: {
   items: CmsItem[];
   fields: FieldSchema[];
   label: string;
   onDelete: (id: number) => Promise<void>;
+  canDel?: boolean;
   busy: number | null;
 }) {
   const { lang } = useCmsLang();
@@ -266,7 +268,7 @@ export default function JobApplicationsTable({
                               <div className="absolute end-0 z-30 mt-1 w-44 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-xl">
                                 <button onClick={() => { setMenu(null); setViewing(it); }} className="flex w-full items-center gap-2 px-3 py-2 text-start text-xs font-semibold text-ink transition-colors hover:bg-surface">{I.eye} {t("عرض التفاصيل", "View Details")}</button>
                                 {v(it, "cv") && <a href={v(it, "cv")} target="_blank" rel="noopener" className="flex w-full items-center gap-2 px-3 py-2 text-start text-xs font-semibold text-[#0F6C73] transition-colors hover:bg-surface">{I.file} {t("فتح السيرة الذاتية", "Open CV/Resume")}</a>}
-                                <button onClick={() => del(it.id)} disabled={busy === it.id} className="flex w-full items-center gap-2 px-3 py-2 text-start text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50">{I.trash}{busy === it.id ? t("جارٍ الحذف…", "Deleting…") : t("حذف الطلب", "Delete Application")}</button>
+                                {canDel && <button onClick={() => del(it.id)} disabled={busy === it.id} className="flex w-full items-center gap-2 px-3 py-2 text-start text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50">{I.trash}{busy === it.id ? t("جارٍ الحذف…", "Deleting…") : t("حذف الطلب", "Delete Application")}</button>}
                               </div>
                             </>
                           )}
@@ -310,7 +312,7 @@ export default function JobApplicationsTable({
                 {email && <a href={`mailto:${email}`} className={`${actBtn} text-[#1FA6A8]`} aria-label={t("إيميل", "Email")}>{I.mail}</a>}
                 {wa && <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener" className={`${actBtn} text-[#25D366]`} aria-label={t("واتساب", "WhatsApp")}>{I.wa}</a>}
                 <button onClick={() => setViewing(it)} className={`${actBtn} text-[#0F6C73]`} aria-label={t("عرض التفاصيل", "View Details")}>{I.eye}</button>
-                <button onClick={() => del(it.id)} disabled={busy === it.id} className="ms-auto inline-flex items-center gap-1.5 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 disabled:opacity-50">{I.trash} {t("حذف", "Delete")}</button>
+                {canDel && <button onClick={() => del(it.id)} disabled={busy === it.id} className="ms-auto inline-flex items-center gap-1.5 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 disabled:opacity-50">{I.trash} {t("حذف", "Delete")}</button>}
               </div>
             </div>
           );
@@ -396,7 +398,7 @@ export default function JobApplicationsTable({
               ))}
 
               <div className="flex justify-end border-t border-line px-5 py-4">
-                <button onClick={removeAndClose} disabled={busy === it.id} className="inline-flex items-center gap-1.5 rounded-xl bg-red-50 px-4 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-600 hover:text-white disabled:opacity-50">{I.trash}{busy === it.id ? t("جارٍ الحذف…", "Deleting…") : t("حذف الطلب", "Delete Application")}</button>
+                {canDel && <button onClick={removeAndClose} disabled={busy === it.id} className="inline-flex items-center gap-1.5 rounded-xl bg-red-50 px-4 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-600 hover:text-white disabled:opacity-50">{I.trash}{busy === it.id ? t("جارٍ الحذف…", "Deleting…") : t("حذف الطلب", "Delete Application")}</button>}
               </div>
             </div>
           </div>
