@@ -103,9 +103,9 @@ export default function CmsDashboard() {
           <h1 className="mt-4 text-2xl font-extrabold sm:text-3xl">{t(`مرحبًا بعودتك، ${user || "admin"} 👋`, `Welcome back, ${user || "admin"} 👋`)}</h1>
           <p className="mt-2 max-w-lg text-sm text-white/85">{t("نظرة شاملة على نشاط المنصة — الطلبات الواردة والمحتوى المنشور في مكان واحد.", "A complete overview of platform activity — incoming requests and published content in one place.")}</p>
           <div className="mt-5 flex flex-wrap gap-3">
-            <HeroStat icon={ICONS.cards} value={stats.totals.content} label={t("عنصر محتوى", "Content Items")} />
-            <HeroStat icon={ICONS.mail} value={stats.totals.submissions} label={t("إجمالي الطلبات", "Total Requests")} />
-            <HeroStat icon={ICONS.cog} value={stats.totals.site_configured ? t("مُهيّأة", "Configured") : t("غير مُهيّأة", "Not configured")} label={t("إعدادات الموقع", "Site Settings")} />
+            {stats.content.length + stats.home.length > 0 && <HeroStat icon={ICONS.cards} value={stats.totals.content} label={t("عنصر محتوى", "Content Items")} />}
+            {stats.submissions.length > 0 && <HeroStat icon={ICONS.mail} value={stats.totals.submissions} label={t("إجمالي الطلبات", "Total Requests")} />}
+            {canOpen(me, "/cms/settings") && <HeroStat icon={ICONS.cog} value={stats.totals.site_configured ? t("مُهيّأة", "Configured") : t("غير مُهيّأة", "Not configured")} label={t("إعدادات الموقع", "Site Settings")} />}
           </div>
         </div>
       </section>

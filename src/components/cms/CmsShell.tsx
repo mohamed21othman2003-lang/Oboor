@@ -232,7 +232,7 @@ export default function CmsShell({ children }: { children: React.ReactNode }) {
             <Link href="/cms/account" title={t("حسابي", "My Account")} className="flex items-center gap-2 rounded-xl px-1.5 py-1 transition-colors hover:bg-[#1FA6A8]/8 sm:gap-3">
               <div className="hidden min-w-0 text-end sm:block">
                 <p className="truncate text-sm font-bold leading-tight">{user?.name || "—"}</p>
-                <p className="text-[11px] text-ink-soft">{user?.role_label ? (en ? user.role_label_en : user.role_label) : t("مدير النظام", "System Administrator")}</p>
+                <p className="text-[11px] text-ink-soft">{user?.role_label ? (user.role_label.startsWith(user.name) ? user.username : (en ? user.role_label_en : user.role_label)) : t("مدير النظام", "System Administrator")}</p>
               </div>
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1FA6A8]/12 text-sm font-bold text-[#0F6C73]">{(user?.name || (en ? "A" : "ع")).charAt(0)}</span>
             </Link>
