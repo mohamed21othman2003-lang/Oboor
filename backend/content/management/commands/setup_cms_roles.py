@@ -9,7 +9,6 @@
 تفاصيل الصلاحيات في content/cms_roles.py.
 """
 import secrets
-import string
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
@@ -24,12 +23,11 @@ USERS = [
 ]
 
 
-def _password(n=16):
-    alphabet = string.ascii_letters + string.digits + "@#%+=!"
-    while True:
-        pw = "".join(secrets.choice(alphabet) for _ in range(n))
-        if any(c.isdigit() for c in pw) and any(c.isupper() for c in pw) and any(c.islower() for c in pw):
-            return pw
+def _password():
+    """كلمة مرور سهلة في الكتابة (طلب العميل): oboor + 6 أرقام عشوائية.
+    حروف صغيرة فقط، بدون رموز، وبدون الأرقام 0 و 1 اللي بتتلخبط مع o و l.
+    الحماية من التخمين: محاولات الدخول محدودة (LoginRateThrottle)."""
+    return "oboor" + "".join(secrets.choice("23456789") for _ in range(6))
 
 
 class Command(BaseCommand):

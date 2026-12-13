@@ -11,6 +11,17 @@ import { useCmsLang } from "@/lib/cms/i18n";
 // primary #1FA6A8 · deep #0F6C73 · dark #064E52 · accent #5FD3D0 · bg #F7FAFA
 // ملاحظة RTL: أول عنصر في الـgrid يقع يمينًا → لوحة الهوية أولًا (يمين) ثم الفورم (يسار).
 
+// تنظيف المُدخلات قبل الإرسال: يشيل المسافات الزيادة (من النسخ واللصق)
+// ويحوّل الأرقام العربية/الفارسية (٠-٩ / ۰-۹) لأرقام إنجليزية — أشهر أسباب فشل الدخول عند العميل
+function normalizeInput(s: string) {
+  return s
+    .trim()
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+}
+// حروف عربية (بدون الأرقام) ⇒ غالبًا الكيبورد على العربي
+const hasArabicLetters = (s: string) => /[\u0600-\u065F\u066A-\u06EF\u06FA-\u06FF]/.test(s);
+
 export default function CmsLoginPage() {
   const router = useRouter();
   const { lang, dir, setLang } = useCmsLang();
@@ -19,6 +30,9 @@ export default function CmsLoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
+  const [capsOn, setCapsOn] = useState(false);
+  const arabicKeyboard = hasArabicLetters(username) || hasArabicLetters(password);
+  const trackCaps = (e: React.KeyboardEvent<HTMLInputElement>) => setCapsOn(e.getModifierState("CapsLock"));
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -27,7 +41,7 @@ export default function CmsLoginPage() {
     setLoading(true);
     setError("");
     try {
-      const { user } = await cmsLogin(username.trim(), password);
+      const { user } = await cmsLogin(normalizeInput(username).toLowerCase(), normalizeInput(password));
       localStorage.setItem("oboor_cms_user", JSON.stringify(user));
       // ارجع للصفحة المطلوبة بعد الدخول (مثل الدليل) إن كانت داخل الـCMS، وإلا اللوحة
       const next = new URLSearchParams(window.location.search).get("next");
@@ -156,8 +170,14 @@ export default function CmsLoginPage() {
                   <input
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
+                    onKeyUp={trackCaps}
                     required
                     autoFocus
+                    dir="ltr"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     className="w-full rounded-2xl border border-[#e2ecec] bg-[#F7FAFA] px-4 py-3.5 ps-11 text-sm text-[#123C40] outline-none transition-colors placeholder:text-[#a9b8b9] focus:border-[#1FA6A8] focus:bg-white focus:ring-4 focus:ring-[#1FA6A8]/15"
                     placeholder="admin"
                   />
@@ -174,7 +194,14 @@ export default function CmsLoginPage() {
                     type={show ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    onKeyUp={trackCaps}
+                    onKeyDown={trackCaps}
                     required
+                    dir="ltr"
+                    autoComplete="current-password"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     className="w-full rounded-2xl border border-[#e2ecec] bg-[#F7FAFA] px-4 py-3.5 pe-11 ps-11 text-sm text-[#123C40] outline-none transition-colors placeholder:text-[#a9b8b9] focus:border-[#1FA6A8] focus:bg-white focus:ring-4 focus:ring-[#1FA6A8]/15"
                     placeholder="••••••••"
                   />
@@ -190,7 +217,24 @@ export default function CmsLoginPage() {
                 <Link href="/cms/forgot-password" className="text-xs font-bold text-[#0F6C73] transition-colors hover:text-[#1FA6A8]">{t("نسيت كلمة المرور؟", "Forgot password?")}</Link>
               </div>
 
-              {error && <p className="rounded-2xl bg-red-50 px-4 py-3 text-center text-sm font-medium text-red-600">{error}</p>}
+              {/* تنبيهات تمنع أشهر أخطاء الكتابة */}
+              {arabicKeyboard && (
+                <p className="rounded-2xl bg-amber-50 px-4 py-3 text-center text-sm font-bold text-amber-700">
+                  {t("لوحة المفاتيح على العربي — حوّلها للإنجليزي (Alt + Shift) واكتب البيانات من جديد.", "Your keyboard is set to Arabic — switch to English (Alt + Shift) and retype.")}
+                </p>
+              )}
+              {capsOn && (
+                <p className="rounded-2xl bg-amber-50 px-4 py-3 text-center text-sm font-bold text-amber-700">
+                  {t("زر الحروف الكبيرة (Caps Lock) شغّال — اقفله قبل كتابة كلمة المرور.", "Caps Lock is on — turn it off before typing the password.")}
+                </p>
+              )}
+
+              {error && (
+                <div className="rounded-2xl bg-red-50 px-4 py-3 text-center text-sm font-medium text-red-600">
+                  <p>{error}</p>
+                  <p className="mt-1 text-xs font-normal text-red-500/90">{t("تأكد إن لوحة المفاتيح إنجليزي، واكتب البيانات زي ما هي بالظبط (أو انسخها والصقها). استخدم زر العين لعرض كلمة المرور.", "Make sure the keyboard is in English and type the details exactly (or copy-paste them). Use the eye button to show the password.")}</p>
+                </div>
+              )}
 
               <button
                 type="submit"
