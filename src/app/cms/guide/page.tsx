@@ -193,7 +193,7 @@ export default function GuidePage() {
     try { navigator.clipboard?.writeText(`${location.origin}${location.pathname}#${id}`); setCopied(id); setTimeout(() => setCopied(""), 1500); } catch {}
   };
   const totalSections = guide.reduce((n, p) => n + p.sections.length, 0);
-  const totalVideos = guide.reduce((n, p) => n + p.sections.reduce((m, s) => m + (s.steps || []).filter((st) => st.video).length, 0), 0);
+  const totalVideos = new Set(guide.flatMap((p) => p.sections.flatMap((s) => (s.steps || []).flatMap((st) => (st.video ? [st.video.name] : []))))).size;
 
   // لا نعرض محتوى الدليل قبل التأكّد من تسجيل الدخول (يمنع ظهوره لغير المشرفين)
   if (!authed) {
@@ -258,7 +258,7 @@ export default function GuidePage() {
             {[
               t(`${guide.length} أقسام رئيسية`, `${guide.length} main parts`),
               t(`${totalSections} موضوعًا`, `${totalSections} topics`),
-              t(`${totalVideos} فيديو تعليمي`, `${totalVideos} tutorial videos`),
+              t(`${totalVideos} فيديوهات تعليمية`, `${totalVideos} tutorial videos`),
               t("شرح بالصور خطوة بخطوة", "Step-by-step screenshots"),
               t("عربي / إنجليزي", "Arabic / English"),
             ].map((c) => (
