@@ -528,6 +528,20 @@ export default function PageChrome({ page }: { page: string }) {
           {err && <p className="rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-600">{err}</p>}
           {blocks.map((g, gi) => {
             const isOpen = openBlock[g.block] ?? false;
+            // الشهادات: الموقع يحذف المكرّرة (نفس الاسم والجهة والمجال) والتي بلا اسم — نفس المنطق هنا
+            // حتى تطابق المعاينة الموقع، ونُنبّه على الشهادة اللي مش هتظهر.
+            const hiddenCerts = new Set<unknown>();
+            if (g.block === "certs") {
+              const seen = new Set<string>();
+              const pv = (it: CmsItem, b: string) => (en ? (val(it, `${b}_en`) || val(it, `${b}_ar`)) : val(it, `${b}_ar`)).trim();
+              for (const it of g.items) {
+                if (String(it.key ?? "") === "heading") continue;
+                const name = pv(it, "title");
+                const k = `${name}|${pv(it, "tagline")}|${pv(it, "text")}`.toLowerCase();
+                if (!name || seen.has(k)) hiddenCerts.add(it.id);
+                else seen.add(k);
+              }
+            }
             return (
             <div key={g.block} className="rounded-xl border border-line">
               <button onClick={() => setOpenBlock((p) => ({ ...p, [g.block]: !isOpen }))} className="flex w-full items-center justify-between gap-3 bg-surface/60 px-4 py-3 text-start transition-colors hover:bg-surface">
@@ -589,6 +603,7 @@ export default function PageChrome({ page }: { page: string }) {
                     <div key={it.id} className="rounded-xl border border-line bg-surface/40 p-3">
                       <p className="mb-2 text-xs font-bold text-ink">{(en ? ITEM_LABELS_EN[key] : ITEM_LABELS[key]) || ITEM_LABELS[key] || String(it.title_ar || it.key || "")}</p>
                       {ITEM_NOTES[key] && <p className="mb-2 rounded-lg bg-brand/5 px-3 py-2 text-[11px] leading-5 text-ink-soft">ℹ️ {(en ? ITEM_NOTES_EN[key] : ITEM_NOTES[key]) || ITEM_NOTES[key]}</p>}
+                      {hiddenCerts.has(it.id) && <p className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-800">⚠️ {t("هذه الشهادة مكرّرة أو بدون اسم، لذلك لا تظهر على الموقع. غيّرها لشهادة مختلفة أو احذفها.", "This certificate is a duplicate or has no name, so it isn't shown on the site. Change it to a different certificate or delete it.")}</p>}
                       <div className="space-y-2">
                         {(() => {
                           const iconOpts = iconChoicesFor(g.block, String(it.key ?? ""));
@@ -723,7 +738,8 @@ export default function PageChrome({ page }: { page: string }) {
                 )}
                 </div>
                 {!COMPLEX_BLOCKS.has(g.block) && (() => {
-                  const pvItems: PItem[] = g.items.map((it) => {
+                  const shown = g.items.filter((it) => !hiddenCerts.has(it.id));
+                  const pvItems: PItem[] = shown.map((it) => {
                     const ir = resolveSrc(String((it.image_file as string) || it.image || ""));
                     const image = ir && /^(https?:|\/)/.test(ir) ? `${ir}${ir.includes("?") ? "&" : "?"}v=${bust}` : ir;
                     return {
@@ -746,7 +762,7 @@ export default function PageChrome({ page }: { page: string }) {
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" /></svg>
                         {t("كما يظهر على الموقع", "As shown on the site")}
                       </p>
-                      <BlockPreview page={page} block={g.block} items={pvItems} lang={lang} itemKeys={g.items.map((it) => String(it.key ?? ""))} />
+                      <BlockPreview page={page} block={g.block} items={pvItems} lang={lang} itemKeys={shown.map((it) => String(it.key ?? ""))} />
                     </div>
                   );
                 })()}
