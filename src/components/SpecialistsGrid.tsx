@@ -5,6 +5,7 @@ import Image from "next/image";
 import { getSpecialists, getContactPrompt, type Specialist } from "@/lib/specialistsData";
 import { pick, type Locale } from "@/i18n/config";
 import { waUrl } from "@/lib/site";
+import { lockScroll } from "@/lib/scrollLock";
 
 type ContactPrompt = { title: string; subtitle: string };
 
@@ -92,8 +93,8 @@ function Modal({ s, locale, contactPrompt: contactPromptProp, whatsappHref, onCl
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
+    const unlock = lockScroll();
+    return () => { document.removeEventListener("keydown", onKey); unlock(); };
   }, [onClose]);
 
   const contactPrompt = contactPromptProp ?? getContactPrompt(locale);

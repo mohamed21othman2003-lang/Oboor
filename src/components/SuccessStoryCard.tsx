@@ -5,6 +5,7 @@ import Image from "next/image";
 import type { SuccessStory, StoryHighlightsData } from "@/lib/successStoriesData";
 import { getStoryHighlightsData } from "@/lib/successStoriesData";
 import { pick, type Locale } from "@/i18n/config";
+import { lockScroll } from "@/lib/scrollLock";
 
 // كسر كاش الصور بعد تنظيف ملفات /figma (نفس المسار بمحتوى جديد)
 const bust = (src: string) => (src?.startsWith("/") ? `${src}?v=2` : src);
@@ -92,8 +93,8 @@ function StoryModal({ story, locale, highlights, onClose }: { story: SuccessStor
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
+    const unlock = lockScroll();
+    return () => { document.removeEventListener("keydown", onKey); unlock(); };
   }, [onClose]);
 
   // محتوى النافذة الخاص بكل قصة (مع fallback للقيم العامة)

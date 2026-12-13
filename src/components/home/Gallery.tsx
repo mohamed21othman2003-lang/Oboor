@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, useEffect, useCallback } from "react";
 import { pick, type Locale } from "@/i18n/config";
 import { type HomeChrome } from "@/lib/highlight";
+import { lockScroll } from "@/lib/scrollLock";
 
 const IMAGES = [
   "/figma/home/imgImageWithFallback6.png", // big (center)
@@ -45,8 +46,8 @@ export default function Gallery({ locale, images: imagesProp, captions, chrome }
       else if (e.key === "ArrowRight") go(-1);
     };
     document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
+    const unlock = lockScroll();
+    return () => { document.removeEventListener("keydown", onKey); unlock(); };
   }, [open, go]);
 
   return (

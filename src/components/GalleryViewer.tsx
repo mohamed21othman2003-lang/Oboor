@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState, useEffect, useCallback } from "react";
 import { pick, type Locale } from "@/i18n/config";
+import { lockScroll } from "@/lib/scrollLock";
 
 type Item = { src: string; caption: string };
 
@@ -26,10 +27,10 @@ export default function GalleryViewer({ items, locale }: { items: Item[]; locale
       else if (e.key === "ArrowRight") go(-1);
     };
     document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
+    const unlock = lockScroll();
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
+      unlock();
     };
   }, [isOpen, go]);
 

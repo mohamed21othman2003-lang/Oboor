@@ -68,13 +68,21 @@ export default function Select({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  // إبقاء العنصر المُميَّز ظاهراً أثناء التمرير (بالمعرّف حتى لا تُخلّ رؤوس المجموعات بالفهرسة)
+  // إبقاء العنصر المُميَّز ظاهراً أثناء التنقّل بالكيبورد (بالمعرّف حتى لا تُخلّ رؤوس المجموعات بالفهرسة).
+  // بنحرّك القائمة نفسها بس — scrollIntoView كان بيحرّك الصفحة كلها لما الماوس يقف على اختيار عند حافة الشاشة.
+  const byMouse = useRef(false);
   useEffect(() => {
-    if (!open || active < 0) return;
-    document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: "nearest" });
+    if (!open || active < 0 || byMouse.current) return;
+    const el = document.getElementById(`${listId}-${active}`);
+    const list = listRef.current;
+    if (!el || !list) return;
+    const top = el.offsetTop, bottom = top + el.offsetHeight;
+    if (top < list.scrollTop) list.scrollTop = top;
+    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
   }, [active, open, listId]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
+    byMouse.current = false;
     if (!open) {
       if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
         e.preventDefault();
@@ -105,7 +113,7 @@ export default function Select({
         aria-controls={listId}
         aria-activedescendant={open && active >= 0 ? `${listId}-${active}` : undefined}
         aria-invalid={invalid || undefined}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => { byMouse.current = false; setOpen((o) => !o); }}
         onKeyDown={onKeyDown}
         className={`flex w-full items-center justify-between gap-2 rounded-xl border bg-white px-3 py-2.5 text-start text-sm transition-colors focus:outline-none focus:ring-2 ${
           invalid ? "border-red-400 ring-2 ring-red-100 focus:ring-red-200" : "border-line focus:ring-brand/30"
@@ -143,7 +151,7 @@ export default function Select({
                   id={`${listId}-${i}`}
                   role="option"
                   aria-selected={isSel}
-                  onMouseEnter={() => setActive(i)}
+                  onMouseEnter={() => { byMouse.current = true; setActive(i); }}
                   onClick={() => choose(o.value)}
                   className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg py-2 pe-3 ps-4 text-start text-sm transition-colors ${
                     isActive ? "bg-brand/10 text-brand-deep" : "text-ink"

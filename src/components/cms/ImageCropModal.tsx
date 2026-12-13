@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Cropper from "cropperjs";
 import "cropperjs/dist/cropper.css";
 import { useCmsLang } from "@/lib/cms/i18n";
+import { lockScroll } from "@/lib/scrollLock";
 
 // أبعاد القص: «حر» = قص يدوي بأي مقاس (تسحب المقابض بحرّية)، «الأصلية» = نسبة الصورة، والباقي نسب جاهزة.
 const ASPECTS: { key: string; ar: string; en: string; v: number }[] = [
@@ -94,8 +95,8 @@ export default function ImageCropModal({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onCancel(); };
     document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
+    const unlock = lockScroll();
+    return () => { document.removeEventListener("keydown", onKey); unlock(); };
   }, [onCancel]);
 
   const setAspect = (v: number) => {

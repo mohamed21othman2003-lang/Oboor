@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
 import { pick, type Locale } from "@/i18n/config";
 import { isVideo } from "@/lib/media";
+import { lockScroll } from "@/lib/scrollLock";
 
 export default function BranchGallery({ images, branchName, locale = "ar" }: { images: string[]; branchName: string; locale?: Locale }) {
   const [index, setIndex] = useState(0);
@@ -42,8 +43,8 @@ export default function BranchGallery({ images, branchName, locale = "ar" }: { i
       if (e.key === "ArrowRight") go(-1);
     };
     document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
+    const unlock = lockScroll();
+    return () => { document.removeEventListener("keydown", onKey); unlock(); };
   }, [open, go]);
 
   // سحب باللمس
