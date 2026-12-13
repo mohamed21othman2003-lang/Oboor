@@ -5,8 +5,28 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCmsLang } from "@/lib/cms/i18n";
-import { getToken } from "@/lib/cms/api";
-import { GUIDE, type GuideShot, type GuideSection } from "@/lib/cms/guideContent";
+import { getMe, getToken } from "@/lib/cms/api";
+import { GUIDE, guideForRole, type GuideRole, type GuideShot, type GuideSection } from "@/lib/cms/guideContent";
+import { storeUser, useCmsUser } from "@/lib/cms/perms";
+
+// عنوان ووصف الدليل حسب فريق المستخدم (كل فريق يرى دليلًا مخصّصًا له)
+const ROLE_HERO: Record<GuideRole, { ar: string; en: string; dar: string; den: string }> = {
+  marketing: {
+    ar: "دليل فريق التسويق", en: "Marketing Team Guide",
+    dar: "كل ما يحتاجه فريق التسويق لتحديث محتوى الموقع: تعديل نصوص الصفحات، نشر الأخبار، رفع الصور، وترتيب العناصر — مع فيديوهات قصيرة توضّح كل خطوة.",
+    den: "Everything the Marketing team needs to keep the site content up to date: editing page texts, publishing news, uploading images, and ordering items — with short videos for each step.",
+  },
+  customer_service: {
+    ar: "دليل فريق خدمة العملاء", en: "Customer Service Team Guide",
+    dar: "كل ما يحتاجه فريق خدمة العملاء لمتابعة الطلبات والرسائل: البحث والفلترة، قراءة التفاصيل، التواصل مع صاحب الطلب، والتصدير — مع فيديوهات قصيرة توضّح كل خطوة.",
+    den: "Everything the Customer Service team needs to follow up requests and messages: search and filters, reading details, contacting the sender, and exporting — with short videos for each step.",
+  },
+  it: {
+    ar: "دليل فريق تقنية المعلومات", en: "IT Team Guide",
+    dar: "الدليل الكامل للوحة التحكّم: المحتوى، الطلبات، إعدادات الموقع والبريد، التحليلات، وصلاحيات الفرق — مع فيديوهات قصيرة توضّح كل خطوة.",
+    den: "The complete control-panel guide: content, requests, site and email settings, analytics, and team permissions — with short videos for each step.",
+  },
+};
 
 // أيقونة لكل جزء رئيسي في الفهرس
 const I = (d: React.ReactNode) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{d}</svg>;
@@ -95,6 +115,11 @@ export default function GuidePage() {
   const [copied, setCopied] = useState("");
   const [today, setToday] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
+  // الدليل المخصّص لفريق المستخدم (بدون فريق ⇒ الدليل كاملًا)
+  const user = useCmsUser();
+  const role: GuideRole | null = user?.role ?? null;
+  const guide = useMemo(() => guideForRole(GUIDE, role), [role]);
+  const hero = role ? ROLE_HERO[role] : null;
 
   // اختصار «/» لتركيز حقل البحث (ما لم يكن المستخدم يكتب في حقل آخر)
   useEffect(() => {
@@ -114,16 +139,18 @@ export default function GuidePage() {
   useEffect(() => {
     if (!getToken()) { router.replace("/cms/login?next=/cms/guide"); return; }
     setAuthed(true);
+    // تحديث فريق المستخدم من السيرفر حتى يظهر الدليل الصحيح لفريقه
+    getMe().then(({ user: fresh }) => { if (fresh?.role) storeUser(fresh); }).catch(() => {});
   }, [router]);
 
   // تصفية الأقسام حسب البحث
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return GUIDE;
-    return GUIDE
+    if (!q) return guide;
+    return guide
       .map((part) => ({ ...part, sections: part.sections.filter((s) => sectionText(s, en).includes(q)) }))
       .filter((part) => part.sections.length > 0);
-  }, [query, en]);
+  }, [query, en, guide]);
 
   // قائمة مسطّحة للأقسام الظاهرة (لأزرار التالي/السابق)
   const flat = useMemo(() => filtered.flatMap((p) => p.sections.map((s) => ({ id: s.id, ar: s.title_ar, en: s.title_en }))), [filtered]);
@@ -160,12 +187,13 @@ export default function GuidePage() {
   }, [zoom]);
 
   const shotSrc = (s: GuideShot) => `/guide/${lang}/${s.area}/${s.name}.png`;
-  const clipSrc = (name: string) => `/guide/${lang}/clips/${name}.webp?v=2`;
+  const videoSrc = (name: string, ext: "mp4" | "jpg") => `/guide/${lang}/videos/${name}.${ext}`;
   const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const copyLink = (id: string) => {
     try { navigator.clipboard?.writeText(`${location.origin}${location.pathname}#${id}`); setCopied(id); setTimeout(() => setCopied(""), 1500); } catch {}
   };
-  const totalSections = GUIDE.reduce((n, p) => n + p.sections.length, 0);
+  const totalSections = guide.reduce((n, p) => n + p.sections.length, 0);
+  const totalVideos = guide.reduce((n, p) => n + p.sections.reduce((m, s) => m + (s.steps || []).filter((st) => st.video).length, 0), 0);
 
   // لا نعرض محتوى الدليل قبل التأكّد من تسجيل الدخول (يمنع ظهوره لغير المشرفين)
   if (!authed) {
@@ -177,7 +205,7 @@ export default function GuidePage() {
       {/* غلاف الطباعة (يظهر عند PDF فقط) */}
       <div className="guide-cover hidden">
         <Image src="/logo.png" alt="عبور" width={160} height={104} className="mx-auto h-16 w-auto object-contain" />
-        <h1 className="mt-8 text-3xl font-extrabold text-[#0F6C73]">{t("دليل الاستخدام الشامل", "The Complete User Guide")}</h1>
+        <h1 className="mt-8 text-3xl font-extrabold text-[#0F6C73]">{hero ? t(hero.ar, hero.en) : t("دليل الاستخدام الشامل", "The Complete User Guide")}</h1>
         <p className="mt-2 text-ink-soft">{t("لوحة تحكّم مركز عبور للرعاية والتأهيل", "Oboor Center Control Panel")}</p>
         {today && <p className="mt-6 text-sm text-ink-soft">{t("تاريخ الإصدار:", "Issued:")} {today}</p>}
       </div>
@@ -221,15 +249,16 @@ export default function GuidePage() {
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></svg>
             {t("دليل تشغيل لوحة التحكّم", "Control-Panel Operating Guide")}
           </span>
-          <h1 className="mt-4 text-3xl font-extrabold leading-tight sm:text-4xl">{t("دليل الاستخدام الشامل", "The Complete User Guide")}</h1>
+          <h1 className="mt-4 text-3xl font-extrabold leading-tight sm:text-4xl">{hero ? t(hero.ar, hero.en) : t("دليل الاستخدام الشامل", "The Complete User Guide")}</h1>
           <p className="mt-3 max-w-3xl text-sm leading-7 text-white/85 sm:text-base">
-            {t("كل ما تحتاجه لإدارة الموقع من لوحة التحكّم — شرح مفصّل بالصور لكل شاشة وكل نوع من عناصر المحتوى (العناوين، النصوص، الأيقونات، الصور، الكروت، الأرقام…)، ومهام شائعة وأسئلة متكرّرة. افتح هذه الصفحة بجانب لوحة التحكّم وامشِ على الخطوات.",
+            {hero ? t(hero.dar, hero.den) : t("كل ما تحتاجه لإدارة الموقع من لوحة التحكّم — شرح مفصّل بالصور لكل شاشة وكل نوع من عناصر المحتوى (العناوين، النصوص، الأيقونات، الصور، الكروت، الأرقام…)، ومهام شائعة وأسئلة متكرّرة. افتح هذه الصفحة بجانب لوحة التحكّم وامشِ على الخطوات.",
                "Everything you need to run the site from the control panel — detailed, illustrated walkthroughs of every screen and content element (titles, text, icons, images, cards, numbers…), plus common tasks and FAQs. Open this beside the control panel and follow along.")}
           </p>
           <div className="mt-6 flex flex-wrap gap-2.5">
             {[
-              t(`${GUIDE.length} أقسام رئيسية`, `${GUIDE.length} main parts`),
+              t(`${guide.length} أقسام رئيسية`, `${guide.length} main parts`),
               t(`${totalSections} موضوعًا`, `${totalSections} topics`),
+              t(`${totalVideos} فيديو تعليمي`, `${totalVideos} tutorial videos`),
               t("شرح بالصور خطوة بخطوة", "Step-by-step screenshots"),
               t("عربي / إنجليزي", "Arabic / English"),
             ].map((c) => (
@@ -354,19 +383,18 @@ export default function GuidePage() {
                                   )}
                                 </figure>
                               )}
-                              {step.clip && (
+                              {step.video && (
                                 <figure className="mt-4 overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-[#e6eff0]">
                                   <div className="flex items-center gap-2 border-b border-[#eef4f5] bg-[#f7fafa] px-3 py-2">
                                     <span className="flex items-center gap-1.5 rounded-md bg-[#1FA6A8]/12 px-2 py-0.5 text-[10px] font-bold text-[#0F6C73]">
                                       <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-                                      {t("توضيح متحرّك", "animated demo")}
+                                      {t("فيديو تعليمي", "Tutorial video")}
                                     </span>
-                                    <span className="no-print ms-auto text-[10px] text-ink-soft">{t("اضغط للتكبير", "click to zoom")}</span>
+                                    <span className="no-print ms-auto text-[10px] text-ink-soft">{t("اضغط ▶ للتشغيل — ويمكنك تكبيره لملء الشاشة", "Press ▶ to play — you can make it full screen")}</span>
                                   </div>
-                                  <button type="button" onClick={() => setZoom(clipSrc(step.clip!.name))} className="block w-full cursor-zoom-in">
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img src={clipSrc(step.clip.name)} alt={(en ? step.en : step.ar).slice(0, 80)} className="h-auto w-full" />
-                                  </button>
+                                  <video key={`${lang}-${step.video.name}`} controls playsInline preload="none" poster={videoSrc(step.video.name, "jpg")} className="block aspect-video w-full bg-black">
+                                    <source src={videoSrc(step.video.name, "mp4")} type="video/mp4" />
+                                  </video>
                                 </figure>
                               )}
                             </li>

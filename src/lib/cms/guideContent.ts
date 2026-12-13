@@ -5,11 +5,14 @@ export type GuideShot = { area: "cms" | "site"; name: string; caption_ar?: strin
 // النصّ يدعم روابط بصيغة ماركداون: [النص الظاهر](الرابط) — تُحوّل إلى روابط قابلة للنقر.
 // points: نقاط فرعية (bullets) تظهر أسفل نصّ الخطوة لتفكيك الشرح الطويل.
 export type GuidePoint = { ar: string; en: string };
-// clip: توضيح متحرّك (WebP) يُحلّ إلى /guide/<lang>/clips/<name>.webp
-export type GuideStep = { ar: string; en: string; shot?: GuideShot; points?: GuidePoint[]; clip?: { name: string } };
-export type FaqItem = { q_ar: string; q_en: string; a_ar: string; a_en: string };
-export type GlossaryItem = { term_ar: string; term_en: string; def_ar: string; def_en: string };
-export type GuideSection = {
+// الفرق (نفس أدوار backend/content/cms_roles.py). roles على أي عنصر = يظهر لهذه الفرق فقط؛ بدونها = يظهر للجميع.
+export type GuideRole = "it" | "marketing" | "customer_service";
+type Scoped = { roles?: GuideRole[] };
+// video: فيديو تعليمي يُحلّ إلى /guide/<lang>/videos/<name>.mp4 (والغلاف <name>.jpg)
+export type GuideStep = Scoped & { ar: string; en: string; shot?: GuideShot; points?: GuidePoint[]; video?: { name: string } };
+export type FaqItem = Scoped & { q_ar: string; q_en: string; a_ar: string; a_en: string };
+export type GlossaryItem = Scoped & { term_ar: string; term_en: string; def_ar: string; def_en: string };
+export type GuideSection = Scoped & {
   id: string;
   title_ar: string; title_en: string;
   intro_ar?: string; intro_en?: string;
@@ -19,10 +22,40 @@ export type GuideSection = {
   // قائمة تحقّق شخصية (تُحفظ في متصفح المستخدم) — للبداية السريعة
   checklist?: { ar: string; en: string }[];
 };
-export type GuidePart = { id: string; title_ar: string; title_en: string; sections: GuideSection[] };
+export type GuidePart = Scoped & { id: string; title_ar: string; title_en: string; sections: GuideSection[] };
 
-const faq = (q_ar: string, q_en: string, a_ar: string, a_en: string): FaqItem => ({ q_ar, q_en, a_ar, a_en });
-const term = (term_ar: string, term_en: string, def_ar: string, def_en: string): GlossaryItem => ({ term_ar, term_en, def_ar, def_en });
+// مجموعات الفرق الشائعة
+const CONTENT: GuideRole[] = ["it", "marketing"]; // محتوى الموقع
+const REQUESTS: GuideRole[] = ["it", "customer_service"]; // الطلبات والرسائل
+const IT: GuideRole[] = ["it"]; // الإعدادات والتحليلات والحذف
+const MKT: GuideRole[] = ["marketing"];
+const CS: GuideRole[] = ["customer_service"];
+// تقييد أي عنصر (خطوة/سؤال/مصطلح) بفرق معيّنة
+const only = <T extends object>(roles: GuideRole[], x: T): T & Scoped => ({ ...x, roles });
+
+// دليل مخصّص لكل فريق: يحذف كل ما لا يخصّ الفريق (role = null ⇒ الدليل كاملًا)
+export function guideForRole(guide: GuidePart[], role: GuideRole | null): GuidePart[] {
+  if (!role) return guide;
+  const ok = (x: Scoped) => !x.roles || x.roles.includes(role);
+  return guide
+    .filter(ok)
+    .map((part) => ({
+      ...part,
+      sections: part.sections
+        .filter(ok)
+        .map((s) => ({
+          ...s,
+          steps: s.steps?.filter(ok),
+          faq: s.faq?.filter(ok),
+          glossary: s.glossary?.filter(ok),
+        }))
+        .filter((s) => (s.steps?.length || 0) + (s.faq?.length || 0) + (s.glossary?.length || 0) + (s.checklist?.length || 0) > 0),
+    }))
+    .filter((part) => part.sections.length > 0);
+}
+
+const faq = (q_ar: string, q_en: string, a_ar: string, a_en: string, roles?: GuideRole[]): FaqItem => ({ q_ar, q_en, a_ar, a_en, ...(roles ? { roles } : {}) });
+const term = (term_ar: string, term_en: string, def_ar: string, def_en: string, roles?: GuideRole[]): GlossaryItem => ({ term_ar, term_en, def_ar, def_en, ...(roles ? { roles } : {}) });
 
 // اختصار لإنشاء خطوة بلقطة CMS (مع نقاط فرعية اختيارية)
 const cms = (name: string, ar: string, en: string, cap_ar?: string, cap_en?: string, points?: [string, string][]): GuideStep =>
@@ -30,8 +63,8 @@ const cms = (name: string, ar: string, en: string, cap_ar?: string, cap_en?: str
 const site = (name: string, ar: string, en: string): GuideStep =>
   ({ ar, en, shot: { area: "site", name } });
 const p = (ar: string, en: string): GuideStep => ({ ar, en });
-// خطوة بتوضيح متحرّك (WebP) بدل لقطة ثابتة
-const clip = (name: string, ar: string, en: string): GuideStep => ({ ar, en, clip: { name } });
+// خطوة بفيديو تعليمي حقيقي (مسجّل من اللوحة) بدل لقطة ثابتة
+const vid = (name: string, ar: string, en: string): GuideStep => ({ ar, en, video: { name } });
 // خطوة بنقاط فرعية (bullets). كل نقطة زوج [عربي، إنجليزي]، ويمكن أن تحوي روابط [نص](رابط).
 const pl = (ar: string, en: string, points: [string, string][]): GuideStep =>
   ({ ar, en, points: points.map(([a, e]) => ({ ar: a, en: e })) });
@@ -43,16 +76,82 @@ export const GUIDE: GuidePart[] = [
     title_ar: "أساسيات لوحة التحكّم",
     title_en: "Control Panel Basics",
     sections: [
+      // ---- بطاقة «دليلك» — تظهر لكل فريق نسخته فقط ----
+      {
+        id: "team-marketing",
+        roles: MKT,
+        title_ar: "دليلك: فريق التسويق",
+        title_en: "Your Guide: Marketing Team",
+        intro_ar: "هذا الدليل مخصّص لفريق التسويق — يعرض فقط ما تستخدمه أنت. فريقك مسؤول عن كل محتوى الموقع الظاهر للزوّار.",
+        intro_en: "This guide is tailored to the Marketing team — it shows only what you use. Your team owns all the content visitors see on the site.",
+        steps: [
+          pl("ما الذي تستطيع عمله:", "What you can do:", [
+            ["تعديل نصوص وعناوين وصور كل صفحات الموقع (الرئيسية، عن عبور، البرامج، التواصل…).", "Edit the texts, headings and images of every site page (Home, About, Programs, Contact…)."],
+            ["إضافة وتعديل وإخفاء وحذف: الأخبار، الفروع، الأخصائيين، البرامج، قصص النجاح، الوظائف، صور المعرض وشرائح الهيرو.", "Add, edit, hide and delete: news, branches, specialists, programs, success stories, jobs, gallery photos and hero slides."],
+            ["رفع الصور وتعديلها (قصّ وإضاءة) من «محرّر الصور».", "Upload and edit images (crop and brightness) with the “Image Editor”."],
+          ]),
+          pl("ما ليس من صلاحيات فريقك:", "What's outside your team's access:", [
+            ["الرسائل والطلبات الواردة من الزوّار ← فريق خدمة العملاء.", "Messages and requests from visitors ← the Customer Service team."],
+            ["إعدادات الموقع العامة (الأرقام والروابط والفوتر) والتحليلات ← فريق تقنية المعلومات.", "Site-wide settings (numbers, links, footer) and analytics ← the IT team."],
+          ]),
+          p("لو ظهرت لك رسالة «ليس لديك صلاحية» أو احتجت شيئًا خارج صلاحياتك، تواصل مع فريق تقنية المعلومات.", "If you see “You don't have permission” or need something outside your access, contact the IT team."),
+        ],
+      },
+      {
+        id: "team-cs",
+        roles: CS,
+        title_ar: "دليلك: فريق خدمة العملاء",
+        title_en: "Your Guide: Customer Service Team",
+        intro_ar: "هذا الدليل مخصّص لفريق خدمة العملاء — يعرض فقط ما تستخدمه أنت. فريقك يستقبل ويتابع كل ما يرسله الزوّار من الموقع.",
+        intro_en: "This guide is tailored to the Customer Service team — it shows only what you use. Your team receives and follows up everything visitors send from the site.",
+        steps: [
+          pl("أقسامك في لوحة التحكّم:", "Your sections in the control panel:", [
+            ["[رسائل التواصل](/cms/submissions/contact) — ومنها رسائل «حماية المستفيد» (البلاغات والشكاوى).", "[Contact Messages](/cms/submissions/contact) — including “Beneficiary Protection” (حماية المستفيد) reports and complaints."],
+            ["[طلبات الالتحاق](/cms/submissions/admission).", "[Admission Requests](/cms/submissions/admission)."],
+            ["[نتائج التقييم](/cms/submissions/assessment).", "[Assessment Results](/cms/submissions/assessment)."],
+          ]),
+          pl("ما الذي تستطيع عمله:", "What you can do:", [
+            ["قراءة كل طلب كاملًا، والبحث والفلترة (بالفترة والفرع والنوع).", "Read every request in full, search and filter (by period, branch and type)."],
+            ["التواصل مع صاحب الطلب مباشرة بزر واتساب أو إيميل أو «نسخ الرقم».", "Contact the sender directly with the WhatsApp, email or “Copy number” buttons."],
+            ["«تصدير» الطلبات إلى ملف تفتحه بـ Excel للتقارير.", "“Export” requests to a file you can open in Excel for reports."],
+          ]),
+          p("صلاحيتك عرض فقط: لا يمكن تعديل أو حذف الطلبات، ولا تعديل محتوى الموقع. لأي طلب حذف أو مشكلة تواصل مع فريق تقنية المعلومات.", "Your access is view-only: requests can't be edited or deleted, and site content can't be changed. For any deletion or issue, contact the IT team."),
+        ],
+      },
+      {
+        id: "team-it",
+        roles: IT,
+        title_ar: "دليلك: فريق تقنية المعلومات",
+        title_en: "Your Guide: IT Team",
+        intro_ar: "فريقك لديه كل الصلاحيات، لذلك يعرض لك هذا الدليل كل الأقسام — بالإضافة لما يخصّك وحدك: الإعدادات والتحليلات وطلبات التوظيف والحذف.",
+        intro_en: "Your team has full access, so this guide shows every section — plus what's yours alone: settings, analytics, job applications and deleting.",
+        steps: [
+          pl("الفرق الثلاثة وصلاحياتها:", "The three teams and their access:", [
+            ["تقنية المعلومات (IT): كل شيء — المحتوى والطلبات والتحليلات وإعدادات الموقع وطلبات التوظيف والحذف.", "IT: everything — content, requests, analytics, site settings, job applications and deleting."],
+            ["التسويق: محتوى الموقع كله (نصوص، صور، أخبار، فروع، أخصائيون، برامج، قصص نجاح، وظائف) — بدون الطلبات والإعدادات والتحليلات.", "Marketing: all site content (texts, images, news, branches, specialists, programs, success stories, jobs) — no requests, settings or analytics."],
+            ["خدمة العملاء: رسائل التواصل وطلبات الالتحاق ونتائج التقييم — عرض فقط.", "Customer Service: contact messages, admission requests and assessment results — view only."],
+          ]),
+          p("كل فريق يرى في القائمة الجانبية أقسامه فقط، ودليل الاستخدام يتغيّر تلقائيًا حسب فريق المستخدم.", "Each team sees only its own sections in the sidebar, and this user guide adapts automatically to the user's team."),
+          p("إضافة مستخدم جديد أو إعادة تعيين كلمة مرور أحد الفرق تتمّ عن طريق فريق التطوير (الشركة المنفّذة). وكل مستخدم يستطيع تغيير كلمة مروره بنفسه من «حسابي».", "Adding a new user or resetting a team's password is done by the development team (the implementing company). Every user can change their own password from “My Account”."),
+        ],
+      },
       {
         id: "login",
         title_ar: "تسجيل الدخول والخروج",
         title_en: "Signing In & Out",
-        intro_ar: "لوحة التحكّم محميّة باسم مستخدم وكلمة مرور، فلا يستطيع أحد تعديل الموقع دون تسجيل دخول.",
-        intro_en: "The control panel is protected by a username and password, so no one can change the site without signing in.",
+        intro_ar: "لوحة التحكّم محميّة باسم مستخدم وكلمة مرور، ولكل فريق حسابه الخاص.",
+        intro_en: "The control panel is protected by a username and password, and each team has its own account.",
         steps: [
+          vid("login", "شاهد الطريقة في أقل من دقيقة: اسم المستخدم ← كلمة المرور ← «تسجيل الدخول» ← لوحة التحكّم بأقسام فريقك.", "Watch it in under a minute: username → password → “Sign in” → the dashboard with your team's sections."),
           cms("login", "افتح [صفحة لوحة التحكّم](/cms) (الرابط المنتهي بـ /cms). إن لم تكن مسجّلاً ستظهر شاشة الدخول.", "Open the [control-panel page](/cms) (the link ending with /cms). If you're not signed in, the sign-in screen appears."),
           p("اكتب اسم المستخدم وكلمة المرور ثم اضغط «تسجيل الدخول».", "Enter your username and password, then click “Sign in”."),
-          p("لو نسيت كلمة المرور، اضغط «نسيت كلمة المرور؟» أسفل الحقول ليصلك رابط إعادة تعيين على بريدك المسجّل. (يتطلب هذا ضبط «إعدادات البريد (SMTP)» أولًا؛ لو لم تصلك الرسالة فتواصل مع الفريق التقني. تفاصيل أكثر في قسمَي «حسابي» و«إعدادات البريد».)", "If you forget your password, click “Forgot password?” below the fields to receive a reset link on your registered email. (This requires the “Email Settings (SMTP)” to be configured first; if it doesn't arrive, contact the technical team. More in the “My Account” and “Email Settings” sections.)"),
+          pl("شاشة الدخول تساعدك على تجنّب الأخطاء الشائعة:", "The sign-in screen helps you avoid common mistakes:", [
+            ["لو لوحة المفاتيح على العربي يظهر تنبيه فورًا — حوّلها للإنجليزي بـ Alt + Shift.", "If the keyboard is set to Arabic a warning appears right away — switch to English with Alt + Shift."],
+            ["لو زر Caps Lock مفعّل يظهر تنبيه كذلك.", "A warning also appears if Caps Lock is on."],
+            ["المسافات الزائدة والأرقام العربية (٠١٢…) تُصحَّح تلقائيًا، وحالة الأحرف في اسم المستخدم لا تهم.", "Extra spaces and Arabic digits (٠١٢…) are fixed automatically, and letter case in the username doesn't matter."],
+            ["زر العين يُظهر كلمة المرور لتتأكّد منها قبل الدخول.", "The eye button shows the password so you can check it before signing in."],
+          ]),
+          p("نسيت كلمة المرور؟ تواصل مع فريق تقنية المعلومات لإعادة تعيينها.", "Forgot your password? Ask the IT team to reset it."),
           p("زر الكرة الأرضية أعلى الشاشة يبدّل لغة اللوحة نفسها بين العربية والإنجليزية في أي وقت.", "The globe button at the top switches the panel's own language between Arabic and English at any time."),
           p("عند الانتهاء اضغط زر الخروج (السهم) أعلى الشريط لتسجيل الخروج بأمان — خاصة على جهاز مشترك.", "When done, click the log-out (arrow) button in the top bar to sign out safely — especially on a shared device."),
         ],
@@ -61,13 +160,14 @@ export const GUIDE: GuidePart[] = [
         id: "dashboard",
         title_ar: "لوحة التحكّم الرئيسية",
         title_en: "The Dashboard",
-        intro_ar: "أول شاشة بعد الدخول؛ تعطيك نظرة سريعة وتوصلك لكل شيء.",
-        intro_en: "The first screen after signing in; it gives a quick overview and links to everything.",
+        intro_ar: "أول شاشة بعد الدخول؛ تعطيك نظرة سريعة وتوصلك لأقسام فريقك.",
+        intro_en: "The first screen after signing in; it gives a quick overview and links to your team's sections.",
         steps: [
-          cms("dashboard", "في الأعلى ترحيب وملخّص: إجمالي عناصر المحتوى، إجمالي الطلبات، و«حالة إعدادات الموقع» — وهي مؤشّر يخبرك إن كانت البيانات الأساسية (الواتساب/الهاتف/البريد) مكتملة، حتى تنتبه لو ينقص شيء مهم.", "At the top: a welcome and summary — total content items, total requests, and “site-settings status” — an indicator telling you whether the essential data (WhatsApp/phone/email) is complete, so you notice if something core is missing."),
-          p("بطاقات «الطلبات» تعرض أعداد الرسائل والالتحاق والتوظيف والتقييم — اضغط أيّها للانتقال إليه.", "The “Requests” cards show counts of messages, admission, jobs, and assessments — click any to open it."),
-          p("«إجراءات سريعة» اختصارات لإضافة خبر أو أخصائي أو برنامج أو صورة بضغطة.", "“Quick Actions” are one-click shortcuts to add a news item, specialist, program, or image."),
-          p("أسفل الصفحة كل أقسام المحتوى مجمّعة — اضغط أي قسم لإدارته.", "Lower down, all content areas are grouped — click any to manage it."),
+          p("اللوحة والقائمة الجانبية تعرضان أقسام فريقك فقط — فلو لم تجد قسمًا فهو غالبًا من صلاحيات فريق آخر.", "The dashboard and sidebar show only your team's sections — if you can't find an area, it most likely belongs to another team."),
+          only(IT, cms("dashboard", "في الأعلى ترحيب وملخّص: إجمالي عناصر المحتوى، إجمالي الطلبات، و«حالة إعدادات الموقع» — وهي مؤشّر يخبرك إن كانت البيانات الأساسية (الواتساب/الهاتف/البريد) مكتملة، حتى تنتبه لو ينقص شيء مهم.", "At the top: a welcome and summary — total content items, total requests, and “site-settings status” — an indicator telling you whether the essential data (WhatsApp/phone/email) is complete, so you notice if something core is missing.")),
+          only(REQUESTS, p("بطاقات «الطلبات» تعرض أعداد الطلبات الواردة — اضغط أيّها للانتقال إليه.", "The “Requests” cards show counts of incoming requests — click any to open it.")),
+          only(CONTENT, p("«إجراءات سريعة» اختصارات لإضافة خبر أو أخصائي أو برنامج أو صورة بضغطة.", "“Quick Actions” are one-click shortcuts to add a news item, specialist, program, or image.")),
+          only(CONTENT, p("أسفل الصفحة كل أقسام المحتوى مجمّعة — اضغط أي قسم لإدارته.", "Lower down, all content areas are grouped — click any to manage it.")),
         ],
       },
       {
@@ -88,6 +188,7 @@ export const GUIDE: GuidePart[] = [
         intro_ar: "من صفحة «حسابي» تدير بيانات دخولك بنفسك — تغيّر بريدك الإلكتروني أو كلمة مرورك في أي وقت وأنت مسجّل الدخول.",
         intro_en: "From the “My Account” page you manage your own sign-in details — change your email or password anytime while signed in.",
         steps: [
+          vid("account", "شاهد خطوات تغيير كلمة المرور من «حسابي».", "Watch how to change your password from “My Account”."),
           cms("account", "افتح [صفحة «حسابي»](/cms/account) من أسفل القائمة الجانبية، أو اضغط على اسمك/صورتك أعلى الشريط.", "Open [the “My Account” page](/cms/account) from the bottom of the sidebar, or click your name/avatar in the top bar."),
           p("اسم المستخدم للعرض فقط ولا يمكن تعديله (لأسباب أمنية). أمّا البريد الإلكتروني فقابل للتعديل — بعد تغييره اضغط «حفظ البريد الإلكتروني».", "The username is read-only (for security). The email, however, is editable — after changing it, click “Save email”."),
           pl("لتغيير كلمة المرور، بالترتيب:", "To change your password, in order:", [
@@ -97,15 +198,15 @@ export const GUIDE: GuidePart[] = [
             ["اضغط «تحديث كلمة المرور».", "Click “Update password”."],
           ]),
           p("زر العين بجانب كل حقل يُظهر/يُخفي كلمة المرور للتأكّد منها قبل الحفظ.", "The eye button next to each field shows/hides the password so you can verify it before saving."),
-          p("أسفل نفس الصفحة يوجد قسم «إعدادات البريد (SMTP)» — وهو مهم جدًا وله شرح كامل مفصّل في القسم التالي مباشرةً.", "At the bottom of the same page is the “Email Settings (SMTP)” section — it's very important and has its own full, detailed walkthrough in the next section."),
+          only(IT, p("أسفل نفس الصفحة يوجد قسم «إعدادات البريد (SMTP)» — يظهر لفريق تقنية المعلومات فقط، وله شرح كامل مفصّل في قسم «إعدادات البريد».", "At the bottom of the same page is the “Email Settings (SMTP)” section — shown to the IT team only, with its own full walkthrough in the “Email Settings” section.")),
         ],
         faq: [
           faq("نسيت كلمة المرور تمامًا وأُقفلت خارج اللوحة؟", "Forgot your password entirely and locked out?",
-              "من شاشة الدخول اضغط «نسيت كلمة المرور؟» ليصلك رابط إعادة تعيين على بريدك المسجّل. (يتطلب ضبط «إعدادات البريد (SMTP)» في صفحة «حسابي» أولًا؛ إن لم تصلك الرسالة تواصل مع الفريق التقني لإعادة التعيين.)",
-              "On the sign-in screen click “Forgot password?” to receive a reset link on your registered email. (Requires the “Email Settings (SMTP)” on the “My Account” page to be configured first; if it doesn't arrive, contact the technical team to reset it.)"),
-          faq("كيف أُفعّل إرسال رسائل إعادة تعيين كلمة المرور؟", "How do I enable password-reset emails?",
+              "تواصل مع فريق تقنية المعلومات لإعادة تعيين كلمة مرور حساب فريقك، ثم غيّرها بنفسك من «حسابي» بعد الدخول.",
+              "Ask the IT team to reset your team account's password, then change it yourself from “My Account” after signing in."),
+          only(IT, faq("كيف أُفعّل إرسال رسائل إعادة تعيين كلمة المرور؟", "How do I enable password-reset emails?",
               "من «حسابي» → قسم «إعدادات البريد (SMTP)»: أدخل بيانات إيميل الشركة (الخادم والمنفذ واسم المستخدم وكلمة مرور التطبيق)، فعّل المفتاح، احفظ، ثم أرسل رسالة تجريبية للتأكّد. بعدها تعمل إعادة التعيين تلقائيًا برسائل من إيميل الشركة نفسه.",
-              "From “My Account” → the “Email Settings (SMTP)” section: enter the company email details (host, port, username, app password), turn on the toggle, save, then send a test email to confirm. Password reset then works automatically, sending from the company's own email."),
+              "From “My Account” → the “Email Settings (SMTP)” section: enter the company email details (host, port, username, app password), turn on the toggle, save, then send a test email to confirm. Password reset then works automatically, sending from the company's own email.")),
           faq("هل تغيير كلمة المرور يسجّل خروجي؟", "Does changing my password sign me out?",
               "لا، تبقى جلستك الحالية مفتوحة. لكن أي جهاز آخر مسجّل بنفس الحساب سيحتاج تسجيل دخول جديد بكلمة المرور الجديدة.",
               "No, your current session stays open. But any other device signed in with the same account will need to sign in again with the new password."),
@@ -117,6 +218,7 @@ export const GUIDE: GuidePart[] = [
   // ==================== الجزء 2: التحكّم في المحتوى والعناصر ====================
   {
     id: "content",
+    roles: CONTENT,
     title_ar: "التحكّم في المحتوى والعناصر",
     title_en: "Managing Content & Elements",
     sections: [
@@ -127,9 +229,11 @@ export const GUIDE: GuidePart[] = [
         intro_ar: "لكل صفحة نصوص وعناوين ثابتة (عنوان الصفحة، الفقرات، نصوص الأزرار). تُعدَّل من لوحة «محتوى وعناوين الصفحة» أعلى صفحة القسم.",
         intro_en: "Each page has fixed texts and headings (page title, paragraphs, button labels). Edit them from the “Page content & headings” panel at the top of the section page.",
         steps: [
-          cms("page-content-home", "افتح الصفحة من القائمة (مثل «الصفحة الرئيسية»). في الأعلى تجد لوحة «محتوى وعناوين الصفحة» مقسّمة إلى أقسام الصفحة مرقّمة.", "Open the page from the sidebar (e.g. “Home Page”). At the top is the “Page content & headings” panel, split into the page's numbered sections."),
-          p("الفتح على مستويين: أولًا افتح اللوحة نفسها، ثم اضغط رأس القسم المرقّم الذي تريده (مثل «١ — القسم الرئيسي») ليُفتح وتظهر حقوله. هذا الترتيب يمنع الزحام ويريك جزءًا واحدًا في كل مرّة.", "Two-level opening: first open the panel itself, then click the numbered section header you want (e.g. “1 — Hero”) to expand it and reveal its fields. This keeps things uncluttered and shows one part at a time."),
-          p("انتبه لفارق مهم عن محرّر القوائم: هنا لكل عنصر زرّ «حفظ» خاص به بجانبه مباشرة — لا يوجد زر حفظ واحد أسفل الصفحة ولا شريط اكتمال. عدّلت نصًا؟ اضغط زر «حفظ» الخاص به قبل الانتقال لغيره.", "Note an important difference from the list editor: here each item has its own “Save” button right beside it — there's no single bottom Save bar and no completion bar. Edited a text? Click that item's own “Save” before moving to another."),
+          vid("page-text", "شاهد مثالًا كاملًا: تعديل نص زر في الصفحة الرئيسية ← المعاينة تتغيّر أثناء الكتابة ← «حفظ كل التغييرات».", "Watch a full example: editing a button label on the Home page → the preview changes as you type → “Save all changes”."),
+          cms("page-content-home", "افتح الصفحة من القائمة (مثل «الصفحة الرئيسية»). في الأعلى تجد لوحة «محتوى وعناوين الصفحة» مقسّمة إلى أقسام الصفحة مرقّمة بنفس ترتيب ظهورها على الموقع.", "Open the page from the sidebar (e.g. “Home Page”). At the top is the “Page content & headings” panel, split into the page's numbered sections in the same order they appear on the site."),
+          p("اضغط رأس القسم المرقّم الذي تريده (مثل «٢ قسم «عن عبور»») ليُفتح: الخانات على جهة، والمعاينة «كما يظهر على الموقع» على الجهة المقابلة وتتغيّر أثناء الكتابة.", "Click the numbered section header you want (e.g. “2 About Oboor”) to open it: the fields on one side, and the “As shown on the site” preview on the other, updating as you type."),
+          p("عدّل ما تريد في قسم أو أكثر، ثم اضغط زرًا واحدًا: «حفظ كل التغييرات» في الشريط الثابت أسفل الشاشة — يحفظ كل تعديلاتك دفعة واحدة. وعندما لا يوجد ما يُحفظ يظهر بجانبه «لا توجد تغييرات»، وبعد الحفظ «تم حفظ كل التغييرات ✓».", "Edit what you need in one or more sections, then click a single button: “Save all changes” in the fixed bar at the bottom — it saves all your edits at once. When there's nothing to save it shows “No changes”, and after saving “All changes saved ✓”."),
+          p("لإضافة فقرة جديدة داخل قسم اضغط «+ إضافة فقرة»، ولحذف فقرة اضغط «حذف» بجانبها.", "To add a new paragraph inside a section click “+ Add paragraph”, and to remove one click “Delete” beside it."),
           p("العناصر ذات الصور تُعدَّل من نفس المكان بزر «تغيير الصورة»، والأرقام والإحصاءات تُكتب مباشرة في خانتها.", "Items with images are edited right there via a “Change image” button, and numbers/stats are typed straight into their box."),
         ],
       },
@@ -140,6 +244,7 @@ export const GUIDE: GuidePart[] = [
         intro_ar: "الأقسام المتكرّرة (الفروع، الأخبار، الأخصائيون، البرامج…) تُدار كقوائم من عناصر.",
         intro_en: "Repeating areas (branches, news, specialists, programs…) are managed as lists of items.",
         steps: [
+          vid("hide-reorder", "شاهد: تغيير ترتيب عنصر بالأسهم ← إخفاؤه من الموقع بدون حذف ← ظهور شارة «مخفي» في القائمة.", "Watch: reordering an item with the arrows → hiding it from the site without deleting → the “Hidden” badge in the list."),
           cms("list-branches", "افتح القسم من القائمة. تظهر كل العناصر مع حالتها (منشور/مخفي). القوائم الكبيرة مقسّمة لمجموعات قابلة للطيّ.", "Open the area from the sidebar. All items show with their status (Published/Hidden). Large lists are split into collapsible groups."),
           cms("detail-list-rows", "اضغط رأس مجموعة لفتحها. بجانب كل عنصر تجد ثلاث أدوات:", "Click a group header to open it. Next to each item are three controls:", undefined, undefined, [
             ["سهمَا الترتيب (لأعلى/أسفل) — لتغيير موضع العنصر في القائمة (وهو نفسه ترتيب ظهوره على الموقع).", "The reorder arrows (up/down) — to change the item's position in the list (which is also its order on the site)."],
@@ -169,7 +274,7 @@ export const GUIDE: GuidePart[] = [
             ["«معاينة التعديلات» — يفتح الصفحة الحقيقية بتغييراتك قبل الحفظ.", "“Preview changes” — opens the real page with your changes before saving."],
           ]),
           p("ملاحظة: زر «معاينة التعديلات» يظهر فقط للعناصر المحفوظة سابقًا (لا يظهر أثناء إنشاء عنصر جديد قبل حفظه). وزر «استرجاع النسخة الافتراضية» يظهر فقط للعناصر الأصلية الجاهزة مع الموقع، لا للعناصر التي أضفتها أنت — فلا تقلق إن لم تجد أحد الزرّين في بعض الحالات.", "Note: the “Preview changes” button appears only for already-saved items (not while creating a brand-new item before saving). And “Restore default” appears only for the original items that shipped with the site, not for ones you added yourself — so don't worry if a button is missing in some cases."),
-          p("تنبيه مهم: هذه الشاشة (بشريط الاكتمال وأزرار الأسفل) تخصّ عناصر القوائم. أمّا نصوص وعناوين الصفحات الثابتة فتُحرَّر من لوحة «محتوى وعناوين الصفحة» بأسلوب مختلف قليلًا: لكل عنصر فيها زر «حفظ» خاص به، ولا يوجد شريط اكتمال (مشروح في قسم «تعديل نصوص وعناوين الصفحات»).", "Important heads-up: this screen (with the completion bar and bottom buttons) is for list items. Fixed page texts and headings are edited from the “Page content & headings” panel in a slightly different way: each item there has its own “Save” button, with no completion bar (explained in “Editing page texts & headings”)."),
+          p("تنبيه مهم: هذه الشاشة (بشريط الاكتمال وأزرار الأسفل) تخصّ عناصر القوائم. أمّا نصوص وعناوين الصفحات الثابتة فتُحرَّر من لوحة «محتوى وعناوين الصفحة» بزرّ واحد «حفظ كل التغييرات» أسفل الشاشة، بدون شريط اكتمال (مشروح في قسم «تعديل نصوص وعناوين الصفحات»).", "Important heads-up: this screen (with the completion bar and bottom buttons) is for list items. Fixed page texts and headings are edited from the “Page content & headings” panel with a single “Save all changes” button at the bottom, without a completion bar (explained in “Editing page texts & headings”)."),
         ],
       },
       {
@@ -180,7 +285,7 @@ export const GUIDE: GuidePart[] = [
         intro_en: "Most editors now have a “live preview”: the screen is split into two columns — the fields on one side, and a faithful preview of the section exactly as it will look on the site on the other — updating instantly as you type.",
         steps: [
           cms("section-view", "افتح أي عنصر للتعديل (فرع، برنامج، خدمة، أخصائي، خبر، قصة نجاح، وظيفة، بطاقة تقييم…). سترى الحقول على جهة والمعاينة الحيّة على الجهة المقابلة.", "Open any item to edit (a branch, program, service, specialist, news item, success story, job, assessment card…). You'll see the fields on one side and the live preview on the opposite side."),
-          clip("text-workflow", "شاهد العملية كاملة من أولها لآخرها: تكتب في الحقل فتتغيّر «المعاينة الحيّة» بجانبك لحظيًا ← «حفظ التعديلات» ← يظهر تعديلك على صفحة الموقع الحقيقية بعد التحديث.", "Watch the whole process end-to-end: you type in the field and the “live preview” beside you updates instantly → “Save Changes” → your edit appears on the real site page after a refresh."),
+          p("تراها عمليًا في فيديو قسم «نشر خبر أو فعالية»: تكتب العنوان فتتغيّر بطاقة الخبر بجانبك لحظيًا.", "See it in action in the “Publish a News Item or Event” video: you type the title and the news card beside you updates instantly."),
           p("اكتب في أي حقل ولاحظ المعاينة تتغيّر لحظيًا — العنوان، النص، الأيقونة، الصورة، الكروت، الألوان… كلّها تظهر بنفس شكلها النهائي على الموقع دون الحاجة لفتح صفحة أخرى.", "Type in any field and watch the preview change live — title, text, icon, image, cards, colours… all shown in their exact final look on the site, without opening another page."),
           p("المعاينة مقسّمة حسب أقسام الصفحة، فكل مجموعة حقول لها معاينتها المقابلة. والصور فيها تظهر كاملة (غير مقصوصة) لتراها كما هي.", "The preview is split by the page's sections, so each group of fields has its matching preview. Images in it are shown in full (not cropped) so you see them as they are."),
           p("المعاينة للعرض فقط ولا يُكتب فيها — تظل تكتب في الحقول. وكالعادة اضغط «حفظ» ليُطبَّق كل شيء على الموقع دفعة واحدة.", "The preview is view-only — you still type in the fields. As always, click “Save” to apply everything to the site at once."),
@@ -242,7 +347,7 @@ export const GUIDE: GuidePart[] = [
             ["تحديد عرض الإخراج (تصغير أبعاد الصورة النهائية عند الحاجة).", "Set the output width (shrink the final image's dimensions when needed)."],
             ["ثم «اعتماد» ليُحفظ التعديل ويُرفع تلقائيًا. المحرّر متاح لكل صور اللوحة، وفي المعارض لكل صورة زر «تعديل ✏️» خاص بها.", "Then “Apply” to save the edit and upload it automatically. The editor is available for every image in the panel, and in galleries each photo has its own “Edit ✏️” button."],
           ]),
-          clip("image-workflow", "شاهد العملية كاملة من أولها لآخرها: فتح المحرّر ← قصّ الصورة يدويًا وتعديل ألوانها ← «اعتماد» ← «حفظ التعديلات» ← تظهر الصورة المعدّلة على صفحة الموقع الحقيقية بعد التحديث.", "Watch the whole process end-to-end: open the editor → crop the image freely and adjust its colours → “Apply” → “Save Changes” → the edited image appears on the real site page after a refresh."),
+          vid("add-news", "شاهد رفع صورة وتعديلها داخل مثال كامل (من منتصف الفيديو تقريبًا): «رفع صورة» ← يفتح المحرّر تلقائيًا ← اختيار مقاس القص وضبط الإضاءة ← «اعتماد» ← «حفظ التعديلات».", "Watch an image being uploaded and edited inside a full example (from about the middle of the video): “Upload image” → the editor opens automatically → pick a crop shape and adjust brightness → “Apply” → “Save Changes”."),
           p("ملاحظة على اسم الزر: داخل محرّر عنصر القائمة يكون الزر «رفع صورة»، أمّا في لوحة «محتوى وعناوين الصفحة» فيكون «تغيير الصورة» — وكلاهما يفعل الشيء نفسه.", "A note on the button label: inside a list item's editor the button reads “Upload image”, while in the “Page content & headings” panel it reads “Change image” — both do the same thing."),
           p("تظهر معاينة فور الرفع. لتغيير الصورة ارفع صورة جديدة فوق القديمة. لو تجاوز الملف الحد المسموح تظهر رسالة خطأ توضّح ذلك.", "A preview appears right after upload. To change it, upload a new image over the old one. If the file exceeds the allowed size, an error message says so."),
           p("اضغط على أي صورة (في المحرّر أو في القائمة أو في المعرض) لعرضها بالحجم الكامل في نافذة، ثم أغلقها بزر الإغلاق أو مفتاح Esc.", "Click any image (in the editor, the list, or a gallery) to view it full-screen in an overlay, then close it with the close button or the Esc key."),
@@ -331,26 +436,26 @@ export const GUIDE: GuidePart[] = [
     sections: [
       {
         id: "settings",
+        roles: IT,
         title_ar: "إعدادات الموقع",
         title_en: "Site Settings",
         steps: [
-          cms("settings", "[صفحة «إعدادات الموقع»](/cms/settings) تجمع البيانات العامة في مكان واحد — أي البيانات التي تتكرّر في أكثر من صفحة. تحتوي على:", "[The “Site Settings” page](/cms/settings) gathers global data in one place — the data that repeats across more than one page. It holds:", undefined, undefined, [
-            ["رقم الواتساب الموحّد.", "The unified WhatsApp number."],
-            ["رقم الهاتف.", "The phone number."],
-            ["البريد الإلكتروني.", "The email address."],
-            ["العنوان.", "The address."],
-            ["رابط الخريطة.", "The map link."],
+          vid("site-settings", "شاهد جولة في «إعدادات الموقع»: بيانات التواصل ← رقم الواتساب ← روابط التواصل الاجتماعي ← «معاينة التعديلات» ← «حفظ التعديلات».", "Watch a tour of “Site Settings”: contact details → the WhatsApp number → social links → “Preview changes” → “Save changes”."),
+          cms("settings", "[صفحة «إعدادات الموقع»](/cms/settings) تجمع البيانات العامة الظاهرة في أعلى وأسفل كل صفحات الموقع في مكان واحد. تحتوي على:", "[The “Site Settings” page](/cms/settings) gathers in one place the global data shown at the top and bottom of every site page. It holds:", undefined, undefined, [
+            ["اللوجو ووصف المركز في الفوتر.", "The logo and the center description in the footer."],
+            ["البريد الإلكتروني والرقم الموحّد ورقم خدمة العملاء ورقم الواتساب.", "The email, unified number, customer-service number and WhatsApp number."],
+            ["الفرع الرئيسي.", "The main branch."],
+            ["روابط التواصل الاجتماعي (X، إنستغرام، تيك توك).", "Social links (X, Instagram, TikTok)."],
+            ["نصوص زرّي الالتحاق والتواصل، وعناوين أعمدة الفوتر، ونص حقوق النشر.", "The admission and contact button labels, the footer column headings, and the copyright text."],
           ]),
           p("مثال مهم: حقل رقم الواتساب يتحكّم في كل أزرار الواتساب على مستوى الموقع كله — غيّره من هنا مرة واحدة فيتغيّر في كل مكان.", "Key example: the WhatsApp field controls every WhatsApp button across the whole site — change it here once and it changes everywhere."),
-          pl("ما الذي لا يُدار من هنا؟ لو لم تجد ما تبحث عنه في «إعدادات الموقع» فهو غالبًا في صفحته الخاصة:", "What isn't managed here? If you don't find something in “Site Settings”, it's likely on its own page:", [
-            ["روابط التواصل الاجتماعي (إنستغرام، تيك توك، X) ← تُحرَّر من أقسام تذييل الصفحة (Footer).", "Social links (Instagram, TikTok, X) ← edited from the footer sections."],
-            ["عناوين بطاقات التواصل الثلاث ← تُحرَّر من [صفحة «التواصل»](/cms/contact) نفسها.", "The three contact-card titles ← edited from [the “Contact” page](/cms/contact) itself."],
-          ]),
-          p("اضغط «حفظ» بعد التعديل ليسري التغيير على كل الصفحات فوراً.", "Click “Save” after editing so the change applies to all pages immediately."),
+          p("عناوين بطاقات التواصل الثلاث في صفحة التواصل تُحرَّر من [صفحة «التواصل»](/cms/contact) نفسها، أمّا الأرقام والبريد بداخلها فمن هنا.", "The three contact-card titles on the contact page are edited from [the “Contact” page](/cms/contact) itself; the numbers and email inside them come from here."),
+          p("اضغط «حفظ التعديلات» بعد التعديل ليسري التغيير على كل الصفحات فوراً. و«استرجاع النسخة الافتراضية» يعيد القيم الأصلية.", "Click “Save changes” after editing so the change applies to all pages immediately. “Restore default” brings back the original values."),
         ],
       },
       {
         id: "smtp",
+        roles: IT,
         title_ar: "إعدادات البريد (SMTP): شرح كل حقل بالتفصيل",
         title_en: "Email Settings (SMTP): every field explained",
         intro_ar: "هذا القسم يشرح — بالتفصيل ومن غير أي خلفية تقنية — كيف تربط بريد شركتك بالنظام حتى يستطيع إرسال رسائله تلقائيًا (أهمّها رابط إعادة تعيين كلمة المرور). تجد هذه الإعدادات أسفل صفحة «حسابي». اضبطها مرة واحدة فقط.",
@@ -405,16 +510,27 @@ export const GUIDE: GuidePart[] = [
       },
       {
         id: "submissions",
+        roles: REQUESTS,
         title_ar: "الطلبات والرسائل: العرض والفلترة والتصدير",
         title_en: "Requests & Messages: View, Filter, Export",
-        intro_ar: "كل ما يرسله الزوّار (رسائل، طلبات التحاق وتوظيف، نتائج تقييم) يصلك هنا في جداول للقراءة والإدارة.",
-        intro_en: "Everything visitors send (messages, admission and job requests, assessment results) arrives here in tables for viewing and managing.",
+        intro_ar: "كل ما يرسله الزوّار من نماذج الموقع يصلك هنا للقراءة والمتابعة.",
+        intro_en: "Everything visitors send through the site's forms arrives here for reading and follow-up.",
         steps: [
-          cms("submissions-admission", "افتح النوع الذي تريده من مجموعة «الطلبات والرسائل»: [رسائل التواصل](/cms/submissions/contact) · [طلبات الالتحاق](/cms/submissions/admission) · [طلبات التوظيف](/cms/submissions/career) · [نتائج التقييم](/cms/submissions/assessment). يظهر جدول بكل الطلبات، الأحدث أولاً، مع بحث وفلاتر (الفرع، النوع، الفترة).", "Open the type you want from the “Requests & Messages” group: [Contact Messages](/cms/submissions/contact) · [Admission Requests](/cms/submissions/admission) · [Job Applications](/cms/submissions/career) · [Assessment Results](/cms/submissions/assessment). A table shows all requests newest-first, with search and filters (branch, type, period)."),
-          cms("detail-submission", "اضغط زر «عرض التفاصيل» (العين) لأي طلب لفتح كل بياناته. وتجد أزرار مراسلة سريعة: إيميل وواتساب.", "Click the “View details” (eye) button on any request to open all its data. There are also quick contact buttons: email and WhatsApp."),
-          p("في طلبات التوظيف يظهر زر لفتح ملف السيرة الذاتية المرفق.", "Job applications also show a button to open the attached CV file."),
-          p("زر «تصدير» ينزّل كل الطلبات كملف Excel منسّق (مع روابط السير الذاتية) — مناسب للأرشفة أو المشاركة.", "The “Export” button downloads all requests as a formatted Excel file (with CV links) — handy for archiving or sharing."),
-          p("بيانات الطلبات هي ما كتبه الزائر، لذلك تظهر بلغته كما أرسلها. يمكنك حذف طلب من زر «حذف» بعد تأكيد.", "Request data is what the visitor typed, so it appears in their language as sent. You can delete a request via “Delete” after confirmation."),
+          vid("submissions", "شاهد يومًا عاديًا في المتابعة: الأرقام بالأعلى ← فلترة رسائل «حماية المستفيد» ← فتح الرسالة والتواصل عبر واتساب ← البحث في طلبات الالتحاق ← عرض الطلب كاملًا ← «تصدير».", "Watch a typical follow-up: the numbers at the top → filtering “Beneficiary Protection” messages → opening a message and replying via WhatsApp → searching admission requests → viewing a full request → “Export”."),
+          only(CS, cms("submissions-admission", "افتح النوع الذي تريده من مجموعة «الطلبات والرسائل»: [رسائل التواصل](/cms/submissions/contact) · [طلبات الالتحاق](/cms/submissions/admission) · [نتائج التقييم](/cms/submissions/assessment). يظهر كل شيء الأحدث أولاً، مع بحث وفلاتر (الفترة، الفرع، النوع).", "Open the type you want from the “Requests & Messages” group: [Contact Messages](/cms/submissions/contact) · [Admission Requests](/cms/submissions/admission) · [Assessment Results](/cms/submissions/assessment). Everything shows newest-first, with search and filters (period, branch, type).")),
+          only(IT, cms("submissions-admission", "افتح النوع الذي تريده من مجموعة «الطلبات والرسائل»: [رسائل التواصل](/cms/submissions/contact) · [طلبات الالتحاق](/cms/submissions/admission) · [طلبات التوظيف](/cms/submissions/career) · [نتائج التقييم](/cms/submissions/assessment). يظهر كل شيء الأحدث أولاً، مع بحث وفلاتر (الفترة، الفرع، النوع).", "Open the type you want from the “Requests & Messages” group: [Contact Messages](/cms/submissions/contact) · [Admission Requests](/cms/submissions/admission) · [Job Applications](/cms/submissions/career) · [Assessment Results](/cms/submissions/assessment). Everything shows newest-first, with search and filters (period, branch, type).")),
+          p("الأرقام أعلى كل صفحة تعرض: الإجمالي · آخر ٧ أيام · اليوم — اضغط أيّها لفلترة القائمة بنفس الفترة.", "The numbers at the top of each page show: total · last 7 days · today — click one to filter the list to that period."),
+          pl("في «رسائل التواصل» القائمة على جهة وتفاصيل الرسالة المختارة على الجهة الأخرى. نوع الرسالة يحدّده الزائر:", "In “Contact Messages” the list is on one side and the selected message's details on the other. The visitor picks the message type:", [
+            ["«خدمة» — استفسار أو طلب خدمة.", "“Service” (خدمة) — an enquiry or service request."],
+            ["«مقترح» — اقتراح لتحسين الخدمة.", "“Suggestion” (مقترح) — an idea to improve the service."],
+            ["«حماية المستفيد» — البلاغات والشكاوى (تُعامَل بأولوية). اختر هذا النوع من فلتر «كل الأنواع» لعرضها وحدها.", "“Beneficiary Protection” (حماية المستفيد) — reports and complaints (handle with priority). Pick this type from the “All types” filter to see only these."],
+          ]),
+          cms("detail-submission", "في الطلبات اضغط زر «عرض التفاصيل» (العين) لأي طلب لفتح كل بياناته. وتجد أزرار مراسلة سريعة: إيميل وواتساب و«نسخ الرقم».", "In requests, click the “View details” (eye) button on any request to open all its data. There are also quick contact buttons: email, WhatsApp and “Copy number”."),
+          only(IT, p("في طلبات التوظيف يظهر زر لفتح ملف السيرة الذاتية المرفق.", "Job applications also show a button to open the attached CV file.")),
+          p("زر «تصدير» ينزّل الطلبات كملف تفتحه بـ Excel — مناسب للتقارير والأرشفة.", "The “Export” button downloads the requests as a file you can open in Excel — handy for reports and archiving."),
+          p("بيانات الطلبات هي ما كتبه الزائر، لذلك تظهر بلغته كما أرسلها.", "Request data is what the visitor typed, so it appears in their language as sent."),
+          only(IT, p("يمكنك حذف طلب من زر «حذف» بعد التأكيد — الحذف نهائي.", "You can delete a request via “Delete” after confirming — deletion is permanent.")),
+          only(CS, p("لا يمكن حذف الطلبات أو تعديلها من حساب خدمة العملاء — لو احتجت حذف طلب (مثلًا مكرّر أو تجريبي) اطلبه من فريق تقنية المعلومات.", "Requests can't be deleted or edited from the Customer Service account — if one needs deleting (e.g. a duplicate or test), ask the IT team.")),
         ],
       },
     ],
@@ -423,6 +539,7 @@ export const GUIDE: GuidePart[] = [
   // ======================== الجزء 3: التحليلات والإحصاءات ========================
   {
     id: "analytics",
+    roles: IT,
     title_ar: "التحليلات: قراءة أرقام موقعك",
     title_en: "Analytics: reading your site's numbers",
     sections: [
@@ -538,6 +655,7 @@ export const GUIDE: GuidePart[] = [
     sections: [
       {
         id: "site-overview",
+        roles: CONTENT,
         title_ar: "نظرة عامة",
         title_en: "Overview",
         intro_ar: "هذا الجزء مرجع بصري: شكل كل صفحة، ومن أي قسم في اللوحة تتحكّم في كل جزء منها. كل الصفحات متاحة بالعربية والإنجليزية تلقائياً.",
@@ -546,6 +664,7 @@ export const GUIDE: GuidePart[] = [
       },
       {
         id: "site-home",
+        roles: CONTENT,
         title_ar: "الصفحة الرئيسية",
         title_en: "Home Page",
         steps: [
@@ -562,6 +681,7 @@ export const GUIDE: GuidePart[] = [
       },
       {
         id: "site-about",
+        roles: CONTENT,
         title_ar: "عن عبور",
         title_en: "About Oboor",
         steps: [
@@ -571,6 +691,7 @@ export const GUIDE: GuidePart[] = [
       },
       {
         id: "site-programs",
+        roles: CONTENT,
         title_ar: "برامجنا التمكينية",
         title_en: "Our Programs",
         steps: [
@@ -584,6 +705,7 @@ export const GUIDE: GuidePart[] = [
       },
       {
         id: "site-branches",
+        roles: CONTENT,
         title_ar: "مراكزنا (الفروع)",
         title_en: "Our Centers (Branches)",
         steps: [
@@ -597,11 +719,12 @@ export const GUIDE: GuidePart[] = [
             ["«معرض صور الفرع» — صور وفيديوهات الفرع.", "“Branch photo gallery” — the branch's photos and videos."],
           ]),
           p("«ملف الفرع (PDF)» يتحكّم في محتوى الملف الذي يُنزَّل عند الضغط على «تحميل البروفايل» في صفحة الفرع (النبذة، الإحصائيات، رحلة التأهيل، الاعتمادات).", "“Branch profile (PDF)” controls the file downloaded via “Download profile” on the branch page (intro, statistics, rehabilitation journey, accreditations)."),
-          clip("gallery", "معرض الفيديو في صفحة الفرع يعرض الوسائط تلقائيًا: كل صورة تظهر ~3 ثوانٍ ثم تنزلق للتالية، والفيديو يعمل تلقائيًا بلا صوت وأول ما يخلص ينتقل للي بعده. الفيديوهات الطولية تُملأ جوانبها بخلفية ناعمة بدل الأسود، وتظهر المصغّرات كأنها صور عادية.", "The branch page's gallery plays media automatically: each photo shows for ~3 seconds then slides to the next, and a video plays automatically muted and, when it ends, moves to the next. Portrait videos get a soft filled background on the sides instead of black, and thumbnails look like normal photos."),
+          vid("branch-gallery", "معرض الصور في صفحة الفرع يعرض الوسائط تلقائيًا: كل صورة تظهر ~3 ثوانٍ ثم تنزلق للتالية، والفيديو يعمل تلقائيًا بلا صوت وأول ما يخلص ينتقل للي بعده. الفيديوهات الطولية تُملأ جوانبها بخلفية ناعمة بدل الأسود، وتظهر المصغّرات كأنها صور عادية.", "The branch page's photo gallery plays media automatically: each photo shows for ~3 seconds then slides to the next, and a video plays automatically muted and, when it ends, moves to the next. Portrait videos get a soft filled background on the sides instead of black, and thumbnails look like normal photos."),
         ],
       },
       {
         id: "site-specialists",
+        roles: CONTENT,
         title_ar: "روّادنا (الأخصائيون)",
         title_en: "Our Pioneers (Specialists)",
         steps: [
@@ -611,6 +734,7 @@ export const GUIDE: GuidePart[] = [
       },
       {
         id: "site-success",
+        roles: CONTENT,
         title_ar: "أبطال عبور (قصص النجاح)",
         title_en: "Oboor Champions (Success Stories)",
         steps: [
@@ -622,6 +746,7 @@ export const GUIDE: GuidePart[] = [
       },
       {
         id: "site-news",
+        roles: CONTENT,
         title_ar: "إعلامنا (الأخبار والمقالات)",
         title_en: "Our Media (News & Articles)",
         steps: [
@@ -632,6 +757,7 @@ export const GUIDE: GuidePart[] = [
       },
       {
         id: "site-careers",
+        roles: CONTENT,
         title_ar: "انضم إلينا (الوظائف)",
         title_en: "Join Us (Careers)",
         steps: [
@@ -641,6 +767,7 @@ export const GUIDE: GuidePart[] = [
       },
       {
         id: "site-contact",
+        roles: CONTENT,
         title_ar: "خذ الخطوة لعبور (صفحة التواصل)",
         title_en: "Take the Step (Contact Page)",
         steps: [
@@ -651,6 +778,7 @@ export const GUIDE: GuidePart[] = [
       },
       {
         id: "site-assessment",
+        roles: CONTENT,
         title_ar: "صفحة التقييم (إدارة محتواها)",
         title_en: "The Assessment Page (Managing Its Content)",
         intro_ar: "الزائر يملأ التقييم كخطوات متتابعة، لكن محتوى الصفحة نفسه (النصوص والأرقام والأسئلة والخيارات) تتحكّم فيه أنت من اللوحة.",
@@ -683,6 +811,7 @@ export const GUIDE: GuidePart[] = [
     sections: [
       {
         id: "recipe-branch",
+        roles: CONTENT,
         title_ar: "إضافة فرع جديد",
         title_en: "Add a New Branch",
         intro_ar: "وصفة كاملة لإضافة فرع من الصفر حتى يظهر على الموقع.",
@@ -698,9 +827,11 @@ export const GUIDE: GuidePart[] = [
       },
       {
         id: "recipe-news",
+        roles: CONTENT,
         title_ar: "نشر خبر أو فعالية",
         title_en: "Publish a News Item or Event",
         steps: [
+          vid("add-news", "شاهد الفيديو: إضافة خبر جديد من البداية للنهاية — العنوان، الصورة، التاريخ، ثم الحفظ.", "Watch the video: adding a new news item end to end — title, image, date, then save."),
           cms("list-news", "افتح [صفحة «إعلامنا (الأخبار والمقالات)»](/cms/content/news) واضغط «إضافة خبر».", "Open [the “Our Media (News & Articles)” page](/cms/content/news) and click “Add News”."),
           p("اكتب العنوان والمحتوى بالعربية والإنجليزية، وارفع صورة الخبر.", "Write the title and content in Arabic and English, and upload the article image."),
           p("لفعالية أو ورشة: اختر القسم «فعاليات» أو «ورش» فتظهر حقول المكان والوقت — املأها.", "For an event or workshop: set the section to “Events” or “Workshops” to reveal place/time fields — fill them."),
@@ -709,6 +840,7 @@ export const GUIDE: GuidePart[] = [
       },
       {
         id: "recipe-hero",
+        roles: CONTENT,
         title_ar: "تغيير صورة أو محتوى الصفحة الرئيسية",
         title_en: "Change a Home-Page Image or Text",
         steps: [
@@ -719,6 +851,7 @@ export const GUIDE: GuidePart[] = [
       },
       {
         id: "recipe-submission",
+        roles: REQUESTS,
         title_ar: "الرد على طلب وارد",
         title_en: "Respond to an Incoming Request",
         steps: [
@@ -741,12 +874,17 @@ export const GUIDE: GuidePart[] = [
         title_ar: "نصائح وأخطاء شائعة",
         title_en: "Tips & Common Mistakes",
         steps: [
-          p("✅ املأ الحقول بالعربية والإنجليزية معاً دائماً حتى يظهر المحتوى صحيحاً في نسختَي الموقع.", "✅ Always fill fields in both Arabic and English so content shows correctly in both site versions."),
-          p("✅ استخدم زر «معاينة» قبل الحفظ لترى الشكل النهائي على الموقع.", "✅ Use “Preview” before saving to see the final look on the site."),
-          p("✅ للإيقاف المؤقت اجعل العنصر «مخفي» بدل حذفه — الحذف نهائي بلا تراجع.", "✅ To pause an item, set it to “Hidden” instead of deleting — deletion is permanent with no undo."),
-          p("✅ اجعل العناوين قصيرة وواضحة. وارفع صورًا واضحة عالية الجودة (حتى 50 ميجا) — النظام يحسّنها للويب تلقائيًا ويحتفظ بالأصل، ويمكنك قصّها وضبطها من «محرّر الصور».", "✅ Keep titles short and clear. Upload clear, high-quality images (up to 50 MB) — the system optimizes them for the web automatically and keeps the original, and you can crop and adjust them from the “Image editor”."),
-          p("⚠️ لا تنسَ الضغط على «حفظ» بعد كل تعديل — التعديل لا يُطبّق قبل الحفظ.", "⚠️ Don't forget to click “Save” after each change — an edit is not applied until saved."),
-          p("⚠️ لا تمسح نصّ قسم بالكامل إن كنت تريده أن يظهر — القسم الفارغ تماماً قد يختفي من الموقع.", "⚠️ Don't clear a section's text entirely if you want it visible — a fully empty section may disappear from the site."),
+          only(CONTENT, p("✅ املأ الحقول بالعربية والإنجليزية معاً دائماً حتى يظهر المحتوى صحيحاً في نسختَي الموقع.", "✅ Always fill fields in both Arabic and English so content shows correctly in both site versions.")),
+          only(CONTENT, p("✅ استخدم زر «معاينة» قبل الحفظ لترى الشكل النهائي على الموقع.", "✅ Use “Preview” before saving to see the final look on the site.")),
+          only(CONTENT, p("✅ للإيقاف المؤقت اجعل العنصر «مخفي» بدل حذفه — الحذف نهائي بلا تراجع.", "✅ To pause an item, set it to “Hidden” instead of deleting — deletion is permanent with no undo.")),
+          only(CONTENT, p("✅ اجعل العناوين قصيرة وواضحة. وارفع صورًا واضحة عالية الجودة (حتى 50 ميجا) — النظام يحسّنها للويب تلقائيًا ويحتفظ بالأصل، ويمكنك قصّها وضبطها من «محرّر الصور».", "✅ Keep titles short and clear. Upload clear, high-quality images (up to 50 MB) — the system optimizes them for the web automatically and keeps the original, and you can crop and adjust them from the “Image editor”.")),
+          only(CONTENT, p("⚠️ لا تنسَ الضغط على «حفظ» بعد كل تعديل — التعديل لا يُطبّق قبل الحفظ.", "⚠️ Don't forget to click “Save” after each change — an edit is not applied until saved.")),
+          only(CONTENT, p("⚠️ لا تمسح نصّ قسم بالكامل إن كنت تريده أن يظهر — القسم الفارغ تماماً قد يختفي من الموقع.", "⚠️ Don't clear a section's text entirely if you want it visible — a fully empty section may disappear from the site.")),
+          only(CS, p("✅ ابدأ يومك من «الطلبات والرسائل»: الأرقام في الكروت أعلى الصفحة توضّح كم طلب جديد وصل اليوم وهذا الأسبوع.", "✅ Start your day in “Requests & Messages”: the cards at the top show how many new requests arrived today and this week.")),
+          only(CS, p("✅ رسائل الشكاوى صار اسمها «حماية المستفيد» — استخدم فلتر «نوع الرسالة» في [رسائل التواصل](/cms/submissions/contact) لتراها وحدها وتتابعها أولًا.", "✅ Complaint messages are now called “Beneficiary Protection” — use the “Message type” filter in [Contact Messages](/cms/submissions/contact) to see them alone and follow them up first.")),
+          only(CS, p("✅ زر «تصدير» ينزّل الطلبات المعروضة (بعد البحث والفلاتر) كملف Excel — مناسب للتقارير اليومية أو الأسبوعية.", "✅ The “Export” button downloads the requests on screen (after search and filters) as an Excel file — handy for daily or weekly reports.")),
+          only(CS, p("⚠️ بيانات الطلبات شخصية (أسماء وأرقام وأعمار): لا تشاركها خارج الفريق، واحذف ملفات التصدير من جهازك بعد استخدامها.", "⚠️ Request data is personal (names, numbers, ages): don’t share it outside the team, and delete export files from your device after use.")),
+          only(IT, p("✅ أي مستخدم جديد أو نسيان كلمة مرور لأحد الفريق يمرّ عليك أو على فريق التطوير — لا تشارك كلمات المرور في رسائل عامة.", "✅ Any new user or forgotten team password goes through you or the dev team — never share passwords in group messages.")),
         ],
       },
       {
@@ -759,23 +897,23 @@ export const GUIDE: GuidePart[] = [
           faq("عدّلت وضغطت «حفظ»، لكن التعديل لم يظهر على الموقع؟",
               "I edited and clicked “Save”, but the change isn't showing on the site?",
               "المحتوى يتحدّث خلال دقائق قليلة (يوجد تخزين مؤقت). حدّث الصفحة بعد قليل، وتأكّد أنك ضغطت «حفظ» وظهرت لك رسالة «تم الحفظ بنجاح ✓».",
-              "Content updates within a few minutes (there's a short cache). Refresh the page shortly, and confirm you clicked “Save” and saw the “Saved successfully ✓” message."),
+              "Content updates within a few minutes (there's a short cache). Refresh the page shortly, and confirm you clicked “Save” and saw the “Saved successfully ✓” message.", CONTENT),
           faq("زر «حفظ» باهت ولا يُضغط؟",
               "The “Save” button is greyed out and won't click?",
               "لأنه يعمل فقط عند وجود تعديل فعلي. اكتب أي تغيير في أحد الحقول وسيتفعّل.",
-              "Because it only activates when there's a real change. Type any change in a field and it will enable."),
+              "Because it only activates when there's a real change. Type any change in a field and it will enable.", CONTENT),
           faq("أريد استرجاع المحتوى الأصلي بعد أن غيّرته؟",
               "I want to restore the original content after changing it?",
               "«استرجاع النسخة الافتراضية» يعيد العنصر لمحتواه الأصلي، و«تجاهل التغييرات» يلغي التعديلات غير المحفوظة فقط.",
-              "“Restore Default” returns the item to its original content; “Discard changes” cancels only unsaved edits."),
+              "“Restore Default” returns the item to its original content; “Discard changes” cancels only unsaved edits.", CONTENT),
           faq("حذفت عنصراً بالخطأ، كيف أرجعه؟",
               "I deleted an item by mistake, how do I get it back?",
               "الحذف نهائي ولا يمكن التراجع عنه، لذلك ستحتاج لإضافته من جديد. لهذا يُفضّل جعل العنصر «مخفي» بدل حذفه إن كنت قد تحتاجه لاحقاً.",
-              "Deletion is permanent and can't be undone, so you'll need to add it again. That's why hiding an item is better than deleting if you might need it later."),
+              "Deletion is permanent and can't be undone, so you'll need to add it again. That's why hiding an item is better than deleting if you might need it later.", CONTENT),
           faq("هل يجب أن أملأ العربية والإنجليزية؟",
               "Do I have to fill both Arabic and English?",
               "يُفضّل ملء الاثنين. إن تركت الإنجليزية فارغة يظهر النص العربي بدلاً منها في النسخة الإنجليزية كحل بديل.",
-              "Filling both is preferred. If you leave English empty, the Arabic text shows instead in the English version as a fallback."),
+              "Filling both is preferred. If you leave English empty, the Arabic text shows instead in the English version as a fallback.", CONTENT),
           faq("غيّرت لغة اللوحة، هل أثّر ذلك على الموقع؟",
               "I switched the panel language, did that affect the site?",
               "لا إطلاقاً — لغة اللوحة منفصلة تماماً عن لغة الموقع، وتغيّر واجهة اللوحة فقط.",
@@ -783,63 +921,79 @@ export const GUIDE: GuidePart[] = [
           faq("كيف أغيّر رقم الواتساب على الموقع كله؟",
               "How do I change the WhatsApp number across the whole site?",
               "من [«إعدادات الموقع»](/cms/settings) → حقل رقم الواتساب. مكان واحد يتحكّم في كل أزرار الواتساب في الموقع.",
-              "From [“Site Settings”](/cms/settings) → the WhatsApp number field. One place controls every WhatsApp button on the site."),
+              "From [“Site Settings”](/cms/settings) → the WhatsApp number field. One place controls every WhatsApp button on the site.", IT),
           faq("أين أعدّل نصوص صفحة «خذ الخطوة لعبور» (التواصل)؟",
               "Where do I edit the “Take the Step” (contact) page texts?",
               "من [«خذ الخطوة لعبور (التواصل)»](/cms/contact) في القائمة الجانبية — كل عناوين ونصوص الصفحة. أما الإيميل والأرقام فمن [«إعدادات الموقع»](/cms/settings).",
-              "From [“Take the Step (Contact)”](/cms/contact) in the sidebar — all the page's headings and texts. The email and numbers, though, are in [“Site Settings”](/cms/settings)."),
+              "From [“Take the Step (Contact)”](/cms/contact) in the sidebar — all the page's headings and texts. The email and numbers, though, are in [“Site Settings”](/cms/settings).", CONTENT),
           faq("أين أتحكّم في محتوى نافذة «عرض التفاصيل» لقصة نجاح؟",
               "Where do I control a success story's “View Details” popup?",
               "من داخل محرّر القصة نفسها في «أبطال عبور» → قسم «نافذة عرض التفاصيل». لكل قصة تفاصيلها المستقلة.",
-              "Inside that story's own editor in “Oboor Champions” → the “View Details popup” section. Each story has its own separate details."),
+              "Inside that story's own editor in “Oboor Champions” → the “View Details popup” section. Each story has its own separate details.", CONTENT),
           faq("لماذا لا أجد حقل «الحي» أو «ساعات العمل» أو «التقييم» في الفرع؟",
               "Why can't I find the “District”, “Working Hours”, or “Rating” field on a branch?",
               "أُخفيت هذه الحقول من محرّر الفرع لأنها غير مستخدمة حالياً (لتقليل الزحام). يمكن إرجاعها عند الحاجة عبر فريق الدعم.",
-              "These fields were hidden from the branch editor because they're currently unused (to reduce clutter). They can be restored if needed via the support team."),
+              "These fields were hidden from the branch editor because they're currently unused (to reduce clutter). They can be restored if needed via the support team.", CONTENT),
           faq("هل الفروع تتشارك نفس الخدمات؟",
               "Do branches share the same services?",
               "لا؛ كل فرع صار يتحكّم في خدماته وبطاقاته وملفه (PDF) ونصوص أقسامه بشكل مستقل تماماً من محرّره الخاص.",
-              "No; each branch now controls its own services, cards, profile (PDF), and section texts completely independently from its own editor."),
+              "No; each branch now controls its own services, cards, profile (PDF), and section texts completely independently from its own editor.", CONTENT),
           faq("لماذا لا تظهر أسهم الترتيب في الأخبار؟",
               "Why don't the reorder arrows show for news?",
               "لأن الأخبار والوظائف تُرتَّب تلقائياً بالأحدث أولاً، فلا تحتاج لترتيب يدوي.",
-              "Because news and jobs are ordered automatically (newest first), so they don't need manual ordering."),
+              "Because news and jobs are ordered automatically (newest first), so they don't need manual ordering.", CONTENT),
           faq("رفع صورة السيرة الذاتية أعطى خطأ؟",
               "Uploading a CV file gave an error?",
               "يجب أن يكون الملف بصيغة PDF أو DOC أو DOCX وحجمه أقل من 10 ميجابايت.",
-              "The file must be a PDF, DOC, or DOCX and under 10 MB."),
+              "The file must be a PDF, DOC, or DOCX and under 10 MB.", IT),
           faq("نسبة الاكتمال ليست 100%، هل هذه مشكلة؟",
               "Completion isn't 100%, is that a problem?",
               "لا، هي مجرد تنبيه للحقول الأساسية الناقصة. املأ ما هو مكتوب في «الحقول الناقصة» للوصول إلى 100%.",
-              "No, it just flags the essential missing fields. Fill what's listed under “Missing” to reach 100%."),
+              "No, it just flags the essential missing fields. Fill what's listed under “Missing” to reach 100%.", CONTENT),
           faq("لماذا تظهر بيانات الطلبات بالعربية حتى في النسخة الإنجليزية؟",
               "Why do request details appear in Arabic even in the English panel?",
               "لأنها ما كتبه الزائر نفسه في النموذج، فتُعرض كما أرسلها بلغته.",
-              "Because it's what the visitor typed in the form, so it's shown as sent, in their language."),
+              "Because it's what the visitor typed in the form, so it's shown as sent, in their language.", REQUESTS),
           faq("ما هي «المعاينة الحيّة» التي تظهر بجانب الحقول؟",
               "What is the “live preview” next to the fields?",
               "صورة طبق الأصل من القسم كما سيظهر على الموقع، تتحدّث مع كل حرف تكتبه — للعرض فقط، وتكتب أنت في الحقول ثم تضغط «حفظ». (تفاصيل في قسم «المعاينة الحيّة بجانب الحقول».)",
-              "A faithful preview of the section as it will look on the site, updating as you type — it's view-only; you type in the fields then click “Save”. (Details in “Live Preview Beside the Fields”.)"),
+              "A faithful preview of the section as it will look on the site, updating as you type — it's view-only; you type in the fields then click “Save”. (Details in “Live Preview Beside the Fields”.)", CONTENT),
           faq("كيف أقصّ صورة أو أعدّل سطوعها وأبعادها؟",
               "How do I crop an image or adjust its brightness and dimensions?",
               "بزر «تعديل الصورة» بجانب أي صورة — يفتح محرّرًا فيه قصّ وأبعاد جاهزة وتكبير وتدوير وسطوع/تباين/تشبّع وعرض إخراج، بمعاينة حيّة، ثم «اعتماد». متاح لكل صور اللوحة.",
-              "Use the “Edit Image” button next to any image — it opens an editor with crop, ready ratios, zoom, rotate, brightness/contrast/saturation, and output width, with a live preview, then “Apply”. Available for every image in the panel."),
+              "Use the “Edit Image” button next to any image — it opens an editor with crop, ready ratios, zoom, rotate, brightness/contrast/saturation, and output width, with a live preview, then “Apply”. Available for every image in the panel.", CONTENT),
           faq("هل يمكنني رفع فيديو في معرض الفرع؟ وهل له صوت؟",
               "Can I upload a video to the branch gallery? Does it have sound?",
               "نعم، ارفعه بنفس زر إضافة الصور (حتى 50 ميجا). في المعرض يعمل تلقائيًا بلا صوت وأول ما يخلص ينتقل للتالي؛ وفي العرض المكبّر يمكن للزائر تشغيل الصوت.",
-              "Yes, upload it with the same Add button as photos (up to 50 MB). In the gallery it plays automatically muted and moves to the next when it ends; in the enlarged viewer the visitor can turn the sound on."),
+              "Yes, upload it with the same Add button as photos (up to 50 MB). In the gallery it plays automatically muted and moves to the next when it ends; in the enlarged viewer the visitor can turn the sound on.", CONTENT),
           faq("هل رفع صورة كبيرة (بضع عشرات الميجابايت) سيُبطئ الموقع؟",
               "Will uploading a large image (tens of MB) slow the site down?",
               "لا — النظام يولّد تلقائيًا نسخة ويب سريعة ومحسّنة يراها الزائر، ويحتفظ بالأصل الكامل عندك. ارفع بأعلى جودة بلا قلق.",
-              "No — the system automatically generates a fast, optimized web version for visitors and keeps your full original. Upload at the highest quality without worry."),
+              "No — the system automatically generates a fast, optimized web version for visitors and keeps your full original. Upload at the highest quality without worry.", CONTENT),
           faq("هل يمكن إظهار قصة نجاح داخل صفحة فرع معيّن؟",
               "Can a success story appear inside a specific branch's page?",
               "لا؛ قصص النجاح تُعرض في صفحة «أبطال عبور» فقط (وفي قسمها بالصفحة الرئيسية)، وتُدار من [صفحة «أبطال عبور (قصص النجاح)»](/cms/content/success). صفحات الفروع لم يعد فيها قسم لقصص النجاح.",
-              "No; success stories are shown only on the “Oboor Champions” page (and its section on the home page), managed from [the “Oboor Champions (Success Stories)” page](/cms/content/success). Branch pages no longer have a success stories section."),
+              "No; success stories are shown only on the “Oboor Champions” page (and its section on the home page), managed from [the “Oboor Champions (Success Stories)” page](/cms/content/success). Branch pages no longer have a success stories section.", CONTENT),
           faq("نسيت كلمة المرور أو أريد تغييرها؟",
               "I forgot the password or want to change it?",
-              "وأنت مسجّل الدخول: غيّرها بنفسك من [صفحة «حسابي»](/cms/account) في القائمة الجانبية → قسم «تغيير كلمة المرور». وإن كنت خارج اللوحة ونسيتها تمامًا: اضغط «نسيت كلمة المرور؟» في شاشة الدخول ليصلك رابط إعادة تعيين على بريدك المسجّل. (التفاصيل في قسم «حسابي: تغيير البريد وكلمة المرور».)",
-              "While signed in: change it yourself from the “My Account” page in the sidebar → the “Change Password” section. If you're locked out and forgot it entirely: click “Forgot password?” on the sign-in screen to get a reset link on your registered email. (Details in the “My Account: Email & Password” section.)"),
+              "وأنت مسجّل الدخول: غيّرها بنفسك من [صفحة «حسابي»](/cms/account) في القائمة الجانبية → قسم «تغيير كلمة المرور». وإن كنت خارج اللوحة ونسيتها تمامًا: تواصل مع فريق الدعم الفني (IT) ليعيّن لك كلمة مرور جديدة. (التفاصيل في قسم «حسابي: تغيير البريد وكلمة المرور».)",
+              "While signed in: change it yourself from the “My Account” page in the sidebar → the “Change Password” section. If you're locked out and forgot it entirely: contact the IT support team to set a new password for you. (Details in the “My Account: Email & Password” section.)"),
+          faq("لماذا لا أرى بعض الأقسام في القائمة، أو تظهر لي رسالة «ليس لديك صلاحية»؟",
+              "Why don't I see some sections in the menu, or get a “You don't have permission” message?",
+              "كل فريق يرى ما يخصّه فقط: التسويق يرى محتوى الموقع، خدمة العملاء ترى الطلبات والرسائل، والدعم الفني (IT) يرى كل شيء. هذا الدليل نفسه مخصّص لفريقك. لو احتجت صلاحية إضافية اطلبها من الدعم الفني.",
+              "Each team sees only what concerns it: Marketing sees the site content, Customer Service sees requests and messages, and IT sees everything. This guide itself is tailored to your team. If you need extra access, ask IT."),
+          faq("كلمة المرور صحيحة لكن الدخول مرفوض؟",
+              "My password is correct but sign-in is rejected?",
+              "تأكّد أن لوحة المفاتيح على اللغة الإنجليزية وأن Caps Lock مطفأ (ستظهر لك رسالة تنبيه تحت الحقل لو كان أحدهما سبب المشكلة). المسافات الزائدة والأرقام العربية تُصحَّح تلقائيًا. لو استمرت المشكلة تواصل مع الدعم الفني.",
+              "Make sure the keyboard is set to English and Caps Lock is off (a warning appears under the field if either is the cause). Extra spaces and Arabic digits are fixed automatically. If it persists, contact IT."),
+          faq("أين أجد الشكاوى؟",
+              "Where do I find complaints?",
+              "صار اسمها «حماية المستفيد». افتح [رسائل التواصل](/cms/submissions/contact) واختر «حماية المستفيد» من فلتر نوع الرسالة.",
+              "They're now called “Beneficiary Protection”. Open [Contact Messages](/cms/submissions/contact) and pick “Beneficiary Protection” from the message type filter.", REQUESTS),
+          faq("لماذا لا أستطيع حذف طلب أو تعديله؟",
+              "Why can't I delete or edit a request?",
+              "حساب خدمة العملاء للاطلاع والمتابعة فقط حفاظًا على البيانات. لو طلب يحتاج حذفًا (مثل رسالة مكرّرة أو تجريبية) أرسله للدعم الفني.",
+              "The Customer Service account is view-and-follow-up only, to protect the data. If a request needs deleting (e.g. a duplicate or test message), send it to IT.", CS),
         ],
       },
       {
@@ -849,16 +1003,17 @@ export const GUIDE: GuidePart[] = [
         intro_ar: "تعريفات سريعة لأهم المصطلحات في اللوحة.",
         intro_en: "Quick definitions of the main terms used in the panel.",
         glossary: [
-          term("منشور / مخفي", "Published / Hidden", "«منشور» يعني أن العنصر يظهر للزوّار، و«مخفي» يعني أنه محفوظ لكن لا يظهر على الموقع.", "“Published” means the item is visible to visitors; “Hidden” means it's saved but not shown on the site."),
-          term("نسبة الاكتمال", "Completion", "مؤشّر أعلى المحرّر يوضّح كم من الحقول الأساسية تم ملؤه، ويذكّرك بالحقول الناقصة.", "A meter at the top of the editor showing how many essential fields are filled, reminding you of missing ones."),
-          term("بطاقة (Card)", "Card", "عنصر مركّب يجمع عنوان + وصف + أيقونة/صورة معاً، ويظهر ككرت على الموقع.", "A composite item that groups a title + description + icon/image together, shown as a card on the site."),
-          term("قسم / بلوك", "Section / Block", "جزء من صفحة (مثل الهيرو أو قسم المميزات) تُدار عناصره ونصوصه معاً.", "A part of a page (like the hero or features section) whose items and texts are managed together."),
-          term("معاينة (Preview)", "Preview", "فتح الصفحة الحقيقية بتعديلاتك الحالية قبل الحفظ للتأكّد من الشكل النهائي.", "Opening the real page with your current unsaved changes to check the final look before saving."),
-          term("المعاينة الحيّة (Section View)", "Live Preview (Section View)", "عمود بجانب الحقول يعرض القسم طبق الأصل كما سيظهر على الموقع، ويتحدّث لحظيًا مع الكتابة — للعرض فقط.", "A column beside the fields showing the section exactly as it'll look on the site, updating live as you type — view-only."),
-          term("محرّر الصور", "Image Editor", "أداة تفتح بزر «تعديل الصورة» للقصّ وضبط الأبعاد والتكبير والتدوير والسطوع/التباين/التشبّع بمعاينة حيّة.", "A tool opened by the “Edit Image” button for cropping, sizing, zooming, rotating, and brightness/contrast/saturation with a live preview."),
-          term("المعرّف (slug)", "Identifier (slug)", "اسم تقني فريد يُنشأ تلقائياً لكل عنصر — لا تحتاج للتعامل معه عادةً.", "A unique technical name generated automatically for each item — you normally don't deal with it."),
-          term("الطلبات والرسائل", "Requests & Messages", "كل ما يرسله الزوّار عبر النماذج (تواصل، التحاق، توظيف، تقييم) ويصلك في اللوحة.", "Everything visitors send via the forms (contact, admission, jobs, assessment) that arrives in the panel."),
-          term("تصدير (Export)", "Export", "تنزيل الطلبات كملف Excel منسّق للأرشفة أو المشاركة.", "Downloading requests as a formatted Excel file for archiving or sharing."),
+          term("منشور / مخفي", "Published / Hidden", "«منشور» يعني أن العنصر يظهر للزوّار، و«مخفي» يعني أنه محفوظ لكن لا يظهر على الموقع.", "“Published” means the item is visible to visitors; “Hidden” means it's saved but not shown on the site.", CONTENT),
+          term("نسبة الاكتمال", "Completion", "مؤشّر أعلى المحرّر يوضّح كم من الحقول الأساسية تم ملؤه، ويذكّرك بالحقول الناقصة.", "A meter at the top of the editor showing how many essential fields are filled, reminding you of missing ones.", CONTENT),
+          term("بطاقة (Card)", "Card", "عنصر مركّب يجمع عنوان + وصف + أيقونة/صورة معاً، ويظهر ككرت على الموقع.", "A composite item that groups a title + description + icon/image together, shown as a card on the site.", CONTENT),
+          term("قسم / بلوك", "Section / Block", "جزء من صفحة (مثل الهيرو أو قسم المميزات) تُدار عناصره ونصوصه معاً.", "A part of a page (like the hero or features section) whose items and texts are managed together.", CONTENT),
+          term("معاينة (Preview)", "Preview", "فتح الصفحة الحقيقية بتعديلاتك الحالية قبل الحفظ للتأكّد من الشكل النهائي.", "Opening the real page with your current unsaved changes to check the final look before saving.", CONTENT),
+          term("المعاينة الحيّة (Section View)", "Live Preview (Section View)", "عمود بجانب الحقول يعرض القسم طبق الأصل كما سيظهر على الموقع، ويتحدّث لحظيًا مع الكتابة — للعرض فقط.", "A column beside the fields showing the section exactly as it'll look on the site, updating live as you type — view-only.", CONTENT),
+          term("محرّر الصور", "Image Editor", "أداة تفتح بزر «تعديل الصورة» للقصّ وضبط الأبعاد والتكبير والتدوير والسطوع/التباين/التشبّع بمعاينة حيّة.", "A tool opened by the “Edit Image” button for cropping, sizing, zooming, rotating, and brightness/contrast/saturation with a live preview.", CONTENT),
+          term("المعرّف (slug)", "Identifier (slug)", "اسم تقني فريد يُنشأ تلقائياً لكل عنصر — لا تحتاج للتعامل معه عادةً.", "A unique technical name generated automatically for each item — you normally don't deal with it.", CONTENT),
+          term("الطلبات والرسائل", "Requests & Messages", "كل ما يرسله الزوّار عبر النماذج (تواصل، التحاق، توظيف، تقييم) ويصلك في اللوحة.", "Everything visitors send via the forms (contact, admission, jobs, assessment) that arrives in the panel.", REQUESTS),
+          term("حماية المستفيد", "Beneficiary Protection", "نوع من رسائل نموذج التواصل (كان اسمه «شكوى») — أي ملاحظة أو شكوى تخص سلامة وحقوق المستفيد، وتُتابع بأولوية.", "A contact-form message type (formerly “Complaint”) — any note or complaint about a beneficiary's safety and rights, followed up with priority.", REQUESTS),
+          term("تصدير (Export)", "Export", "تنزيل الطلبات كملف Excel منسّق للأرشفة أو المشاركة.", "Downloading requests as a formatted Excel file for archiving or sharing.", REQUESTS),
         ],
       },
     ],
