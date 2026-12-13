@@ -322,13 +322,13 @@ export const TYPE_LABELS: Record<string, string> = {
 
 // أسماء الأنواع بالإنجليزية (تُختار حسب لغة اللوحة)
 export const TYPE_LABELS_EN: Record<string, string> = {
-  news: "Our Media (News & Articles)",
+  news: "Media (News & Articles)",
   programs: "Programs",
   services: "Clinical Services",
   techniques: "Techniques",
   branches: "Our Centers (Branches)",
   specialists: "Our Pioneers (Specialists)",
-  success: "Oboor Champions (Success Stories)",
+  success: "Oboor’s Champions (Success Stories)",
   careers: "Join Us (Careers)",
   "assessment-cards": "Assessment (Cards)",
   hero: "Hero Slides",

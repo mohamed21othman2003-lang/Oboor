@@ -33,23 +33,23 @@ const common = {
   },
   en: {
     nav: {
-      home: "Home", about: "About Oboor", news: "Our Media", programs: "Our Empowerment Programs",
-      branches: "Our Centers", success: "Oboor Champions", specialists: "Our Pioneers",
+      home: "Home", about: "About Oboor", news: "Media", programs: "Our Empowerment Programs",
+      branches: "Our Centers", success: "Oboor’s Champions", specialists: "Our Pioneers",
       gallery: "Gallery", careers: "Join Us", assessment: "Assessment",
     },
     admission: "Apply Now",
-    contact: "Take the Step to Oboor",
+    contact: "Take the First Step to Oboor",
     menu: "Menu",
     langLabel: "العربية",
     footer: {
       brandDesc: "Oboor Center for Care & Rehabilitation — your specialized destination for supporting your children and empowering their families through comprehensive rehabilitation programs.",
       quickLinks: "Quick Links",
       servicesTitle: "Our Services",
-      contactTitle: "Take the Step to Oboor",
+      contactTitle: "Take the First Step to Oboor",
       mainBranch: "Riyadh (Main Branch)",
       privacy: "Privacy Policy",
       rights: "© 2026 Oboor Center for Care & Rehabilitation. All rights reserved.",
-      quick: { about: "About Us", services: "Services", branches: "Branches", programs: "Rehabilitation Programs", blog: "Awareness Library", contact: "Take the Step to Oboor" },
+      quick: { about: "About Oboor", services: "Services", branches: "Our Centers", programs: "Rehabilitation Programs", blog: "Awareness Library", contact: "Take the First Step to Oboor" },
       services: [
         { label: "Early Intervention", href: "/programs" },
         { label: "Speech & Language Therapy", href: "/services/speech" },

@@ -178,16 +178,16 @@ export default async function AboutPage() {
           <div className="mb-12 text-center">
             <span className="inline-flex items-center gap-2 text-sm font-bold text-brand">
               <span className="inline-block h-0.5 w-6 rounded-full bg-brand" />
-              {pick(locale, "توجهاتنا الاستراتيجية", "Our strategic direction")}
+              {pick(locale, "توجهاتنا الاستراتيجية", "Strategic Directions")}
               <span className="inline-block h-0.5 w-6 rounded-full bg-brand" />
             </span>
-            <h2 className="mt-3 text-3xl font-extrabold text-ink sm:text-4xl">{pick(locale, "رسالتنا ورؤيتنا", "Our Mission & Vision")}</h2>
+            <h2 className="mt-3 text-3xl font-extrabold text-ink sm:text-4xl">{pick(locale, "رسالتنا ورؤيتنا", "Mission and Vision")}</h2>
           </div>
           <div className="grid gap-6 lg:grid-cols-2">
             {/* رسالتنا (dark, right) */}
             <div className="relative overflow-hidden rounded-3xl bg-gradient-to-bl from-brand-deep to-[#0a2329] p-8 text-start text-white">
               <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand/20 text-brand"><TargetIcon /></span>
-              <p className="mt-4 text-sm text-brand">{pick(locale, "رسالتنا", "Our Mission")}</p>
+              <p className="mt-4 text-sm text-brand">{pick(locale, "رسالتنا", "Mission")}</p>
               <h3 className="mt-1 text-xl font-extrabold">{aTitle("mission", "تحسين نوعية الحياة والاندماج الفعّال", "Improving quality of life and meaningful integration")}</h3>
               <p className="mt-3 text-sm leading-8 text-white/75">{aText("mission", "تحسين نوعية حياة الأشخاص من ذوي الإعاقة وأسرهم، ودمجهم الفعّال في المجتمع، من خلال برامج تأهيلية وتعليمية مبنية على أسس علمية وممارسات مهنية عالية الجودة.", "Improving the quality of life of people with disabilities and their families and integrating them meaningfully into society, through rehabilitation and educational programs built on scientific foundations and high-quality professional practices.")}</p>
               <Link href="/programs" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-dark">{pick(locale, "عرض الخدمات", "View Services")}<Chev /></Link>
@@ -195,7 +195,7 @@ export default async function AboutPage() {
             {/* رؤيتنا (light, left) */}
             <div className="relative overflow-hidden rounded-3xl bg-[#e8f7f9] p-8 text-start">
               <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-brand shadow-sm"><EyeIcon /></span>
-              <p className="mt-4 text-sm text-brand-dark">{pick(locale, "رؤيتنا", "Our Vision")}</p>
+              <p className="mt-4 text-sm text-brand-dark">{pick(locale, "رؤيتنا", "Vision")}</p>
               <h3 className="mt-1 text-xl font-extrabold text-ink">{aTitle("vision", "الكيان الرائد والمرجعي", "The leading, reference entity")}</h3>
               <p className="mt-3 text-sm leading-8 text-ink-muted">{aText("vision", "أن نكون الكيان الرائد والمرجعي في تقديم الخدمات المتكاملة والمستدامة للأشخاص ذوي الإعاقة وأسرهم على مستوى المملكة والمنطقة.", "To be the leading, reference entity in providing integrated and sustainable services for people with disabilities and their families across the Kingdom and the region.")}</p>
             </div>
@@ -314,7 +314,7 @@ export default async function AboutPage() {
                 <p className="mt-0.5 text-sm text-ink-muted">{aText("cta", "هل تبحث عن فرع قريب منك؟ تواصل معنا لمعرفة أقرب مركز إلى موقعك.", "Looking for a branch near you? Contact us to find the nearest center to your location.")}</p>
               </div>
             </div>
-            <Link href="/contact" className="flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-dark">{pick(locale, "خذ الخطوة لعبور", "Take the Step to Oboor")}<Chev /></Link>
+            <Link href="/contact" className="flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-dark">{pick(locale, "خذ الخطوة لعبور", "Take the First Step to Oboor")}<Chev /></Link>
           </div>
         </div>
       </section>

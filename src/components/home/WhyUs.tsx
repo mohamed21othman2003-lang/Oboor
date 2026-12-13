@@ -44,7 +44,7 @@ export default function WhyUs({ locale, items, chrome }: { locale: Locale; items
           <h2 className="mt-4 text-3xl font-extrabold text-ink sm:text-4xl">
             {chrome?.["why_us.main"]?.title
               ? hl(chrome["why_us.main"].title)
-              : pick(locale, <>العبور الأفضل يبدأ من <span className="text-brand">عبور</span></>, <>The Best Path of Progress Begins at <span className="text-brand">Oboor</span></>)}
+              : pick(locale, <>العبور الأفضل يبدأ من <span className="text-brand">عبور</span></>, <>A Better Journey Begins with <span className="text-brand">Oboor</span></>)}
           </h2>
           <p className="mx-auto mt-3 max-w-2xl text-sm text-ink-muted">
             {chrome?.["why_us.main"]?.text || pick(

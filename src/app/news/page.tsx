@@ -81,7 +81,7 @@ function staticGroups(locale: Locale): NewsGroups {
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
   return pageMeta(
-    pick(locale, "إعلامنا | مركز عبور للرعاية والتأهيل", "News | Oboor Center for Care & Rehabilitation"),
+    pick(locale, "إعلامنا | مركز عبور للرعاية والتأهيل", "Media | Oboor Center for Care & Rehabilitation"),
     pick(locale, "تابع إعلام عبور: أحدث الأخبار والفعاليات والورش التدريبية والمقالات التوعوية في مجال رعاية وتأهيل الأطفال ذوي الاحتياجات الخاصة.", "Follow Oboor's media: the latest news, events, training workshops, and awareness articles on caring for and rehabilitating children with special needs."),
   );
 }
@@ -118,7 +118,7 @@ export default async function NewsPage() {
     <section className="bg-white">
       <div className="mx-auto max-w-7xl px-6 pt-10 lg:px-8">
         <nav className="mb-6 flex items-center justify-start gap-2 text-sm text-ink-soft">
-          <span className="text-brand">{pick(locale, "إعلامنا", "News")}</span>
+          <span className="text-brand">{pick(locale, "إعلامنا", "Media")}</span>
           <Chev />
           <Link href="/" className="hover:text-brand">{pick(locale, "الرئيسية", "Home")}</Link>
         </nav>

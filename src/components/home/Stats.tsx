@@ -75,7 +75,7 @@ export default function Stats({ locale, items, chrome }: { locale: Locale; items
           <h2 className="text-3xl font-extrabold text-white sm:text-4xl">
             {chrome?.["stats.main"]?.title
               ? hl(chrome["stats.main"].title)
-              : pick(locale, <>شواهدُ أثرٍ تتحدث عن <span className="text-brand">نفسها</span></>, <>Proof of Impact That Speaks for <span className="text-brand">Itself</span></>)}
+              : pick(locale, <>شواهدُ أثرٍ تتحدث عن <span className="text-brand">نفسها</span></>, <>Milestones That Tell <span className="text-brand">Their Stories</span></>)}
           </h2>
           <p className="mx-auto mt-3 max-w-2xl text-sm text-white/70">
             {chrome?.["stats.main"]?.text || pick(

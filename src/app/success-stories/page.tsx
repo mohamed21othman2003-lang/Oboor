@@ -99,7 +99,7 @@ export default async function SuccessStoriesPage() {
       <section className="bg-gradient-to-b from-[#ebf7f9] to-white">
         <div className="mx-auto max-w-7xl px-6 py-10 lg:px-8">
           <nav className="mb-10 flex items-center justify-start gap-2 text-sm text-ink-soft">
-            <span className="text-brand">{pick(locale, "أبطال عبور", "Oboor Champions")}</span>
+            <span className="text-brand">{pick(locale, "أبطال عبور", "Oboor’s Champions")}</span>
             <Chev />
             <Link href="/" className="hover:text-brand">{pick(locale, "الرئيسية", "Home")}</Link>
           </nav>
@@ -158,7 +158,7 @@ export default async function SuccessStoriesPage() {
           pick(locale, "متابعة دورية مستمرة", "Ongoing periodic follow-up"),
           pick(locale, "دعم الأسرة الكامل", "Full family support"),
         ]}
-        primary={{ href: "/assessment", label: pick(locale, "قيّم الحالة الآن", "Assess your child now") }}
+        primary={{ href: "/assessment", label: pick(locale, "قيّم الحالة الآن", "Assess the Case Now") }}
         showApply={false}
         showBranches={false}
       />

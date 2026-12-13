@@ -22,7 +22,7 @@ export default function About({ locale, chrome }: { locale: Locale; chrome?: Hom
   const introText = chrome?.["about.intro"]?.text;
   const paragraphs = introText ? introText.split("\n").map((s) => s.trim()).filter(Boolean) : fallbackParas;
   const badge = chrome?.["about.badge"]?.title || pick(locale, "عن عبور", "About Oboor");
-  const button = chrome?.["about.badge"]?.text || pick(locale, "تَعرّف أكثر", "Learn More");
+  const button = chrome?.["about.badge"]?.text || pick(locale, "تَعرّف أكثر", "Discover More");
   const img1 = chrome?.["about.img1"]?.image || "/figma/home/imgImageWithFallback2.jpg";
   const img2 = chrome?.["about.img2"]?.image || "/figma/home/imgImageWithFallback1.jpg";
   const accredTitle = chrome?.["about.accred"]?.title || pick(locale, "مركز معتمد", "Accredited Center");

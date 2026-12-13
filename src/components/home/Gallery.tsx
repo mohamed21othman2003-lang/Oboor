@@ -56,7 +56,7 @@ export default function Gallery({ locale, images: imagesProp, captions, chrome }
         <div className="mb-8 flex items-start justify-between gap-4">
           <div className="min-w-0 text-start">
             <span className="rounded-full bg-brand/10 px-4 py-1.5 text-sm font-medium text-brand-dark">{chrome?.["gallery.badge"]?.title || pick(locale, "المعرض", "Gallery")}</span>
-            <h2 className="mt-3 text-3xl font-extrabold text-ink sm:text-4xl">{chrome?.["gallery.main"]?.title || pick(locale, "ملامح من عبور", "Moments from Oboor")}</h2>
+            <h2 className="mt-3 text-3xl font-extrabold text-ink sm:text-4xl">{chrome?.["gallery.main"]?.title || pick(locale, "ملامح من عبور", "Oboor in Focus")}</h2>
           </div>
           <Link href="/gallery" className="mt-1 inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-brand transition-colors hover:text-brand-dark">
             {pick(locale, "عرض الكل", "View All")}

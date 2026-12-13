@@ -77,7 +77,8 @@ async function loadService(slug: string, locale: Locale): Promise<ClinicalServic
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const locale = await getLocale();
-  const s = getClinicalService(slug, locale);
+  // نفس مصدر الصفحة (الـCMS) حتى يطابق عنوان التبويب العنوان الظاهر
+  const s = await loadService(slug, locale);
   return pageMeta(
     s ? pick(locale, `${s.title} | مركز عبور`, `${s.title} | Oboor Center`) : pick(locale, "خدمة عيادية | مركز عبور", "Clinical Service | Oboor Center"),
     s ? s.subtitle : pick(locale, "خدمة عيادية في مركز عبور للرعاية والتأهيل.", "A clinical service at Oboor Center for Care & Rehabilitation."),

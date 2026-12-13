@@ -234,7 +234,7 @@ function AboutCta({ lang, it }: { lang: "ar" | "en"; it: PItem }) {
           {it.text && <p className="mt-0.5 text-[12px] text-ink-muted">{it.text}</p>}
         </div>
       </div>
-      <span className="flex shrink-0 items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-[12px] font-semibold text-white">{en ? "Take the Step to Oboor" : "خذ الخطوة لعبور"}</span>
+      <span className="flex shrink-0 items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-[12px] font-semibold text-white">{en ? "Take the First Step to Oboor" : "خذ الخطوة لعبور"}</span>
     </div>
   );
 }
@@ -506,7 +506,7 @@ function ProgramGroupPreview({ bases, values, lang }: { bases: string[]; values:
     const st = strs("stations");
     return (
       <div dir={dir} className="rounded-2xl bg-surface p-4 text-center ring-1 ring-line">
-        <h2 className="text-base font-extrabold text-ink">{en ? "Applied Practical Stations" : "المحطات التطبيقية"}</h2>
+        <h2 className="text-base font-extrabold text-ink">{en ? "Applied Stations" : "المحطات التطبيقية"}</h2>
         {ps("stations_intro") && <p className="mx-auto mt-1.5 max-w-md text-[12px] text-ink-muted">{ps("stations_intro")}</p>}
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {st.length ? st.map((s, i) => <div key={i} className="rounded-xl bg-gradient-to-bl from-brand to-brand-deep py-3 text-[12px] font-bold text-white shadow-md">{s}</div>) : <p className="text-[11px] text-ink-soft">{en ? "No stations yet" : "لا توجد محطات بعد"}</p>}
@@ -836,7 +836,7 @@ function TechniqueGroupPreview({ bases, values, lang }: { bases: string[]; value
   // الهيرو — صورة + بادج التوفّر + عنوان التقنية (تركوازي)
   if (has("title") || has("badge")) {
     const badge = ps("badge");
-    const available = en ? !badge.toLowerCase().includes("not") : (badge.includes("متوفر") && !badge.includes("غير"));
+    const available = en ? !/\b(not|unavailable)\b/i.test(badge) : (badge.includes("متوفر") && !badge.includes("غير"));
     return (
       <div dir={dir} className="grid gap-4 rounded-2xl bg-gradient-to-b from-[#ebf7f9] to-white p-4 ring-1 ring-line sm:grid-cols-2">
         <div className="relative h-40 overflow-hidden rounded-2xl bg-surface">

@@ -108,7 +108,7 @@ export default async function TechniqueDetailPage({ params }: { params: Promise<
   const ctaSub = t.ctaText || sharedCta.text || undefined;
   const ctaBadge = t.ctaBadge || sharedCta.badge || undefined;
   const available = locale === "en"
-    ? !t.badge.toLowerCase().includes("not")
+    ? !/\b(not|unavailable)\b/i.test(t.badge)
     : t.badge.includes("متوفر") && !t.badge.includes("غير");
   const offerIcons = t.offerIcons ? t.offerIcons.map(iconByKey) : distinctIcons(t.offers);
   const helpParts = t.helpSection ? t.helpSection.title.split(t.title) : null;

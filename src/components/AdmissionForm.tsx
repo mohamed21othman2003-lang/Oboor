@@ -213,7 +213,7 @@ export default function AdmissionForm({ locale, branchOptions }: { locale: Local
 
       <button type="submit" disabled={loading} className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3.5 text-base font-bold text-white transition-colors hover:bg-brand-dark disabled:opacity-60">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z" /></svg>
-        {loading ? pick(locale, "جارٍ الإرسال...", "Sending...") : pick(locale, "أرسل طلب الالتحاق الآن", "Submit Enrollment Request Now")}
+        {loading ? pick(locale, "جارٍ الإرسال...", "Sending...") : pick(locale, "أرسل طلب الالتحاق الآن", "Submit Enrollment Application Now")}
       </button>
       {formError && <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-center text-sm font-medium text-red-600">{formError}</p>}
     </form>

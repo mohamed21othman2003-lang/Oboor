@@ -34,7 +34,7 @@ type SiteInfo = { email: string; phone_unified: string; phone_customer: string; 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
   return pageMeta(
-    pick(locale, "خذ الخطوة لعبور | مركز عبور", "Take the Step to Oboor | Oboor Center"),
+    pick(locale, "خذ الخطوة لعبور | مركز عبور", "Take the First Step to Oboor | Oboor Center"),
     pick(
       locale,
       "تواصل مع مركز عبور للرعاية والتأهيل — أرسل استفسارك أو اطلب استشارة، وتعرّف على أرقام التواصل ومواقع فروعنا في مختلف مناطق المملكة.",
@@ -51,7 +51,7 @@ function Hero({ locale, c }: { locale: Locale; c: ContactCopy }) {
         <nav className="mb-6 flex items-center justify-center gap-2 text-sm text-ink-soft">
           <Link href="/" className="hover:text-brand">{pick(locale, "الرئيسية", "Home")}</Link>
           <span>/</span>
-          <span className="text-brand">{pick(locale, "خذ الخطوة لعبور", "Take the Step to Oboor")}</span>
+          <span className="text-brand">{pick(locale, "خذ الخطوة لعبور", "Take the First Step to Oboor")}</span>
         </nav>
         <span className="inline-flex items-center gap-2 rounded-full bg-brand/10 px-4 py-1.5 text-sm font-medium text-brand-dark">
           <span className="h-2 w-2 rounded-full bg-brand" />
@@ -107,7 +107,7 @@ function ContactCards({ locale, site, c }: { locale: Locale; site: SiteInfo | nu
         {/* الترتيب حسب الشيت المعتمد: الرقم الموحد ← خدمة العملاء ← البريد الإلكتروني */}
         <InfoCard icon={phone} title={c.unifiedTitle} note={c.unifiedNote} value={unified} cta={pick(locale, "اتصل الآن", "Call Now")} href={`tel:${unified}`} />
         <InfoCard icon={headset} title={c.customerTitle} note={c.customerNote} value={customer} cta={pick(locale, "اتصل الآن", "Call Now")} href={`tel:${customer}`} />
-        <InfoCard icon={mail} title={c.emailTitle} note={c.emailNote} value={email} cta={pick(locale, "تواصل الآن", "Contact Now")} href={`mailto:${email}`} />
+        <InfoCard icon={mail} title={c.emailTitle} note={c.emailNote} value={email} cta={pick(locale, "تواصل الآن", "Contact Us")} href={`mailto:${email}`} />
       </div>
     </section>
   );
@@ -232,7 +232,7 @@ export default async function ContactPage() {
   const I = (block: string, key: string, fb: string) => find(block, key)?.icon || fb;
   const c: ContactCopy = {
     heroBadge: T("hero", "badge", pick(locale, "معًا نُمهّد لهم الطريق، ليعبروا بأمان", "Together, We Pave the Way for Their Safe Journey")),
-    heroHeading: T("hero", "heading", pick(locale, "خذ الخطوة **لعبور**", "Take the Step **to Oboor**")),
+    heroHeading: T("hero", "heading", pick(locale, "خذ الخطوة **لعبور**", "Take the First Step **to Oboor**")),
     heroSub: B("hero", "heading", pick(locale, "نسعد بتواصلك معنا للإجابة على استفساراتك والاستماع إليك.", "We are pleased to connect with you, answer your inquiries, and listen to your needs.")),
     infoMain: T("info", "main", pick(locale, "معلومات التواصل", "Contact Information")),
     emailTitle: T("info", "email", pick(locale, "البريد الإلكتروني", "Email")),

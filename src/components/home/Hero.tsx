@@ -39,8 +39,8 @@ const HERO_MOBILE_MEDIA = "(max-width: 479px)";
 const GENERIC_BLUR = "data:image/webp;base64,UklGRjAAAABXRUJQVlA4ICQAAABwAQCdASoQAAgAA4BaJZACdAFAAAD+8DguiiwP4NyNvkMAAAA=";
 
 export default function Hero({ locale, slides: slidesProp, chrome }: { locale: Locale; slides?: HeroSlide[]; chrome?: HomeChrome }) {
-  const badge = chrome?.["hero.chrome"]?.title || pick(locale, "نرعى نقاءهم، ونبني غدهم", "Nurturing Their Potential, Shaping Their Future");
-  const cta = chrome?.["hero.chrome"]?.text || pick(locale, "من هنا، نُمكّنهم", "From Here, We Empower Them");
+  const badge = chrome?.["hero.chrome"]?.title || pick(locale, "نرعى نقاءهم، ونبني غدهم", "Caring for their pure spirit, building their tomorrow");
+  const cta = chrome?.["hero.chrome"]?.text || pick(locale, "من هنا، نُمكّنهم", "Let’s empower them");
 
   const staticSlides: HeroSlide[] = [
     {

@@ -124,7 +124,7 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
             <Chev />
             <Link href="/programs" className="hover:text-brand">{pick(locale, "البرامج التأهيلية", "Rehabilitation Programs")}</Link>
             <Chev />
-            <Link href="/programs" className="hover:text-brand">{pick(locale, "برامجنا التمكينية", "Services")}</Link>
+            <Link href="/programs" className="hover:text-brand">{pick(locale, "برامجنا التمكينية", "Our Empowerment Programs")}</Link>
             <Chev />
             <Link href="/" className="hover:text-brand">{pick(locale, "الرئيسية", "Home")}</Link>
           </nav>
@@ -259,7 +259,7 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
         <section className="bg-surface py-16">
           <div className="mx-auto max-w-7xl px-6 lg:px-8">
             <div className="mb-10 text-center">
-              <h2 className="text-3xl font-extrabold text-ink">{pick(locale, "المحطات التطبيقية", "Applied Practical Stations")}</h2>
+              <h2 className="text-3xl font-extrabold text-ink">{pick(locale, "المحطات التطبيقية", "Applied Stations")}</h2>
               {p.stationsIntro && <p className="mx-auto mt-3 max-w-3xl text-sm text-ink-muted">{p.stationsIntro}</p>}
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

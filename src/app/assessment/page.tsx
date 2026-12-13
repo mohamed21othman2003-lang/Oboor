@@ -181,8 +181,8 @@ export default async function AssessmentPage() {
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <div className="mx-auto mb-12 max-w-2xl text-center">
             {/* الترويسة الصغيرة تُخفى إذا صار العنوان نفسه «لماذا هذا التقييم؟» (الشيت المعتمد) لتجنّب التكرار */}
-            {(hF("why_heading") ? hT(hF("why_heading")) : "").replace(/\*/g, "").trim() !== pick(locale, "لماذا هذا التقييم؟", "Why this assessment?") && (
-              <span className="text-sm font-bold text-brand">{pick(locale, "لماذا هذا التقييم؟", "Why this assessment?")}</span>
+            {(hF("why_heading") ? hT(hF("why_heading")) : "").replace(/\*/g, "").trim() !== pick(locale, "لماذا هذا التقييم؟", "Why take this assessment?") && (
+              <span className="text-sm font-bold text-brand">{pick(locale, "لماذا هذا التقييم؟", "Why take this assessment?")}</span>
             )}
             <h2 className="mt-2 text-3xl font-extrabold text-ink sm:text-4xl">{hF("why_heading") ? hl(hT(hF("why_heading"))) : pick(locale, "خطوة صغيرة، فرق كبير في حياة طفلك", "A small step, a big difference in your child's life")}</h2>
             {/* الوصف من الـCMS؛ إن وُجد العنصر وتُرك وصفه فارغًا لا يظهر شيء (النص الثابت للاحتياط فقط) */}

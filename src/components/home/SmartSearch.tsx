@@ -35,7 +35,7 @@ export default function SmartSearch({ locale, chrome, cards, regions }: { locale
           <h2 className="mt-4 text-3xl font-extrabold text-ink sm:text-4xl">
             {chrome?.["smart_search.main"]?.title
               ? hl(chrome["smart_search.main"].title)
-              : pick(locale, <>دليلك الذكي <span className="text-brand">لخطوتك الأولى</span></>, <>Your Smart Guide to the <span className="text-brand">First Step</span></>)}
+              : pick(locale, <>دليلك الذكي <span className="text-brand">لخطوتك الأولى</span></>, <>Your Smart Guide to <span className="text-brand">Their First Step</span></>)}
           </h2>
           <p className="mx-auto mt-3 max-w-2xl text-sm text-ink-muted">
             {chrome?.["smart_search.main"]?.text || pick(

@@ -17,7 +17,7 @@ import CtaSection from "@/components/CtaSection";
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
   return pageMeta(
-    pick(locale, "مراكزنا | مركز عبور للرعاية والتأهيل", "Branches | Oboor Center for Care & Rehabilitation"),
+    pick(locale, "مراكزنا | مركز عبور للرعاية والتأهيل", "Our Centers | Oboor Center for Care & Rehabilitation"),
     pick(
       locale,
       "ابحث عن أقرب مركز عبور إليك عبر الخريطة التفاعلية، واستكشف خدمات كل فرع ومواعيده وبيانات التواصل في مختلف مناطق المملكة العربية السعودية.",
@@ -77,7 +77,7 @@ export default async function BranchesPage() {
       <section className="overflow-hidden bg-gradient-to-b from-[#ebf7f9] to-white">
         <div className="mx-auto max-w-7xl px-6 py-10 lg:px-8">
           <nav className="mb-8 flex items-center justify-start gap-2 text-sm text-ink-soft">
-            <span className="text-brand">{pick(locale, "مراكزنا", "Branches")}</span>
+            <span className="text-brand">{pick(locale, "مراكزنا", "Our Centers")}</span>
             <Chev />
             <Link href="/" className="hover:text-brand">{pick(locale, "الرئيسية", "Home")}</Link>
           </nav>
@@ -87,7 +87,7 @@ export default async function BranchesPage() {
               <PinIconSm />
               {hT(hF("badge")) || pick(locale, "مراكزنا في المملكة", "Our Branches Across the Kingdom")}
             </span>
-            <h1 className="mt-5 text-4xl font-extrabold text-ink sm:text-5xl">{hF("heading") ? hl(hT(hF("heading"))) : <><span className="text-brand">{pick(locale, "مراكزنا", "Our Centers")}</span>{pick(locale, "، رعايةٌ تمتد من حولك", " — Care That Extends to You")}</>}</h1>
+            <h1 className="mt-5 text-4xl font-extrabold text-ink sm:text-5xl">{hF("heading") ? hl(hT(hF("heading"))) : <><span className="text-brand">{pick(locale, "مراكزنا", "Our Centers")}</span>{pick(locale, "، رعايةٌ تمتد من حولك", ": Care That Surrounds You")}</>}</h1>
             <p className="mx-auto mt-4 max-w-2xl text-base leading-8 text-ink-muted">
               {hB(hF("heading")) || pick(locale, "ابحث عن أقرب فرع إليك واستكشف خدماتنا في مختلف مناطق المملكة العربية السعودية.", "Find your nearest branch and explore our services across the various regions of Saudi Arabia.")}
             </p>
@@ -104,7 +104,7 @@ export default async function BranchesPage() {
       <section className="bg-surface py-16">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <div className="mb-8 text-center">
-            <h2 className="text-3xl font-extrabold text-ink">{hF("map_heading") ? hl(hT(hF("map_heading"))) : <>{pick(locale, "على بُعد ", "Just ")}<span className="text-brand">{pick(locale, "خطوة منك", "One Step Away")}</span></>}</h2>
+            <h2 className="text-3xl font-extrabold text-ink">{hF("map_heading") ? hl(hT(hF("map_heading"))) : <>{pick(locale, "على بُعد ", "Just ")}<span className="text-brand">{pick(locale, "خطوة منك", "a Step Away")}</span></>}</h2>
             <p className="mt-2 text-sm text-ink-muted">{hB(hF("map_heading")) || pick(locale, "بضغطة على الخريطة، تجد أقرب فرع إليك، وكل ما تحتاجه للوصول إلينا.", "With a tap on the map, find the nearest branch and everything you need to reach us.")}</p>
           </div>
 
@@ -116,7 +116,7 @@ export default async function BranchesPage() {
       <section className="bg-white py-16">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <div className="mx-auto mb-12 max-w-3xl text-center">
-            <h2 className="text-3xl font-extrabold text-ink">{hF("features_heading") ? hl(hT(hF("features_heading"))) : <>{pick(locale, "بيئتنا، ", "Our Environment — ")}<span className="text-brand">{pick(locale, "أمانٌ وتمكين", "Safety and Empowerment")}</span></>}</h2>
+            <h2 className="text-3xl font-extrabold text-ink">{hF("features_heading") ? hl(hT(hF("features_heading"))) : <>{pick(locale, "بيئتنا، ", "Our Environment: ")}<span className="text-brand">{pick(locale, "أمانٌ وتمكين", "Safety and Empowerment")}</span></>}</h2>
             <p className="mt-3 text-sm leading-7 text-ink-muted">
               {hB(hF("features_heading")) || pick(locale, "في كل مراكزنا، نحتضن طفلك برعاية متخصصة، لندعمه في رحلة نموّه، ونمكّنه ليشق طريقه باستقلالية.", "Across all our branches, we embrace your child with specialized care that supports their growth and empowers them to move forward with independence.")}
             </p>
@@ -136,8 +136,8 @@ export default async function BranchesPage() {
       {/* CTA */}
       <CtaSection
         locale={locale}
-        badge={ctaBadge ?? pick(locale, "فريقنا معك، في كل وقت", "Our team is with you at all times.")}
-        title={ctaTitle ?? pick(locale, "أتحتاجنا بجانبك لاختيار الوجهة؟", "Need help choosing the right option?")}
+        badge={ctaBadge ?? pick(locale, "فريقنا معك، في كل وقت", "Our team is here for you, every step of the way.")}
+        title={ctaTitle ?? pick(locale, "أتحتاجنا بجانبك لاختيار الوجهة؟", "Need a Hand Choosing the Right Center?")}
         subtitle={ctaSub ?? pick(locale, "نحن هنا لنكون بوصلتك؛ نختار معًا الفرع الأقرب لروح طفلك، والأنسب لتحقيق طموحه.", "We are here to guide you in finding the most suitable branch for your child's needs and potential, ensuring the best path toward their goals.")}
       />
     </>

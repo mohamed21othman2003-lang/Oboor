@@ -11,8 +11,8 @@ const SECTIONS: { label: string; label_en: string; desc: string; desc_en: string
   { label: "لماذا عبور؟ (المميزات)", label_en: "Why Oboor? (Features)", desc: "بطاقات مميزات المركز", desc_en: "The center's feature cards", href: "/cms/content/features" },
   { label: "بطاقات البحث الذكي", label_en: "Smart Search Cards", desc: "كروت البرامج/الخدمات/التقنيات في قسم البحث الذكي (نفسها في صفحة برامجنا)", desc_en: "Program/service/technique cards in the smart-search section (same as on the Programs page)", href: "/cms/content/service-cards" },
   { label: "المعرض", label_en: "Gallery", desc: "صور معرض الصفحة الرئيسية", desc_en: "Home-page gallery images", href: "/cms/content/gallery" },
-  { label: "أبطال عبور (قصص النجاح)", label_en: "Oboor Champions (Success Stories)", desc: "نفس قصص النجاح التي تظهر في الرئيسية", desc_en: "The same success stories shown on the home page", href: "/cms/content/success" },
-  { label: "إعلامنا (الأخبار)", label_en: "Our Media (News)", desc: "أحدث الأخبار التي تظهر في الرئيسية", desc_en: "The latest news shown on the home page", href: "/cms/content/news" },
+  { label: "أبطال عبور (قصص النجاح)", label_en: "Oboor’s Champions (Success Stories)", desc: "نفس قصص النجاح التي تظهر في الرئيسية", desc_en: "The same success stories shown on the home page", href: "/cms/content/success" },
+  { label: "إعلامنا (الأخبار)", label_en: "Media (News)", desc: "أحدث الأخبار التي تظهر في الرئيسية", desc_en: "The latest news shown on the home page", href: "/cms/content/news" },
 ];
 
 export default function CmsHomePage() {

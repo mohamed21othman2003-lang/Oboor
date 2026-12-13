@@ -112,8 +112,8 @@ export default function NewsAndCerts({ locale, news: newsProp, certs: certsProp,
         <div className="lg:col-span-2">
           <div className="mb-6 flex items-start justify-between gap-4">
             <div className="min-w-0 text-start">
-              <h3 className="text-2xl font-extrabold text-white">{chrome?.["news.main"]?.title || pick(locale, "صدى العبور وحراكه", "The Impact of Oboor in Motion")}</h3>
-              <p className="mt-1 text-sm text-white/70">{chrome?.["news.main"]?.text || pick(locale, "هنا ندوّن تفاصيل الأثر، تابع آخر المستجدات.", "Here, we document the details of our impact. Stay updated with the latest news and developments.")}</p>
+              <h3 className="text-2xl font-extrabold text-white">{chrome?.["news.main"]?.title || pick(locale, "صدى العبور وحراكه", "Stories and Impact of Oboor")}</h3>
+              <p className="mt-1 text-sm text-white/70">{chrome?.["news.main"]?.text || pick(locale, "هنا ندوّن تفاصيل الأثر، تابع آخر المستجدات.", "Here, we capture the details of the difference we make. Stay up to date with our latest updates.")}</p>
             </div>
             <Link href="/news" className="mt-1 inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-white/90 transition-colors hover:text-white">
               {pick(locale, "عرض الكل", "View All")}
@@ -157,8 +157,8 @@ export default function NewsAndCerts({ locale, news: newsProp, certs: certsProp,
         <div>
           <div className="mb-6 flex items-start justify-between gap-4">
             <div className="min-w-0 text-start">
-              <h3 className="text-2xl font-extrabold text-white">{chrome?.["certs.heading"]?.title || pick(locale, "عبور، بالشهادات العالمية", "Oboor, Globally Accredited")}</h3>
-              <p className="mt-1 text-sm text-white/70">{chrome?.["certs.heading"]?.text || pick(locale, "سجلٌ حافل بالاعتمادات، وتمكينٌ مبنيٌ على أعلى معايير الجودة.", "A distinguished record of international accreditations and empowerment built on the highest quality standards.")}</p>
+              <h3 className="text-2xl font-extrabold text-white">{chrome?.["certs.heading"]?.title || pick(locale, "عبور، بالشهادات العالمية", "Oboor: Global Accreditation")}</h3>
+              <p className="mt-1 text-sm text-white/70">{chrome?.["certs.heading"]?.text || pick(locale, "سجلٌ حافل بالاعتمادات، وتمكينٌ مبنيٌ على أعلى معايير الجودة.", "A proud record of accreditations and a commitment to empowerment built on the highest quality standards.")}</p>
             </div>
             <Link href="/about" className="mt-1 inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-white/90 transition-colors hover:text-white">
               {pick(locale, "عرض الكل", "View All")}

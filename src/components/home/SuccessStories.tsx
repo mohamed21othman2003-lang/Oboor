@@ -162,11 +162,11 @@ export default function SuccessStories({ locale, stories: storiesProp, chrome }:
         {/* Header: title (start) + arrows (end) */}
         <div className="mb-10 flex flex-col items-start gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div className="text-start">
-            <span className="rounded-full bg-brand/10 px-4 py-1.5 text-sm font-medium text-brand-dark">{chrome?.["success.badge"]?.title || pick(locale, "أبطال عبور", "Oboor Champions")}</span>
+            <span className="rounded-full bg-brand/10 px-4 py-1.5 text-sm font-medium text-brand-dark">{chrome?.["success.badge"]?.title || pick(locale, "أبطال عبور", "Oboor’s Champions")}</span>
             <h2 className="mt-4 text-3xl font-extrabold text-ink sm:text-4xl">
               {chrome?.["success.main"]?.title
                 ? hl(chrome["success.main"].title)
-                : pick(locale, <>عبروا، <span className="text-brand">وعبّروا!</span></>, <>They crossed barriers and found <span className="text-brand">their voice</span></>)}
+                : pick(locale, <>عبروا، <span className="text-brand">وعبّروا!</span></>, <>They’ve Crossed Barriers—<span className="text-brand">Delivered Their Voices!</span></>)}
             </h2>
             <p className="mt-3 max-w-2xl text-sm text-ink-muted">
               {chrome?.["success.main"]?.text || pick(
