@@ -220,7 +220,7 @@ export default function CmsLoginPage() {
               {/* تنبيهات تمنع أشهر أخطاء الكتابة */}
               {arabicKeyboard && (
                 <p className="rounded-2xl bg-amber-50 px-4 py-3 text-center text-sm font-bold text-amber-700">
-                  {t("لوحة المفاتيح على العربي — حوّلها للإنجليزي (Alt + Shift) واكتب البيانات من جديد.", "Your keyboard is set to Arabic — switch to English (Alt + Shift) and retype.")}
+                  {t("لوحة المفاتيح على العربي — حوّلها للإنجليزي", "Your keyboard is set to Arabic — switch to English")} (<bdi dir="ltr">Alt + Shift</bdi>) {t("واكتب البيانات من جديد.", "and retype.")}
                 </p>
               )}
               {capsOn && (
