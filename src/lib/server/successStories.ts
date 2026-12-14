@@ -1,5 +1,5 @@
 // قصص النجاح من الـCMS (content/success) — مصدر واحد لصفحة «أبطال عبور» وصفحات الفروع
-import { getSuccessStories, type SuccessStory } from "@/lib/successStoriesData";
+import { type SuccessStory } from "@/lib/successStoriesData";
 import type { Locale } from "@/i18n/config";
 import { fetchContent } from "@/lib/server/django";
 
@@ -46,9 +46,9 @@ function toStory(row: ApiSuccess, locale: Locale): SuccessStory {
   };
 }
 
-// نجلب القصص من Django، ونرجع للبيانات الثابتة (fallback) لو فشل الطلب أو فاضي
+// نجلب القصص من Django فقط. لو الطلب فشل أو رجع فاضي ⇒ مفيش قصص (ممنوع نعرض قصص تجريبية مش من العميل)
 export async function loadStories(locale: Locale): Promise<SuccessStory[]> {
   const rows = await fetchContent<ApiSuccess[]>("success");
   if (rows && rows.length) return rows.map((r) => toStory(r, locale));
-  return getSuccessStories(locale);
+  return [];
 }

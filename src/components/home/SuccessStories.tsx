@@ -6,85 +6,13 @@ import { useRef } from "react";
 import { pick, type Locale } from "@/i18n/config";
 import { hl, type HomeChrome } from "@/lib/highlight";
 
-const STORIES = [
-  {
-    img: "/figma/home/imgImageWithFallback3.png",
-    program: "برنامج التدخل المبكر",
-    duration: "٢٠ شهراً من البرنامج",
-    name: "سارة",
-    age: "٨ سنوات",
-    before: "لم تكن تستطيع التواصل بشكل مستقل",
-    after: "باتت تتواصل بجمل كاملة وتنخرط في الأنشطة الاجتماعية",
-    quote: "مركز عبور غيّر حياة ابنتي تماماً. رأيت تطوراً لم أكن أتخيله ممكناً.",
-    parent: "والدة سارة",
-    period: "٣ أشهر",
-  },
-  {
-    img: "/figma/home/imgImageWithFallback4.png",
-    program: "العلاج الوظيفي",
-    duration: "١٢ شهراً من الجلسات",
-    name: "أحمد",
-    age: "٦ سنوات",
-    before: "صعوبة في التركيز والمهارات الحركية",
-    after: "تحسّن ملحوظ في التركيز والاعتماد على النفس",
-    quote: "الفريق محترف ويتعامل بإنسانية عالية مع أبنائنا.",
-    parent: "والدة أحمد",
-    period: "٦ أشهر",
-  },
-  {
-    img: "/figma/home/imgImageWithFallback5.png",
-    program: "النطق والتخاطب",
-    duration: "٢ شهراً من جلسات النطق",
-    name: "مريم",
-    age: "٥ سنوات",
-    before: "تأخر في النطق والتخاطب",
-    after: "أصبحت تعبّر عن احتياجاتها بوضوح وثقة",
-    quote: "نتائج حقيقية خلال أشهر قليلة، شكراً لكل القائمين على المركز.",
-    parent: "أم مريم",
-    period: "٤ أشهر",
-  },
-];
+// قصص الرئيسية بتيجي من الـCMS بس (قصص العميل). مفيش قصص ثابتة/تجريبية هنا.
+type HomeStory = {
+  img: string; program: string; duration: string; name: string; age: string;
+  before: string; after: string; quote: string; parent: string; period: string;
+};
 
-const STORIES_EN: typeof STORIES = [
-  {
-    img: "/figma/home/imgImageWithFallback3.png",
-    program: "Early Intervention Program",
-    duration: "20 months in the program",
-    name: "Sara",
-    age: "8 years",
-    before: "Was unable to communicate independently",
-    after: "Now communicates in full sentences and takes part in social activities",
-    quote: "Oboor Center completely changed my daughter's life. I saw progress I never imagined possible.",
-    parent: "Sara's mother",
-    period: "3 months",
-  },
-  {
-    img: "/figma/home/imgImageWithFallback4.png",
-    program: "Occupational Therapy",
-    duration: "12 months of sessions",
-    name: "Ahmed",
-    age: "6 years",
-    before: "Difficulty with focus and motor skills",
-    after: "Noticeable improvement in focus and self-reliance",
-    quote: "The team is professional and treats our children with great compassion.",
-    parent: "Ahmed's mother",
-    period: "6 months",
-  },
-  {
-    img: "/figma/home/imgImageWithFallback5.png",
-    program: "Speech & Language Therapy",
-    duration: "2 months of speech sessions",
-    name: "Maryam",
-    age: "5 years",
-    before: "Delay in speech and language",
-    after: "Now expresses her needs clearly and confidently",
-    quote: "Real results within just a few months — thank you to everyone at the center.",
-    parent: "Maryam's mother",
-    period: "4 months",
-  },
-];
-
-function Story({ s, locale }: { s: (typeof STORIES)[number]; locale: Locale }) {
+function Story({ s, locale }: { s: HomeStory; locale: Locale }) {
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-2xl bg-white text-start shadow-lg">
       <div className="relative h-40 shrink-0">
@@ -139,8 +67,8 @@ function Story({ s, locale }: { s: (typeof STORIES)[number]; locale: Locale }) {
   );
 }
 
-export default function SuccessStories({ locale, stories: storiesProp, chrome }: { locale: Locale; stories?: (typeof STORIES)[number][]; chrome?: HomeChrome }) {
-  const stories = storiesProp?.length ? storiesProp : (locale === "en" ? STORIES_EN : STORIES);
+export default function SuccessStories({ locale, stories: storiesProp, chrome }: { locale: Locale; stories?: HomeStory[]; chrome?: HomeChrome }) {
+  const stories = storiesProp ?? [];
   const trackRef = useRef<HTMLDivElement>(null);
   const idxRef = useRef(0);
   const scroll = (dir: number) => {
@@ -156,6 +84,8 @@ export default function SuccessStories({ locale, stories: storiesProp, chrome }:
     target = rtl ? Math.max(target, -max) : Math.min(target, max);
     el.scrollTo({ left: target, behavior: "smooth" });
   };
+  // مفيش قصص من الـCMS (أو الطلب فشل) ⇒ نخفي القسم بدل ما نعرض قصص مش حقيقية
+  if (!stories.length) return null;
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-[#eef7f8] to-white py-20">
       <div className="relative mx-auto max-w-7xl px-6 lg:px-8">
