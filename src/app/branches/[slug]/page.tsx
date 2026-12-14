@@ -64,7 +64,8 @@ function branchServices(locale: Locale): Program[] {
   ];
 }
 
-const GALLERY = Array.from({ length: 8 }, (_, i) => `/figma/branch-gallery/b${i + 1}.jpg`);
+// صور الفرع من الـCMS بس. صور التصميم الافتراضية القديمة (/figma/branch-gallery/) متتعرضش أبدًا.
+const realGallery = (g?: string[]) => (g ?? []).filter((s) => s && !s.includes("/figma/branch-gallery/"));
 
 export default async function BranchDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -204,8 +205,10 @@ export default async function BranchDetailPage({ params }: { params: Promise<{ s
 
       {/* قصص النجاح اتشالت من صفحات الفروع بطلب العميل — موجودة في «أبطال عبور» بس */}
 
-      {/* Gallery */}
-      <BranchGallery images={b.gallery?.length ? b.gallery : GALLERY} branchName={b.name} locale={locale} />
+      {/* Gallery — يظهر بس لما الفرع يكون ليه صور حقيقية مرفوعة من الـCMS */}
+      {realGallery(b.gallery).length > 0 && (
+        <BranchGallery images={realGallery(b.gallery)} branchName={b.name} locale={locale} />
+      )}
     </>
   );
 }

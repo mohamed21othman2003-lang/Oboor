@@ -1034,8 +1034,10 @@ function BranchGroupPreview({ bases, values, lang }: { bases: string[]; values: 
   // 5) معرض صور الفرع — شبكة صور
   if (has("gallery")) {
     const imgs = (Array.isArray(values.gallery) ? (values.gallery as unknown[]) : []).map((x) => String(typeof x === "string" ? x : ((x as Record<string, unknown>)?.image ?? ""))).filter(Boolean).map((s) => (/^(https?:|data:|blob:|\/)/.test(s) ? s : "/" + s.replace(/^\/+/, "")));
-    if (!imgs.length) return <PreviewShell dir={dir} empty en={en} />;
-    return <div dir={dir} className="grid grid-cols-3 gap-2 rounded-xl bg-surface/40 p-3">{imgs.map((s, i) => (
+    // نفس قاعدة الموقع: صور التصميم الافتراضية القديمة متتعرضش، ولو مفيش صور حقيقية القسم بيتخفي من صفحة الفرع
+    const real = imgs.filter((s) => !s.includes("/figma/branch-gallery/"));
+    if (!real.length) return <div dir={dir} className="rounded-xl border border-dashed border-line bg-white p-6 text-center text-[12px] leading-6 text-ink-soft">{en ? "No photos yet — the photos section is hidden on this branch's page until you add photos." : "لا توجد صور بعد — قسم الصور مخفي في صفحة هذا الفرع حتى تضيف صورًا."}</div>;
+    return <div dir={dir} className="grid grid-cols-3 gap-2 rounded-xl bg-surface/40 p-3">{real.map((s, i) => (
       isVideo(s)
         ? <div key={i} className="relative h-24 w-full overflow-hidden rounded-lg bg-black ring-1 ring-line"><video src={s} muted playsInline preload="metadata" className="h-full w-full object-contain" /><span className="pointer-events-none absolute inset-0 flex items-center justify-center"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-black/55 text-white"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span></span></div>
         : /* eslint-disable-next-line @next/next/no-img-element */ <img key={i} src={s} alt="" className="h-24 w-full rounded-lg bg-white object-contain ring-1 ring-line" />
