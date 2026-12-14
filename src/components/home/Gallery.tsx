@@ -67,7 +67,7 @@ export default function Gallery({ locale, images: imagesProp, captions, chrome }
         <div className="grid grid-cols-2 gap-3 lg:h-[560px] lg:grid-cols-4 lg:grid-rows-3">
           {images.map((src, i) => (
             <button
-              key={src}
+              key={`${i}-${src}`}
               onClick={() => setOpen(i)}
               aria-label={alt(i)}
               className={`group relative overflow-hidden rounded-2xl ${i === 0 ? "col-span-2 h-56 lg:h-auto" : "h-40 lg:h-auto"} ${CELL[i] ?? ""}`}

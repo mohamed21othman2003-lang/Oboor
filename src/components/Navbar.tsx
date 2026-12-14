@@ -40,7 +40,7 @@ export default function Navbar({
             alt={pick(locale, "مركز عبور للرعاية والتأهيل", "Oboor Center for Care & Rehabilitation")}
             width={120}
             height={79}
-            className="h-12 w-auto"
+            className="h-[60px] w-auto"
             priority
           />
         </Link>

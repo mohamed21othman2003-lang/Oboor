@@ -188,8 +188,8 @@ export default function SuccessStories({ locale, stories: storiesProp, chrome }:
 
         {/* Horizontal RTL carousel */}
         <div ref={trackRef} className="no-scrollbar flex snap-x snap-mandatory gap-5 overflow-x-auto pb-2">
-          {stories.map((s) => (
-            <div key={s.name} className="w-[82vw] shrink-0 snap-start sm:w-[48%] lg:w-[31%]">
+          {stories.map((s, i) => (
+            <div key={`${i}-${s.name}`} className="w-[82vw] shrink-0 snap-start sm:w-[48%] lg:w-[31%]">
               <Story s={s} locale={locale} />
             </div>
           ))}

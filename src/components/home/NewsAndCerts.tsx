@@ -126,8 +126,8 @@ export default function NewsAndCerts({ locale, news: newsProp, certs: certsProp,
             style={{ maskImage, WebkitMaskImage: maskImage }}
             className="no-scrollbar flex snap-x snap-mandatory gap-5 overflow-x-auto pb-2"
           >
-            {news.map((n) => (
-              <div key={n.title} className="flex w-[85%] shrink-0 snap-start sm:w-[47%] lg:w-[31%]">
+            {news.map((n, i) => (
+              <div key={`${i}-${n.title}`} className="flex w-[85%] shrink-0 snap-start sm:w-[47%] lg:w-[31%]">
                 <NewsCard n={n} locale={locale} />
               </div>
             ))}
