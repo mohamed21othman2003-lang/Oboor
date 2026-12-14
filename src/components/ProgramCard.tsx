@@ -66,7 +66,7 @@ export default function ProgramCard({ p, locale = "ar" }: { p: Program; locale?:
       {p.age && (
         <div className="mt-4 flex items-center justify-start gap-2 text-sm">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-brand"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>
-          <span className="text-ink-soft">{pick(locale, "الفئة العمرية:", "Age group:")} <span className="font-bold text-ink">{p.age}</span></span>
+          <span className="text-ink-soft">{pick(locale, "الفئة العمرية:", "Age Group:")} <span className="font-bold text-ink">{p.age}</span></span>
         </div>
       )}
 

@@ -42,7 +42,7 @@ function Hero({ locale, badge, heading, subtitle, cards, regions }: { locale: Lo
 
         <div className="mb-8 text-center">
           <span className="rounded-full bg-white px-4 py-1.5 text-sm font-medium text-brand-dark shadow-sm ring-1 ring-line">
-            {badge || pick(locale, "برامجنا التمكينية في المملكة", "Our Services in Saudi Arabia")}
+            {badge || pick(locale, "برامجنا التمكينية في المملكة", "Our Empowerment Programs in Saudi Arabia")}
           </span>
           <h1 className="mt-5 text-3xl font-extrabold text-ink sm:text-4xl">
             {heading ? hl(heading) : <>{pick(locale, "برامجنا ", "Our Empowerment ")}<span className="text-brand">{pick(locale, "التمكينية", "Programs")}</span></>}

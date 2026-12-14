@@ -394,7 +394,7 @@ function ProgramGroupPreview({ bases, values, lang }: { bases: string[]; values:
   if (has("subtitle") || (has("title") && !has("about"))) {
     return (
       <div dir={dir} className="overflow-hidden rounded-2xl bg-gradient-to-b from-[#ebf7f9] to-white p-6 text-center ring-1 ring-line">
-        <span className="inline-block rounded-full bg-white px-3 py-1 text-[11px] font-medium text-brand-dark shadow-sm ring-1 ring-line">{en ? "Our Services in Saudi Arabia" : "برامجنا التمكينية في المملكة"}</span>
+        <span className="inline-block rounded-full bg-white px-3 py-1 text-[11px] font-medium text-brand-dark shadow-sm ring-1 ring-line">{en ? "Our Empowerment Programs in Saudi Arabia" : "برامجنا التمكينية في المملكة"}</span>
         <h1 className="mt-3 text-lg font-extrabold text-ink">{ps("title") || progTitle}</h1>
         {ps("subtitle") && <p className="mx-auto mt-2 max-w-md text-[12px] leading-7 text-ink-muted">{ps("subtitle")}</p>}
       </div>
