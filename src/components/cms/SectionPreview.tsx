@@ -857,7 +857,8 @@ function TechniqueGroupPreview({ bases, values, lang }: { bases: string[]; value
 // يُستخدم للقصص المختارة (من أبطال عبور) والقصص الخاصة بالفرع على حدٍّ سواء.
 function MiniStoryCard({ s, en }: { s: Record<string, unknown>; en: boolean }) {
   const g = (base: string) => { const v = en ? (s[`${base}_en`] || s[`${base}_ar`]) : s[`${base}_ar`]; return typeof v === "string" ? v : ""; };
-  const rawImg = String(s.image || "");
+  // نفس أولوية الموقع: الصورة المرفوعة (image_file) أولًا ثم رابط الصورة القديم (image)
+  const rawImg = String(s.image_file || s.image || "");
   const img = rawImg ? (/^(https?:|data:|blob:|\/)/.test(rawImg) ? rawImg : "/" + rawImg.replace(/^\/+/, "")) : "";
   const cat = g("category"); const dur = g("duration_label"); const name = g("name"); const age = g("age");
   const author = g("author"); const metaAge = g("meta_age"); const metaDuration = g("meta_duration");
