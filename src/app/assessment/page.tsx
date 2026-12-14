@@ -96,6 +96,20 @@ export default async function AssessmentPage() {
     getWhatsAppUrl(),
     loadBranches(locale),
   ]);
+  // رقم واتساب كل فرع (لمشاركة نتيجة التقييم مع الفرع مباشرة لحجز الموعد).
+  // أرقام الفروع متخزّنة بأشكال مختلفة (5XXXXXXXX / 05XXXXXXXX / 9665XXXXXXXX) ⇒ نوحّدها؛ الأرقام غير الجوال تُتجاهل.
+  const toWa = (raw?: string) => {
+    const d = String(raw || "").replace(/\D/g, "");
+    if (/^9665\d{8}$/.test(d)) return d;
+    if (/^05\d{8}$/.test(d)) return `966${d.slice(1)}`;
+    if (/^5\d{8}$/.test(d)) return `966${d}`;
+    return "";
+  };
+  const branchWhatsapp: Record<string, string> = {};
+  for (const b of branches) {
+    const n = toWa(b.phone) || toWa(b.phoneEvening);
+    if (b.name && n) branchWhatsapp[b.name] = n;
+  }
   const hero = sections?.hero ?? [];
   const hF = (k: string) => hero.find((r) => r.key === k);
   const hT = (r?: (typeof hero)[number]) => (r ? (en ? r.title_en || r.title_ar : r.title_ar) : "");
@@ -235,7 +249,7 @@ export default async function AssessmentPage() {
             <h2 className="text-3xl font-extrabold text-ink sm:text-4xl">{pick(locale, "ابدأ تقييم طفلك الآن", "Start your child's assessment now")}</h2>
             <p className="mt-2 text-sm text-ink-muted">{pick(locale, "يستغرق التقييم أقل من ٣ دقائق ونتيجته فورية.", "The assessment takes less than 3 minutes and the result is instant.")}</p>
           </div>
-          <AssessmentWizard locale={locale} assessments={assessments} questions={questions} prelimQuestions={prelimQuestions} answerOptions={answerOptions} whatsapp={whatsapp} branchOptions={branchSelectOptions(branches)} />
+          <AssessmentWizard locale={locale} assessments={assessments} questions={questions} prelimQuestions={prelimQuestions} answerOptions={answerOptions} whatsapp={whatsapp} branchOptions={branchSelectOptions(branches)} branchWhatsapp={branchWhatsapp} />
         </div>
       </section>
     </>

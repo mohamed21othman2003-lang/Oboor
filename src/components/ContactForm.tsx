@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { pick, type Locale } from "@/i18n/config";
 import { validateName, validatePhone, stripDigits, digitsOnly } from "@/lib/validate";
 import CustomSelect, { type SelectOption } from "@/components/ui/Select";
+import RefNumber from "@/components/ui/RefNumber";
 import LimitedTextarea from "@/components/ui/LimitedTextarea";
 import { sendGAEvent } from "@next/third-parties/google";
 
@@ -25,6 +26,7 @@ export default function ContactForm({ locale, branches }: { locale: Locale; bran
   const branchOptions = branches?.length ? branches : BRANCHES.map((b) => pick(locale, b.ar, b.en));
   const [type, setType] = useState("خدمة");
   const [sent, setSent] = useState(false);
+  const [refNo, setRefNo] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const successRef = useRef<HTMLDivElement>(null);
@@ -46,6 +48,7 @@ export default function ContactForm({ locale, branches }: { locale: Locale; bran
       if (data?.duplicate) { setError(pick(locale, "تم إرسال هذا الطلب مسبقاً بالفعل.", "This request has already been submitted.")); return; }
       if (!res.ok || !data.ok) throw new Error(data.error || "");
       sendGAEvent("event", "generate_lead", { form_type: "contact" });
+      setRefNo(String(data.ref || ""));
       setSent(true);
     } catch (err) {
       setError(pick(locale, "حدث خطأ، حاول مرة أخرى.", "Something went wrong, please try again."));
@@ -68,6 +71,7 @@ export default function ContactForm({ locale, branches }: { locale: Locale; bran
         <p className="mt-3 max-w-md text-sm leading-7 text-ink-muted">
           {pick(locale, "شكراً لتواصلك مع مركز عبور. استلمنا رسالتك وسيتواصل معك فريقنا في أقرب وقت.", "Thank you for reaching out to Oboor Center. We've received your message and our team will contact you shortly.")}
         </p>
+        <RefNumber value={refNo} locale={locale} />
         <button
           onClick={() => setSent(false)}
           className="mt-8 rounded-lg border border-brand px-6 py-3 text-sm font-semibold text-brand transition-colors hover:bg-brand hover:text-white"

@@ -117,7 +117,8 @@ export default function GuidePage() {
   const searchRef = useRef<HTMLInputElement>(null);
   // الدليل المخصّص لفريق المستخدم (بدون فريق ⇒ الدليل كاملًا)
   const user = useCmsUser();
-  const role: GuideRole | null = user?.role ?? null;
+  // حساب الفرع بيتابع طلبات زي خدمة العملاء ⇒ نفس الدليل
+  const role: GuideRole | null = user?.role === "branch" ? "customer_service" : (user?.role ?? null);
   const guide = useMemo(() => guideForRole(GUIDE, role), [role]);
   const hero = role ? ROLE_HERO[role] : null;
 

@@ -27,6 +27,9 @@ class EmailSettings(models.Model):
                                   help_text="إن تُرك فارغًا يُستخدم اسم المستخدم")
     from_name = models.CharField("اسم المُرسِل الظاهر", max_length=200, blank=True,
                                  default="مركز عبور للرعاية والتأهيل")
+    # إيميلات التنبيه (الإيميل الرسمي لفريق التقنية/خدمة العملاء): يوصلها تنبيه
+    # بكل رسالة أو شكوى أو طلب تسجيل جديد. أكثر من إيميل: افصل بينهم بفاصلة.
+    notify_emails = models.CharField("إيميلات التنبيه بالطلبات الجديدة", max_length=500, blank=True)
 
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -52,6 +55,9 @@ class EmailSettings(models.Model):
         addr = (self.from_email or self.username or "").strip()
         name = (self.from_name or "").strip()
         return f"{name} <{addr}>" if name and addr else addr
+
+    def notify_list(self):
+        return [e.strip() for e in (self.notify_emails or "").replace("؛", ",").replace(";", ",").split(",") if "@" in e]
 
     def is_ready(self):
         return bool(self.enabled and self.host and self.username and self.password)

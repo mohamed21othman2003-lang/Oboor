@@ -14,7 +14,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand
 
-from content.cms_roles import ROLE_CS, ROLE_IT, ROLE_MKT
+from content.cms_roles import ROLE_BRANCH, ROLE_CS, ROLE_IT, ROLE_MKT
 
 USERS = [
     ("oboor.it", "فريق تقنية المعلومات", ROLE_IT),
@@ -38,7 +38,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **opts):
         User = get_user_model()
-        for g in (ROLE_IT, ROLE_CS, ROLE_MKT):
+        for g in (ROLE_IT, ROLE_CS, ROLE_MKT, ROLE_BRANCH):
             Group.objects.get_or_create(name=g)
         for username, name, role in USERS:
             user, created = User.objects.get_or_create(username=username)

@@ -23,6 +23,7 @@ const NAV: NavGroup[] = [
     title: "الطلبات والرسائل", title_en: "Requests & Messages",
     items: [
       { label: "رسائل التواصل", label_en: "Contact Messages", href: "/cms/submissions/contact", icon: "mail" },
+      { label: "الشكاوى", label_en: "Complaints", href: "/cms/submissions/complaint", icon: "alert" },
       { label: "طلبات الالتحاق", label_en: "Admission Requests", href: "/cms/submissions/admission", icon: "userPlus" },
       { label: "طلبات التوظيف", label_en: "Job Applications", href: "/cms/submissions/career", icon: "briefcase" },
       { label: "نتائج التقييم", label_en: "Assessment Results", href: "/cms/submissions/assessment", icon: "clipboard" },
@@ -51,6 +52,7 @@ const NAV: NavGroup[] = [
     items: [
       { label: "أقسام الصفحات", label_en: "Page Sections", href: "/cms/content/sections", icon: "layers" },
       { label: "إعدادات الموقع", label_en: "Site Settings", href: "/cms/settings", icon: "cog" },
+      { label: "المستخدمون والصلاحيات", label_en: "Users & Permissions", href: "/cms/users", icon: "users" },
       { label: "حسابي", label_en: "My Account", href: "/cms/account", icon: "account" },
       { label: "دليل الاستخدام", label_en: "User Guide", href: "/cms/guide", icon: "book", newTab: true },
     ],
@@ -75,6 +77,7 @@ function guideAnchor(pathname: string): string {
     ["/cms/assessment", "site-assessment"],
     ["/cms/submissions", "submissions"],
     ["/cms/account", "account"],
+    ["/cms/users", "users"],
     ["/cms/home", "site-home"],
   ];
   for (const [prefix, anchor] of map) if (pathname.startsWith(prefix)) return anchor;
@@ -262,6 +265,8 @@ const ICONS: Record<string, React.ReactNode> = {
   grid: <Svg><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></Svg>,
   chart: <Svg><path d="M3 3v18h18" /><rect x="7" y="12" width="3" height="5" rx="1" /><rect x="12" y="8" width="3" height="9" rx="1" /><rect x="17" y="5" width="3" height="12" rx="1" /></Svg>,
   mail: <Svg><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></Svg>,
+  alert: <Svg><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4M12 17h.01" /></Svg>,
+  users: <Svg><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></Svg>,
   userPlus: <Svg><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6M22 11h-6" /></Svg>,
   briefcase: <Svg><rect x="2" y="7" width="20" height="14" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></Svg>,
   clipboard: <Svg><rect x="8" y="3" width="8" height="4" rx="1" /><path d="M9 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3" /></Svg>,

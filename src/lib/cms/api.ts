@@ -6,12 +6,17 @@ import { bustContentCache } from "@/app/actions/cache";
 const BASE = process.env.NEXT_PUBLIC_DJANGO_API_URL || "http://127.0.0.1:8000/api";
 const TOKEN_KEY = "oboor_cms_token";
 
-export type CmsPerms = { view: string[]; edit: string[]; delete: string[]; upload: boolean; analytics: boolean; settings: boolean };
+export type CmsPerms = {
+  view: string[]; edit: string[]; delete: string[]; upload: boolean; analytics: boolean; settings: boolean;
+  // ديسمبر 2026: إدارة المستخدمين (IT) + أنواع الطلبات اللي يقدر يتابعها (حالة/إسناد/رد)
+  users?: boolean; handle?: string[];
+};
 export type CmsUser = {
   username: string; name: string; email: string; is_staff: boolean;
-  // الدور والصلاحيات (IT / خدمة العملاء / التسويق) — من backend/content/cms_roles.py
-  role?: "it" | "customer_service" | "marketing" | null;
+  // الدور والصلاحيات (IT / خدمة العملاء / التسويق / حساب فرع) — من backend/content/cms_roles.py
+  role?: "it" | "customer_service" | "marketing" | "branch" | null;
   role_label?: string; role_label_en?: string;
+  branch?: { id: number; name_ar: string; name_en: string } | null;
   perms?: CmsPerms;
 };
 
@@ -89,7 +94,7 @@ export async function cmsFetch<T = unknown>(path: string, opts: RequestInit = {}
 }
 
 export type DashboardStats = {
-  submissions: { key: string; label: string; count: number; icon: string }[];
+  submissions: { key: string; label: string; count: number; icon: string; open?: number; new?: number }[];
   content: { key: string; label: string; count: number }[];
   home: { key: string; label: string; count: number }[];
   totals: { submissions: number; content: number; site_configured: boolean };
@@ -180,6 +185,7 @@ export type EmailSettings = {
   from_name: string;
   password_set: boolean;
   is_ready: boolean;
+  notify_emails?: string; // إيميلات التنبيه بالطلبات الجديدة (الإيميل الرسمي للفريق)
 };
 export function getEmailSettings() {
   return cmsFetch<EmailSettings>("/cms/account/smtp/");
@@ -315,6 +321,7 @@ export const TYPE_LABELS: Record<string, string> = {
   sections: "عناصر أقسام الصفحات",
   site: "إعدادات الموقع",
   contact: "رسائل التواصل",
+  complaint: "الشكاوى",
   admission: "طلبات الالتحاق",
   career: "طلبات التوظيف",
   assessment: "نتائج التقييم",
@@ -339,6 +346,7 @@ export const TYPE_LABELS_EN: Record<string, string> = {
   sections: "Page Section Items",
   site: "Site Settings",
   contact: "Contact Messages",
+  complaint: "Complaints",
   admission: "Admission Requests",
   career: "Job Applications",
   assessment: "Assessment Results",

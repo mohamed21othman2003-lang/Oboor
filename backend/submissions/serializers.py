@@ -1,6 +1,6 @@
 import os
 from rest_framework import serializers
-from .models import ContactMessage, AdmissionRequest, AssessmentResult, JobApplication
+from .models import ContactMessage, AdmissionRequest, AssessmentResult, JobApplication, Complaint
 
 # أنواع ملفات السيرة الذاتية المسموحة وحدّ الحجم
 CV_ALLOWED_EXT = {".pdf", ".doc", ".docx"}
@@ -10,25 +10,39 @@ CV_MAX_BYTES = 10 * 1024 * 1024  # 10 ميجابايت
 class ContactMessageSerializer(serializers.ModelSerializer):
     class Meta:
         model = ContactMessage
-        fields = ["id", "name", "phone", "email", "branch", "type", "message", "created_at"]
-        read_only_fields = ["id", "created_at"]
+        fields = ["id", "ref", "name", "phone", "email", "branch", "type", "message", "created_at"]
+        read_only_fields = ["id", "ref", "created_at"]
+
+
+class ComplaintSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Complaint
+        fields = ["id", "ref", "name", "phone", "email", "branch", "type", "message", "created_at"]
+        read_only_fields = ["id", "ref", "created_at"]
 
 
 class AdmissionRequestSerializer(serializers.ModelSerializer):
     class Meta:
         model = AdmissionRequest
-        fields = ["id", "child_name", "child_age", "gender", "city", "branch",
+        fields = ["id", "ref", "child_name", "child_age", "gender", "city", "branch",
                   "parent_name", "phone", "email", "case_type", "prev_sessions",
+                  "national_id", "beneficiary_no", "heard_from", "service",
                   "notes", "created_at"]
-        read_only_fields = ["id", "created_at"]
+        read_only_fields = ["id", "ref", "created_at"]
+
+    def validate_national_id(self, v):
+        v = "".join(ch for ch in (v or "") if ch.isdigit())
+        if v and len(v) != 10:
+            raise serializers.ValidationError("رقم الهوية يتكون من 10 أرقام.")
+        return v
 
 
 class AssessmentResultSerializer(serializers.ModelSerializer):
     class Meta:
         model = AssessmentResult
-        fields = ["id", "assessment", "assessment_slug", "level", "score", "answers",
+        fields = ["id", "ref", "share_token", "assessment", "assessment_slug", "level", "score", "answers",
                   "parent_name", "phone", "email", "child_name", "age", "gender", "city", "branch", "created_at"]
-        read_only_fields = ["id", "created_at"]
+        read_only_fields = ["id", "ref", "share_token", "created_at"]
 
 
 class JobApplicationSerializer(serializers.ModelSerializer):

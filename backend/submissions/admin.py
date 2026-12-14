@@ -1,7 +1,7 @@
 from django.contrib import admin
 from unfold.admin import ModelAdmin
 from django.utils.html import format_html
-from .models import ContactMessage, AdmissionRequest, AssessmentResult, JobApplication
+from .models import ContactMessage, AdmissionRequest, AssessmentResult, JobApplication, Complaint, RequestActivity
 
 
 @admin.register(ContactMessage)
@@ -40,3 +40,18 @@ class JobApplicationAdmin(ModelAdmin):
         if obj.cv:
             return format_html('<a href="{}" target="_blank">تحميل</a>', obj.cv.url)
         return "—"
+
+
+@admin.register(Complaint)
+class ComplaintAdmin(ModelAdmin):
+    list_display = ("ref", "name", "phone", "branch", "category", "status", "assigned_to", "created_at")
+    list_filter = ("status", "category", "branch", "created_at")
+    search_fields = ("ref", "name", "phone", "email", "message")
+    readonly_fields = ("ref", "status", "category", "assigned_to", "closed_at", "updated_at", "created_at")
+
+
+@admin.register(RequestActivity)
+class RequestActivityAdmin(ModelAdmin):
+    list_display = ("kind", "object_id", "action", "user_name", "created_at")
+    list_filter = ("kind", "action")
+    readonly_fields = [f.name for f in RequestActivity._meta.fields]

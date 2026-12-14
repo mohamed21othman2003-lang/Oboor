@@ -21,6 +21,7 @@ export default function AssessmentWizard({
   answerOptions,
   whatsapp,
   branchOptions,
+  branchWhatsapp,
 }: {
   locale: Locale;
   assessments?: Assessment[];
@@ -29,6 +30,7 @@ export default function AssessmentWizard({
   answerOptions?: string[];
   whatsapp?: string;
   branchOptions?: (string | SelectOption)[];
+  branchWhatsapp?: Record<string, string>;
 }) {
   const whatsappHref = whatsapp || waUrl();
   const STEPS = [
@@ -51,12 +53,17 @@ export default function AssessmentWizard({
   const [active, setActive] = useState<Assessment | null>(null);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [error, setError] = useState("");
+  // بعد الإرسال: الرقم المرجعي + رمز المشاركة (لتسجيل «تمت المشاركة» في لوحة التحكم)
+  const [refNo, setRefNo] = useState("");
+  const [shareToken, setShareToken] = useState("");
+  const [shared, setShared] = useState(false);
+  const [sub, setSub] = useState<{ parentName: string; phone: string; childName: string; age: string } | null>(null);
 
   // أسئلة التقييم المختار (تختلف حسب نوع التقييم)
   const PRELIM_QUESTIONS = active ? (questions?.[active.slug] ?? (prelimQuestions?.length ? prelimQuestions : getQuestionsFor(active.slug, locale))) : [];
 
   const start = (a: Assessment) => { setActive(a); setAnswers({}); setStep(1); sendGAEvent("event", "assessment_start", { assessment_type: a.slug }); };
-  const reset = () => { setStep(0); setActive(null); setAnswers({}); };
+  const reset = () => { setStep(0); setActive(null); setAnswers({}); setRefNo(""); setShareToken(""); setShared(false); setSub(null); };
 
   function submitData(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -97,8 +104,12 @@ export default function AssessmentWizard({
       branch,
     };
     sendGAEvent("event", "assessment_complete", { assessment_type: active?.slug });
+    setSub({ parentName, phone, childName, age });
     setStep(3); // النتيجة تظهر فورًا
-    fetch("/api/assessment", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }).catch(() => {});
+    fetch("/api/assessment", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
+      .then((r) => r.json())
+      .then((d) => { if (d?.ok) { setRefNo(String(d.ref || "")); setShareToken(String(d.shareToken || "")); } })
+      .catch(() => {});
   }
   const answeredAll = PRELIM_QUESTIONS.length > 0 && PRELIM_QUESTIONS.every((_, i) => answers[i]);
 
@@ -274,8 +285,56 @@ export default function AssessmentWizard({
             </p>
           </div>
 
+          {/* مشاركة النتيجة مع الفرع المختار لحجز موعد التقييم (طلب خدمة العملاء) */}
+          {(() => {
+            const branchNum = branchWhatsapp?.[branch] || "";
+            const fallbackNum = whatsappHref.replace(/\D/g, "").replace(/^0+/, "") || "966920003452";
+            const num = branchNum || fallbackNum;
+            const lines = locale === "en"
+              ? [
+                  "Hello, I would like to book a specialized assessment appointment.",
+                  refNo && `Result reference: ${refNo}`,
+                  `Assessment: ${active?.title ?? ""}`,
+                  `Level: ${levelMeta.label}`,
+                  sub?.childName && `Child: ${sub.childName}${sub.age ? ` (${sub.age} years)` : ""}`,
+                  sub?.parentName && `Parent: ${sub.parentName}${sub.phone ? ` — ${sub.phone}` : ""}`,
+                  branch && `Branch: ${branch}`,
+                ]
+              : [
+                  "السلام عليكم، أرغب في حجز موعد تقييم متخصص.",
+                  refNo && `الرقم المرجعي للنتيجة: ${refNo}`,
+                  `نوع التقييم: ${active?.title ?? ""}`,
+                  `مستوى الحالة: ${levelMeta.label}`,
+                  sub?.childName && `اسم الطفل: ${sub.childName}${sub.age ? ` (${sub.age} سنوات)` : ""}`,
+                  sub?.parentName && `ولي الأمر: ${sub.parentName}${sub.phone ? ` — ${sub.phone}` : ""}`,
+                  branch && `الفرع: ${branch}`,
+                ];
+            const href = `https://wa.me/${num}?text=${encodeURIComponent(lines.filter(Boolean).join("\n"))}`;
+            const markShared = () => {
+              setShared(true);
+              sendGAEvent("event", "assessment_share", { target: branchNum ? "branch" : "unified" });
+              if (shareToken) {
+                fetch("/api/assessment/shared", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: shareToken, target: branchNum ? "branch" : "unified" }) }).catch(() => {});
+              }
+            };
+            return (
+              <div className="mt-6 rounded-2xl border border-[#25D366]/30 bg-[#25D366]/5 p-5 text-center">
+                <p className="text-base font-extrabold text-ink">{pick(locale, "احجز موعد التقييم المتخصص", "Book your specialized assessment")}</p>
+                <p className="mx-auto mt-1.5 max-w-md text-sm leading-7 text-ink-muted">
+                  {branchNum
+                    ? pick(locale, `شارك هذه النتيجة مع ${branch} عبر واتساب، وسيتواصل معك الفرع لتأكيد موعد التقييم.`, `Share this result with ${branch} on WhatsApp, and the branch will contact you to confirm your assessment appointment.`)
+                    : pick(locale, "شارك هذه النتيجة مع فريق خدمة العملاء عبر واتساب، وسيتواصلون معك لتأكيد موعد التقييم.", "Share this result with our customer service team on WhatsApp, and they will contact you to confirm your assessment appointment.")}
+                </p>
+                {refNo && <p className="mt-2 text-xs text-ink-soft">{pick(locale, "الرقم المرجعي للنتيجة:", "Result reference:")} <span dir="ltr" className="font-mono font-bold text-brand-dark">{refNo}</span></p>}
+                <a href={href} target="_blank" rel="noopener noreferrer" onClick={markShared} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#25D366] px-6 py-3 text-sm font-bold text-white transition-opacity hover:opacity-90">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.5 15.3L2 22l4.8-1.5A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-1.7-.1-.4-.1-.9-.3-1.6-.6-2.7-1.2-4.5-4-4.6-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 .9-2.2c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.9c.1.1.1.3 0 .5l-.4.5-.3.3c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.6-.1l.7-.9c.2-.2.4-.2.6-.1l1.8.9c.2.1.4.2.5.3.1.2.1.7-.1 1.1z" /></svg>
+                  {shared ? pick(locale, "تمت المشاركة — مشاركة مرة أخرى", "Shared — share again") : pick(locale, "شارك النتيجة عبر واتساب", "Share the result on WhatsApp")}
+                </a>
+              </div>
+            );
+          })()}
+
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-xl bg-brand px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-dark">{pick(locale, "تواصل مع خدمة العملاء", "Contact Customer Service")}</a>
             <a href="/admission" className="rounded-xl border border-brand px-6 py-3 text-sm font-semibold text-brand transition-colors hover:bg-brand hover:text-white">{pick(locale, "طلب التحاق", "Apply Now")}</a>
             <button onClick={reset} className="rounded-xl border border-line px-6 py-3 text-sm font-semibold text-ink-muted transition-colors hover:bg-surface">{pick(locale, "تقييم جديد", "New Assessment")}</button>
           </div>

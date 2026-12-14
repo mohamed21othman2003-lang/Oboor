@@ -5,9 +5,9 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from submissions.models import ContactMessage, AdmissionRequest, JobApplication, AssessmentResult
+from submissions.models import ContactMessage, AdmissionRequest, JobApplication, AssessmentResult, Complaint
 from submissions.cv_access import cv_signed_url
-from content.cms_roles import can, can_upload
+from content.cms_roles import can, can_upload, scope_queryset, display_name
 from content.models import (
     NewsArticle, ProgramDetail, ClinicalService, Technique, Branch,
     Specialist, JobOpening, SuccessStory, AssessmentCard,
@@ -37,6 +37,7 @@ CONTENT = {
 # الطلبات (قراءة فقط + حذف)
 SUBMISSIONS = {
     "contact": (ContactMessage, "name"),
+    "complaint": (Complaint, "name"),
     "admission": (AdmissionRequest, "child_name"),
     "career": (JobApplication, "name"),
     "assessment": (AssessmentResult, "name"),
@@ -222,9 +223,18 @@ def collection(request, type_key):
 
     if request.method == "GET":
         qs = Model.objects.all()
+        if is_sub:
+            qs = scope_queryset(request.user, type_key, qs)  # حساب الفرع ⇒ طلبات فرعه بس
         title_field = (SUBMISSIONS if is_sub else CONTENT)[type_key][1]
         group_by = CONTENT[type_key][2] if (not is_sub and len(CONTENT[type_key]) > 2) else None
         data = Ser(qs, many=True, context={"request": request}).data
+        if is_sub and data and "assigned_to" in data[0]:
+            # اسم الموظف المسؤول (بدل رقمه) للعرض في القوائم
+            from django.contrib.auth import get_user_model
+            ids = {d["assigned_to"] for d in data if d.get("assigned_to")}
+            names = {u.pk: display_name(u) for u in get_user_model().objects.filter(pk__in=ids)}
+            for d in data:
+                d["assigned_name"] = names.get(d.get("assigned_to"), "")
         groups = None
         if group_by:
             try:
@@ -275,7 +285,8 @@ def item(request, type_key, pk):
     if not can(request.user, type_key, action):
         return Response({"detail": "ليس لديك صلاحية لهذا القسم."}, status=403)
     try:
-        obj = Model.objects.get(pk=pk)
+        base_qs = scope_queryset(request.user, type_key, Model.objects.all()) if is_sub else Model.objects.all()
+        obj = base_qs.get(pk=pk)
     except Model.DoesNotExist:
         return Response({"detail": "غير موجود."}, status=404)
     Ser = _serializer_for(Model)

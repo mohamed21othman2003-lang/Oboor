@@ -7,8 +7,11 @@ import { type CmsItem } from "@/lib/cms/api";
 import { useCmsLang } from "@/lib/cms/i18n";
 import { branchFilterOptions } from "@/lib/branchesData";
 import StatCounter from "@/components/cms/StatCounter";
+import TicketPanel, { StatusPill } from "@/components/cms/TicketPanel";
+import { categoryLabel, CATEGORY_LABELS, type Ticket } from "@/lib/cms/tickets";
+import { useCmsUser } from "@/lib/cms/perms";
 
-const READ_KEY = "oboor_cms_read_contact"; // تتبّع الرسائل المقروءة محليًا (لكل متصفّح)
+const READ_KEY_BASE = "oboor_cms_read_"; // تتبّع الرسائل المقروءة محليًا (لكل متصفّح)
 
 /* ===== رسائل التواصل — تصميم Inbox مقسوم (قائمة + تفاصيل) — ديزاين فقط ===== */
 
@@ -67,16 +70,25 @@ export default function ContactMessagesView({
   onDelete,
   canDel = true,
   busy,
+  kind = "contact",
+  canHandle = false,
+  onPatch,
 }: {
   items: CmsItem[];
   label: string;
   onDelete: (id: number) => Promise<void>;
   canDel?: boolean;
   busy: number | null;
+  kind?: "contact" | "complaint";
+  canHandle?: boolean;
+  onPatch?: (id: number, patch: Partial<CmsItem>) => void;
 }) {
   const { lang } = useCmsLang();
   const en = lang === "en";
   const t = (ar: string, e: string) => (en ? e : ar);
+  const isComplaint = kind === "complaint";
+  const READ_KEY = READ_KEY_BASE + kind;
+  const me = useCmsUser();
 
   const v = (it: CmsItem, k: string) => { const x = it[k]; return x === null || x === undefined ? "" : String(x); };
 
@@ -85,6 +97,9 @@ export default function ContactMessagesView({
   const [mtype, setMtype] = useState("");
   const [range, setRange] = useState("");
   const [sort, setSort] = useState("newest");
+  const [status, setStatus] = useState("");
+  const [owner, setOwner] = useState("");
+  const [category, setCategory] = useState("");
   const [visible, setVisible] = useState(10);
   const [selId, setSelId] = useState<number | null>(items[0]?.id ?? null);
   const [copied, setCopied] = useState(false);
@@ -111,6 +126,18 @@ export default function ContactMessagesView({
     { value: "alpha", label: t("أبجديًا (بالاسم)", "Alphabetical (name)") },
   ];
   const typeOpts = useMemo(() => [{ value: "", label: t("كل الأنواع", "All types") }, ...uniq(items.map((it) => v(it, "type"))).map((ty) => ({ value: ty, label: ty }))], [items, en]);
+  const statusOpts = [
+    { value: "", label: t("كل الحالات", "All statuses") },
+    { value: "new", label: t("جديد", "New") },
+    { value: "in_progress", label: t("قيد المعالجة", "In progress") },
+    { value: "closed", label: t("مغلق", "Closed") },
+  ];
+  const ownerOpts = [
+    { value: "", label: t("كل الموظفين", "All staff") },
+    { value: "mine", label: t("المسندة لي", "Assigned to me") },
+    { value: "none", label: t("غير مسندة", "Unassigned") },
+  ];
+  const categoryOpts = [{ value: "", label: t("كل التصنيفات", "All categories") }, { value: "__none", label: t("غير مصنّفة", "Unclassified") }, ...Object.keys(CATEGORY_LABELS).map((c) => ({ value: c, label: categoryLabel(c, en) }))];
   const rangeOpts = [
     { value: "", label: t("كل الوقت", "All time") },
     { value: "today", label: t("اليوم", "Today") },
@@ -122,9 +149,14 @@ export default function ContactMessagesView({
     const q = query.trim().toLowerCase();
     const now = new Date();
     return items.filter((it) => {
-      if (q && !`${v(it, "name")} ${v(it, "message")} ${v(it, "phone")}`.toLowerCase().includes(q)) return false;
+      if (q && !`${v(it, "name")} ${v(it, "message")} ${v(it, "phone")} ${v(it, "ref")}`.toLowerCase().includes(q)) return false;
       if (branch && v(it, "branch") !== branch) return false;
       if (mtype && v(it, "type") !== mtype) return false;
+      if (status && (v(it, "status") || "new") !== status) return false;
+      if (owner === "mine" && v(it, "assigned_name") !== (me?.name || "")) return false;
+      if (owner === "none" && v(it, "assigned_to")) return false;
+      if (category === "__none" && v(it, "category")) return false;
+      if (category && category !== "__none" && v(it, "category") !== category) return false;
       if (range) {
         const c = new Date(v(it, "created_at"));
         if (isNaN(c.getTime())) return false;
@@ -134,20 +166,16 @@ export default function ContactMessagesView({
       }
       return true;
     });
-  }, [items, query, branch, mtype, range]);
+  }, [items, query, branch, mtype, range, status, owner, category, me]);
 
-  // عدّادات حقيقية فقط (لا نخترع حالة «تم الرد»)
+  // عدّادات حسب حالة المتابعة (من نظام التذاكر)
   const counts = useMemo(() => {
-    const now = new Date();
-    const isSameDay = (c: Date) => c.getFullYear() === now.getFullYear() && c.getMonth() === now.getMonth() && c.getDate() === now.getDate();
-    let today = 0, week = 0;
+    const c = { total: items.length, new: 0, in_progress: 0, closed: 0 };
     for (const it of items) {
-      const c = new Date(v(it, "created_at"));
-      if (isNaN(c.getTime())) continue;
-      if (isSameDay(c)) today++;
-      if ((now.getTime() - c.getTime()) / 86400000 <= 7) week++;
+      const st = (v(it, "status") || "new") as "new" | "in_progress" | "closed";
+      if (st in c) c[st]++;
     }
-    return { total: items.length, today, week };
+    return c;
   }, [items]);
 
   // ترتيب النتائج حسب اختيار الأدمن
@@ -165,7 +193,8 @@ export default function ContactMessagesView({
   }, [filtered, sort, readIds, en]);
 
   const selected = sorted.find((it) => it.id === selId) || sorted[0] || null;
-  const reset = () => { setQuery(""); setBranch(""); setMtype(""); setRange(""); setSort("newest"); };
+  const reset = () => { setQuery(""); setBranch(""); setMtype(""); setRange(""); setSort("newest"); setStatus(""); setOwner(""); setCategory(""); };
+  const patchFromTicket = (tk: Ticket) => onPatch?.(tk.id, { status: tk.status, assigned_to: tk.assigned_to, assigned_name: tk.assigned_name, closed_at: tk.closed_at, category: tk.category ?? (selected ? selected["category"] : undefined) } as Partial<CmsItem>);
   const copyPhone = (phone: string) => navigator.clipboard?.writeText(phone).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
   const removeSelected = async () => { if (!selected || !confirm(t("حذف هذه الرسالة نهائياً؟", "Delete this message permanently?"))) return; await onDelete(selected.id); setSelId(null); };
 
@@ -175,14 +204,17 @@ export default function ContactMessagesView({
       <div>
         <Link href="/cms" className="text-xs font-semibold text-[#0F6C73] hover:text-[#1FA6A8]">← {t("لوحة التحكّم", "Dashboard")}</Link>
         <h1 className="mt-1 text-2xl font-extrabold text-ink">{label}</h1>
-        <p className="mt-1 text-sm text-ink-soft">{t("عرض وإدارة جميع رسائل التواصل الواردة من المستخدمين", "View and manage all incoming contact messages from users")}</p>
+        <p className="mt-1 text-sm text-ink-soft">{isComplaint
+          ? t("كل شكوى لها رقم مرجعي وتصنيف وحالة وموظف مسؤول، مع سجل كامل للردود والمتابعة.", "Every complaint has a reference number, category, status and an assigned employee, with a full log of replies and follow-up.")
+          : t("كل رسالة لها رقم مرجعي وحالة وموظف مسؤول — ردّ وتابع من هنا مباشرة.", "Every message has a reference number, status and an assigned employee — reply and follow up right here.")}</p>
       </div>
 
       {/* عدّادات — قابلة للضغط للفلترة السريعة */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatCounter icon={I.inbox} value={counts.total} label={t("إجمالي الرسائل", "Total messages")} active={range === ""} onClick={() => setRange("")} hint={t("عرض الكل", "Show all")} />
-        <StatCounter icon={I.chats} value={counts.week} label={t("آخر ٧ أيام", "Last 7 days")} active={range === "7"} onClick={() => setRange("7")} hint={t("فلترة", "Filter")} />
-        <StatCounter icon={I.mail} value={counts.today} label={t("رسائل اليوم", "Today's messages")} active={range === "today"} onClick={() => setRange("today")} hint={t("فلترة", "Filter")} />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCounter icon={I.inbox} value={counts.total} label={isComplaint ? t("إجمالي الشكاوى", "Total complaints") : t("إجمالي الرسائل", "Total messages")} active={status === ""} onClick={() => setStatus("")} hint={t("عرض الكل", "Show all")} />
+        <StatCounter icon={I.mail} value={counts.new} label={t("جديدة", "New")} active={status === "new"} onClick={() => setStatus("new")} hint={t("فلترة", "Filter")} />
+        <StatCounter icon={I.chats} value={counts.in_progress} label={t("قيد المعالجة", "In progress")} active={status === "in_progress"} onClick={() => setStatus("in_progress")} hint={t("فلترة", "Filter")} />
+        <StatCounter icon={I.check} value={counts.closed} label={t("مغلقة", "Closed")} active={status === "closed"} onClick={() => setStatus("closed")} hint={t("فلترة", "Filter")} />
       </div>
 
       {/* شريط الفلاتر والترتيب */}
@@ -190,12 +222,16 @@ export default function ContactMessagesView({
         <div className="flex flex-wrap items-center gap-2.5">
           {/* بحث فوري + زر عدسة قابل للضغط */}
           <div className="relative min-w-[220px] flex-1">
-            <input id="contact-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("ابحث في الرسائل…", "Search messages…")} className="w-full rounded-xl border border-line bg-surface/60 py-2.5 pe-12 ps-3 text-sm text-ink outline-none transition-colors placeholder:text-ink-soft focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/20" />
+            <input id="contact-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("ابحث بالاسم أو الجوال أو الرقم المرجعي…", "Search by name, phone or reference…")} className="w-full rounded-xl border border-line bg-surface/60 py-2.5 pe-12 ps-3 text-sm text-ink outline-none transition-colors placeholder:text-ink-soft focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/20" />
             <button type="button" onClick={() => { const el = document.getElementById("contact-search"); el?.focus(); }} aria-label={t("بحث", "Search")} title={t("بحث", "Search")} className="absolute inset-y-1 end-1 flex w-10 items-center justify-center rounded-lg bg-[#1FA6A8] text-white transition-colors hover:bg-[#0F6C73]">{I.search}</button>
           </div>
           {/* الفلاتر ظاهرة دائمًا */}
           <div className="w-[150px]"><CustomSelect value={range} onChange={setRange} options={rangeOpts} placeholder={t("كل الوقت", "All time")} /></div>
-          <div className="w-[160px]"><CustomSelect value={mtype} onChange={setMtype} options={typeOpts} placeholder={t("كل الأنواع", "All types")} /></div>
+          <div className="w-[150px]"><CustomSelect value={status} onChange={setStatus} options={statusOpts} placeholder={t("كل الحالات", "All statuses")} /></div>
+          <div className="w-[150px]"><CustomSelect value={owner} onChange={setOwner} options={ownerOpts} placeholder={t("كل الموظفين", "All staff")} /></div>
+          {isComplaint
+            ? <div className="w-[190px]"><CustomSelect value={category} onChange={setCategory} options={categoryOpts} placeholder={t("كل التصنيفات", "All categories")} /></div>
+            : <div className="w-[160px]"><CustomSelect value={mtype} onChange={setMtype} options={typeOpts} placeholder={t("كل الأنواع", "All types")} /></div>}
           <div className="w-[180px]"><CustomSelect value={branch} onChange={setBranch} options={branchOpts} placeholder={t("كل الفروع", "All branches")} /></div>
           {/* ترتيب */}
           <div className="flex items-center gap-1.5">
@@ -210,7 +246,7 @@ export default function ContactMessagesView({
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_340px]">
         {/* قائمة الرسائل (يسار على الديسكتوب، وأول عنصر على الموبايل) */}
         <div className="rounded-2xl border border-line bg-white shadow-sm lg:order-2">
-          <div className="border-b border-line px-4 py-3 text-sm font-extrabold text-ink">{t("الرسائل", "Messages")} ({sorted.length})</div>
+          <div className="border-b border-line px-4 py-3 text-sm font-extrabold text-ink">{isComplaint ? t("الشكاوى", "Complaints") : t("الرسائل", "Messages")} ({sorted.length})</div>
           {sorted.length === 0 ? (
             <p className="p-8 text-center text-sm text-ink-soft">{t("لا توجد رسائل مطابقة.", "No matching messages.")}</p>
           ) : (
@@ -235,6 +271,11 @@ export default function ContactMessagesView({
                         <span className="shrink-0 text-[10px] text-ink-soft">{relTime(v(it, "created_at"), en)}</span>
                       </div>
                       <p className="mt-0.5 truncate text-xs text-ink-soft">{v(it, "message") || "—"}</p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        {v(it, "ref") && <span dir="ltr" className="font-mono text-[10px] font-bold text-[#0F6C73]">{v(it, "ref")}</span>}
+                        <StatusPill kind={kind} status={v(it, "status") || "new"} small />
+                        {v(it, "assigned_name") && <span className="truncate text-[10px] text-ink-soft">· {v(it, "assigned_name")}</span>}
+                      </div>
                     </div>
                   </button>
                 );
@@ -266,7 +307,7 @@ export default function ContactMessagesView({
                     <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#1FA6A8]/12 text-lg font-extrabold text-[#0F6C73]">{name.charAt(0)}</span>
                     <div>
                       <p className="text-lg font-extrabold text-ink">{name}</p>
-                      <p className="mt-0.5 text-xs text-ink-soft">{stamp(v(selected, "created_at"), en)}</p>
+                      <p className="mt-0.5 text-xs text-ink-soft">{v(selected, "ref") && <span dir="ltr" className="font-mono font-bold text-[#0F6C73]">{v(selected, "ref")}</span>}{v(selected, "ref") ? " · " : ""}{stamp(v(selected, "created_at"), en)}</p>
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -280,7 +321,9 @@ export default function ContactMessagesView({
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <InfoCard icon={I.phone} label={t("الجوال", "Mobile")} value={phone || "—"} ltr />
                   <InfoCard icon={I.pin} label={t("الفرع", "Branch")} value={v(selected, "branch") || "—"} />
-                  <InfoCard icon={I.tag} label={t("نوع الخدمة", "Service type")} value={v(selected, "type") || "—"} />
+                  {isComplaint
+                    ? <InfoCard icon={I.tag} label={t("تصنيف الشكوى", "Category")} value={categoryLabel(v(selected, "category"), en)} />
+                    : <InfoCard icon={I.tag} label={t("نوع الرسالة", "Message type")} value={v(selected, "type") || "—"} />}
                 </div>
                 {email && <InfoCard icon={I.mail} label={t("البريد", "Email")} value={email} ltr />}
 
@@ -289,6 +332,9 @@ export default function ContactMessagesView({
                   <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-ink-soft"><span className="text-[#1FA6A8]">{I.msg}</span> {t("الرسالة", "Message")}</p>
                   <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-ink">{v(selected, "message") || "—"}</p>
                 </div>
+
+                {/* المتابعة: الحالة، الإسناد، الرد، السجل */}
+                <TicketPanel key={`${kind}-${selected.id}`} kind={kind} id={selected.id} canHandle={canHandle} onChange={patchFromTicket} customerName={name} />
               </div>
             );
           })()}

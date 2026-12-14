@@ -107,3 +107,4 @@ class PreviewDraft(models.Model):
 
     def __str__(self):
         return f"{self.type_key}#{self.obj_id}"
+from .m_staff import *  # noqa

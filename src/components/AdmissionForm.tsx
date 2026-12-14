@@ -7,14 +7,31 @@ import CustomSelect, { type SelectOption } from "@/components/ui/Select";
 import LimitedTextarea from "@/components/ui/LimitedTextarea";
 import { caseOptions } from "@/lib/caseTypes";
 import { sendGAEvent } from "@next/third-parties/google";
+import RefNumber from "@/components/ui/RefNumber";
 
 const CITIES = ["الرياض", "مكة المكرمة", "المدينة المنورة", "الشرقية", "القصيم", "عسير", "جازان", "الجوف"];
 const CITIES_EN = ["Riyadh", "Makkah", "Madinah", "Eastern Province", "Qassim", "Asir", "Jazan", "Al-Jouf"];
 const BRANCHES = ["فرع النرجس", "فرع العليا", "فرع الروضة", "فرع جدة", "فرع الشرقية", "فرع مكة"];
 const BRANCHES_EN = ["Al-Narjis Branch", "Al-Olaya Branch", "Al-Rawdah Branch", "Jeddah Branch", "Eastern Branch", "Makkah Branch"];
+// «كيف تعرّفت على عبور؟» — قائمة اختيارات (طلب خدمة العملاء)
+const HEARD_FROM: [string, string][] = [
+  ["سناب شات", "Snapchat"],
+  ["إنستغرام", "Instagram"],
+  ["إكس (تويتر)", "X (Twitter)"],
+  ["تيك توك", "TikTok"],
+  ["البحث في جوجل", "Google search"],
+  ["صديق أو أحد الأقارب", "A friend or relative"],
+  ["توصية طبيب أو مستشفى", "Doctor or hospital referral"],
+  ["مستفيد حالي في عبور", "A current Oboor beneficiary"],
+  ["لوحات إعلانية", "Billboards"],
+  ["أخرى", "Other"],
+];
+// رقم الهوية/الإقامة: 10 أرقام تبدأ بـ 1 أو 2
+const validNationalId = (v: string) => /^[12]\d{9}$/.test(v);
 
-export default function AdmissionForm({ locale, branchOptions }: { locale: Locale; branchOptions?: (string | SelectOption)[] }) {
+export default function AdmissionForm({ locale, branchOptions, serviceOptions }: { locale: Locale; branchOptions?: (string | SelectOption)[]; serviceOptions?: SelectOption[] }) {
   const [sent, setSent] = useState(false);
+  const [refNo, setRefNo] = useState("");
   const [loading, setLoading] = useState(false);
   // أخطاء لكل حقل (تظهر فوق الحقل نفسه) + خطأ عام للإرسال (شبكة)
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -32,6 +49,8 @@ export default function AdmissionForm({ locale, branchOptions }: { locale: Local
   const otherCase = pick(locale, "أخرى", "Other");
   const otherCity = pick(locale, "أخرى", "Other");
   const cityOptions = [...cities, otherCity];
+  const hasServices = !!serviceOptions?.length;
+  const heardOptions = HEARD_FROM.map(([ar, en]) => pick(locale, ar, en));
 
   // مسح خطأ حقل بمجرّد أن يبدأ المستخدم تعديله
   const clearError = (name: string) =>
@@ -52,8 +71,11 @@ export default function AdmissionForm({ locale, branchOptions }: { locale: Local
       ["childName", validateName(g("childName"), locale)],
       ["childAge", validateRequired(g("childAge"), locale)],
       ["gender", validateRequired(g("gender"), locale)],
+      ["nationalId", !g("nationalId") ? validateRequired("", locale) : validNationalId(g("nationalId")) ? "" : pick(locale, "رقم الهوية يتكون من 10 أرقام ويبدأ بـ 1 أو 2.", "The ID number is 10 digits starting with 1 or 2.")],
       ["city", validateRequired(g("city"), locale)],
+      ["service", hasServices ? validateRequired(g("service"), locale) : ""],
       ["branch", validateRequired(g("branch"), locale)],
+      ["heardFrom", validateRequired(g("heardFrom"), locale)],
       ["parentName", validateName(g("parentName"), locale)],
       ["phone", validatePhone(g("phone"), locale)],
       ["email", validateEmail(g("email"), locale)],
@@ -97,8 +119,10 @@ export default function AdmissionForm({ locale, branchOptions }: { locale: Local
       const res = await fetch("/api/admission", { method: "POST", body: fd });
       const data = await res.json();
       if (data?.duplicate) { setFormError(pick(locale, "تم إرسال هذا الطلب مسبقاً بالفعل.", "This request has already been submitted.")); return; }
+      if (res.status === 400 && data?.error) { setFormError(String(data.error)); return; }
       if (!res.ok || !data.ok) throw new Error(data.error || "");
       sendGAEvent("event", "generate_lead", { form_type: "admission" });
+      setRefNo(String(data.ref || ""));
       setSent(true);
     } catch {
       setFormError(pick(locale, "حدث خطأ، حاول مرة أخرى.", "Something went wrong, please try again."));
@@ -115,6 +139,8 @@ export default function AdmissionForm({ locale, branchOptions }: { locale: Local
         </span>
         <h3 className="mt-4 text-xl font-extrabold text-ink">{pick(locale, "تم استلام طلب الالتحاق بنجاح", "Your application has been received successfully")}</h3>
         <p className="mx-auto mt-2 max-w-md text-sm leading-7 text-ink-muted">{pick(locale, "شكراً لك. سيتواصل معك أحد ممثلينا في أقرب وقت ممكن لاستكمال إجراءات تسجيل طفلك.", "Thank you. One of our representatives will contact you as soon as possible to complete your child's registration.")}</p>
+        <RefNumber value={refNo} locale={locale} />
+        <br />
         <button onClick={() => setSent(false)} className="mt-6 rounded-xl border border-line px-6 py-2.5 text-sm font-semibold text-ink-muted transition-colors hover:bg-surface">{pick(locale, "طلب جديد", "New Request")}</button>
       </div>
     );
@@ -132,6 +158,8 @@ export default function AdmissionForm({ locale, branchOptions }: { locale: Local
         <Field name="childName" label={pick(locale, "اسم الطفل", "Child's Name")} required placeholder={pick(locale, "أدخل اسم طفلك", "Enter your child's name")} error={errors.childName} onClear={clearError} filter="name" />
         <Field name="childAge" label={pick(locale, "العمر (بالسنوات)", "Age (years)")} required placeholder={pick(locale, "مثال: 4", "Example: 4")} error={errors.childAge} onClear={clearError} filter="digits" />
         <Select name="gender" label={pick(locale, "الجنس", "Gender")} required options={[pick(locale, "ذكر", "Male"), pick(locale, "أنثى", "Female")]} locale={locale} error={errors.gender} onClear={clearError} />
+        <Field name="nationalId" label={pick(locale, "رقم الهوية / الإقامة (للطفل)", "Child's ID / Iqama Number")} required placeholder={pick(locale, "10 أرقام", "10 digits")} error={errors.nationalId} onClear={clearError} filter="digits" maxLength={10} />
+        <Field name="beneficiaryNo" label={pick(locale, "رقم المستفيد (إن وُجد)", "Beneficiary Number (if any)")} placeholder={pick(locale, "للمستفيدين الحاليين في عبور", "For current Oboor beneficiaries")} error={errors.beneficiaryNo} onClear={clearError} />
         <div>
           <Label>{pick(locale, "المدينة", "City")} <span className="text-danger">*</span></Label>
           <div className="mt-1.5">
@@ -157,7 +185,13 @@ export default function AdmissionForm({ locale, branchOptions }: { locale: Local
           )}
           <FieldError name="city" error={errors.city} />
         </div>
+      </Section>
+
+      {/* الخدمة والفرع — لتسهيل فرز الطلبات وتحويلها للفرع */}
+      <Section title={pick(locale, "الخدمة المطلوبة والفرع", "Requested Service & Branch")}>
+        {hasServices && <Select name="service" label={pick(locale, "الخدمة المطلوبة", "Requested Service")} required options={serviceOptions!} locale={locale} error={errors.service} onClear={clearError} />}
         <Select name="branch" label={pick(locale, "الفرع المطلوب", "Preferred Branch")} required options={branchList} locale={locale} error={errors.branch} onClear={clearError} />
+        <Select name="heardFrom" label={pick(locale, "كيف تعرّفت على عبور؟", "How did you hear about Oboor?")} required options={heardOptions} locale={locale} error={errors.heardFrom} onClear={clearError} />
       </Section>
 
       {/* بيانات ولي الأمر */}
@@ -246,7 +280,7 @@ function FieldError({ name, error }: { name: string; error?: string }) {
   );
 }
 
-function Field({ label, name, required, type = "text", placeholder, error, onClear, filter }: { label: string; name: string; required?: boolean; type?: string; placeholder?: string; error?: string; onClear?: (name: string) => void; filter?: "name" | "phone" | "digits" }) {
+function Field({ label, name, required, type = "text", placeholder, error, onClear, filter, maxLength }: { label: string; name: string; required?: boolean; type?: string; placeholder?: string; error?: string; onClear?: (name: string) => void; filter?: "name" | "phone" | "digits"; maxLength?: number }) {
   return (
     <div>
       <Label>{label} {required && <span className="text-danger">*</span>}</Label>
@@ -256,6 +290,8 @@ function Field({ label, name, required, type = "text", placeholder, error, onCle
         type={type}
         required={required}
         placeholder={placeholder}
+        maxLength={maxLength}
+        dir={filter === "digits" && maxLength ? "ltr" : undefined}
         inputMode={filter === "phone" || filter === "digits" ? "numeric" : undefined}
         aria-invalid={!!error}
         aria-describedby={error ? `${name}-error` : undefined}

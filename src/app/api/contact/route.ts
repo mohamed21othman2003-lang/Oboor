@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { addSubmission } from "@/lib/server/store";
-import { forwardJson } from "@/lib/server/django";
+import { forwardJsonData } from "@/lib/server/django";
 
 export async function POST(req: Request) {
   try {
@@ -10,12 +10,12 @@ export async function POST(req: Request) {
     if (!data.name || !data.phone || !String(data.branch || "").trim()) {
       return NextResponse.json({ ok: false, error: "الاسم ورقم الجوال والفرع مطلوبة" }, { status: 400 });
     }
-    const outcome = await forwardJson("contact", {
+    const { outcome, data: res } = await forwardJsonData("contact", {
       name: data.name, phone: data.phone, email: data.email || "",
       branch: data.branch || "", type: data.type || "", message: data.message || "",
     });
     if (outcome === "duplicate") return NextResponse.json({ ok: false, duplicate: true, error: "تم إرسال هذا الطلب مسبقاً بالفعل." }, { status: 409 });
-    if (outcome === "ok") return NextResponse.json({ ok: true });
+    if (outcome === "ok") return NextResponse.json({ ok: true, ref: res.ref || "" });
     const entry = await addSubmission("contact", data);
     return NextResponse.json({ ok: true, id: entry.id });
   } catch {

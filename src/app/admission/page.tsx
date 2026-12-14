@@ -6,6 +6,7 @@ import CtaSection from "@/components/CtaSection";
 import { getLocale } from "@/i18n/locale";
 import { pick } from "@/i18n/config";
 import { loadBranches } from "@/lib/server/branches";
+import { loadServiceCards } from "@/lib/server/serviceCards";
 import { branchSelectOptions } from "@/lib/branchesData";
 import { fetchSections } from "@/lib/server/django";
 import { hl } from "@/lib/highlight";
@@ -33,7 +34,15 @@ function Chev() {
 export default async function AdmissionPage() {
   const locale = await getLocale();
   const en = locale === "en";
-  const [branches, sections] = await Promise.all([loadBranches(locale), fetchSections("admission")]);
+  const [branches, sections, cards] = await Promise.all([loadBranches(locale), fetchSections("admission"), loadServiceCards(locale)]);
+  // «الخدمة المطلوبة» في نموذج التسجيل: كل البرامج والخدمات والتقنيات المتاحة (من الـCMS)
+  const serviceOptions = cards
+    ? ([
+        [cards.programs, pick(locale, "البرامج التأهيلية", "Rehabilitation Programs")],
+        [cards.clinical, pick(locale, "الخدمات العيادية", "Clinical Services")],
+        [cards.techniques, pick(locale, "التقنيات", "Techniques")],
+      ] as const).flatMap(([list, group]) => list.filter((p) => p.title).map((p) => ({ value: p.title, label: p.title, group })))
+    : undefined;
   // قسم التواصل السفلي (CTA) من الـCMS
   const ctaRow = (sections?.cta ?? []).find((r) => r.key === "main") as Record<string, string> | undefined;
   const ctaTitle = ctaRow?.title_ar ? hl(en ? ctaRow.title_en || ctaRow.title_ar : ctaRow.title_ar) : undefined;
@@ -73,7 +82,7 @@ export default async function AdmissionPage() {
       {/* Form */}
       <section className="bg-surface py-14">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <AdmissionForm locale={locale} branchOptions={branchSelectOptions(branches)} />
+          <AdmissionForm locale={locale} branchOptions={branchSelectOptions(branches)} serviceOptions={serviceOptions} />
         </div>
       </section>
 

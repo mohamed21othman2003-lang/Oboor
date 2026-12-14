@@ -36,8 +36,15 @@ async function logForwardFailure(path: string, res: Response) {
 
 // توجيه الطلب لـ Django بدون رمي استثناء، حتى يقرّر مسار الاستدعاء ماذا يفعل
 // حسب النتيجة (نجاح / تكرار / فشل يستوجب التخزين الاحتياطي).
-export async function forwardJson(path: string, payload: Record<string, unknown>): Promise<ForwardOutcome> {
-  if (!DJANGO_API_URL) return "failed";
+export async function forwardJson(path: string, payload: Record<string, unknown>): Promise<ForwardOutcome | "invalid"> {
+  return (await forwardJsonData(path, payload)).outcome;
+}
+
+// نفس forwardJson لكن يرجّع كمان جسم الرد (مثل الرقم المرجعي ref ورمز المشاركة)،
+// و"invalid" لو Django رفض البيانات (400) مع رسائل التحقق — عشان نعرضها للزائر بدل التخزين الاحتياطي.
+export type ForwardResult = { outcome: ForwardOutcome | "invalid"; data: Record<string, unknown> };
+export async function forwardJsonData(path: string, payload: Record<string, unknown>): Promise<ForwardResult> {
+  if (!DJANGO_API_URL) return { outcome: "failed", data: {} };
   try {
     const res = await fetch(`${DJANGO_API_URL}/${path}/`, {
       method: "POST",
@@ -45,14 +52,26 @@ export async function forwardJson(path: string, payload: Record<string, unknown>
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(8000),
     });
-    if (res.ok) return "ok";
-    if (res.status === 409) return "duplicate";
+    let data: Record<string, unknown> = {};
+    try { data = (await res.clone().json()) as Record<string, unknown>; } catch { /* جسم غير JSON */ }
+    if (res.ok) return { outcome: "ok", data };
+    if (res.status === 409) return { outcome: "duplicate", data };
+    if (res.status === 400 && data && typeof data === "object") return { outcome: "invalid", data };
     await logForwardFailure(path, res);
-    return "failed";
+    return { outcome: "failed", data: {} };
   } catch (e) {
     console.error(`[forward:${path}] تعذّر الوصول للباك إند —`, e);
-    return "failed";
+    return { outcome: "failed", data: {} };
   }
+}
+
+// أول رسالة تحقق من رد Django (400) كنص واحد للعرض
+export function firstValidationError(data: Record<string, unknown>): string {
+  for (const v of Object.values(data || {})) {
+    if (Array.isArray(v) && v.length) return String(v[0]);
+    if (typeof v === "string" && v) return v;
+  }
+  return "";
 }
 
 export async function forwardForm(path: string, form: FormData): Promise<ForwardOutcome> {

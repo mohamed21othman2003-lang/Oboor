@@ -8,6 +8,8 @@ import { assessmentTypeFilterOptions } from "@/lib/assessmentData";
 import { type CmsItem } from "@/lib/cms/api";
 import { exportSheet } from "@/lib/cms/exportSheet";
 import { useCmsLang } from "@/lib/cms/i18n";
+import TicketPanel, { StatusPill } from "@/components/cms/TicketPanel";
+import { statusLabel, type Ticket } from "@/lib/cms/tickets";
 
 /* ===== نتائج التقييم — جدول بأكورديون داخلي (يتمدّد تحت الصف) — ديزاين فقط ===== */
 
@@ -67,9 +69,10 @@ const I = {
 };
 
 export default function AssessmentResultsTable({
-  items, label, onDelete, busy, canDel = true,
+  items, label, onDelete, busy, canDel = true, canHandle = false, onPatch,
 }: {
   items: CmsItem[]; label: string; onDelete: (id: number) => Promise<void>; busy: number | null; canDel?: boolean;
+  canHandle?: boolean; onPatch?: (id: number, patch: Partial<CmsItem>) => void;
 }) {
   const { lang } = useCmsLang();
   const en = lang === "en";
@@ -85,6 +88,17 @@ export default function AssessmentResultsTable({
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<number | null>(null);
   const [menu, setMenu] = useState<number | null>(null);
+  // مؤشر «تمت المشاركة» + حالة المتابعة (حجز الموعد)
+  const [shareF, setShareF] = useState("");
+  const [follow, setFollow] = useState("");
+  const shareOpts = [{ value: "", label: t("الكل (مشاركة)", "All (sharing)") }, { value: "shared", label: t("تمت المشاركة", "Shared") }, { value: "not", label: t("لم تتم المشاركة", "Not shared") }];
+  const followOpts = [{ value: "", label: t("كل حالات المتابعة", "All follow-up") }, ...["new", "contacted", "booked", "not_booked"].map((x) => ({ value: x, label: statusLabel("assessment", x, en) }))];
+  const shareCounts = useMemo(() => {
+    let shared = 0, booked = 0;
+    for (const it of items) { if (v(it, "shared_at")) shared++; if (v(it, "status") === "booked") booked++; }
+    return { shared, not: items.length - shared, booked };
+  }, [items]);
+  const patchFromTicket = (tk: Ticket) => onPatch?.(tk.id, { status: tk.status, assigned_to: tk.assigned_to, assigned_name: tk.assigned_name, closed_at: tk.closed_at, shared_at: tk.shared_at } as Partial<CmsItem>);
 
   const typeOpts = useMemo(() => [{ value: "", label: t("كل الأنواع", "All Types") }, ...assessmentTypeFilterOptions(items.map((it) => v(it, "assessment")), en)], [items, en]);
   const sevOpts = useMemo(() => [{ value: "", label: t("كل المستويات", "All Levels") }, ...uniq(items.map((it) => v(it, "level"))).map((l) => ({ value: l, label: levelInfo(l, en).label }))], [items, en]);
@@ -95,7 +109,10 @@ export default function AssessmentResultsTable({
     const q = query.trim().toLowerCase();
     const now = new Date();
     return items.filter((it) => {
-      if (q && !`${v(it, "child_name")} ${v(it, "parent_name")}`.toLowerCase().includes(q)) return false;
+      if (q && !`${v(it, "child_name")} ${v(it, "parent_name")} ${v(it, "ref")} ${v(it, "phone")}`.toLowerCase().includes(q)) return false;
+      if (shareF === "shared" && !v(it, "shared_at")) return false;
+      if (shareF === "not" && v(it, "shared_at")) return false;
+      if (follow && (v(it, "status") || "new") !== follow) return false;
       if (atype && v(it, "assessment") !== atype) return false;
       if (sev && v(it, "level") !== sev) return false;
       if (branch && v(it, "branch") !== branch) return false;
@@ -108,7 +125,7 @@ export default function AssessmentResultsTable({
       }
       return true;
     });
-  }, [items, query, atype, sev, range, branch]);
+  }, [items, query, atype, sev, range, branch, shareF, follow]);
 
   const total = filtered.length;
   const pages = Math.max(1, Math.ceil(total / perPage));
@@ -116,7 +133,7 @@ export default function AssessmentResultsTable({
   const startIdx = (cur - 1) * perPage;
   const pageItems = filtered.slice(startIdx, startIdx + perPage);
 
-  const resetFilters = () => { setQuery(""); setAtype(""); setSev(""); setRange(""); setBranch(""); setPage(1); };
+  const resetFilters = () => { setQuery(""); setAtype(""); setSev(""); setRange(""); setBranch(""); setShareF(""); setFollow(""); setPage(1); };
   const onFilter = (fn: () => void) => { fn(); setPage(1); };
   const del = async (id: number) => { setMenu(null); if (!confirm(t("حذف هذه النتيجة نهائياً؟", "Delete this result permanently?"))) return; await onDelete(id); };
 
@@ -125,7 +142,11 @@ export default function AssessmentResultsTable({
     const cols: [string, (it: CmsItem) => string][] = [
       [t("الطفل", "Child"), (it) => v(it, "child_name")], [t("ولي الأمر", "Parent"), (it) => v(it, "parent_name")], [t("الجوال", "Phone"), (it) => v(it, "phone")],
       [t("نوع التقييم", "Assessment Type"), (it) => v(it, "assessment")], [t("العمر", "Age"), (it) => v(it, "age")], [t("مستوى الحالة", "Severity Level"), (it) => levelInfo(v(it, "level"), en).label],
-      [t("المدينة", "City"), (it) => v(it, "city")], [t("الفرع", "Branch"), (it) => v(it, "branch")], [dateHeader, (it) => v(it, "created_at")],
+      [t("المدينة", "City"), (it) => v(it, "city")], [t("الفرع", "Branch"), (it) => v(it, "branch")],
+      [t("الرقم المرجعي", "Reference"), (it) => v(it, "ref")],
+      [t("تمت المشاركة", "Shared"), (it) => (v(it, "shared_at") ? t("نعم", "Yes") : t("لا", "No"))],
+      [t("حالة المتابعة", "Follow-up"), (it) => statusLabel("assessment", v(it, "status") || "new", en)],
+      [dateHeader, (it) => v(it, "created_at")],
     ];
     await exportSheet({
       filename: "assessment-results",
@@ -145,7 +166,24 @@ export default function AssessmentResultsTable({
       <div>
         <Link href="/cms" className="text-xs font-semibold text-[#0F6C73] hover:text-[#1FA6A8]">{t("← لوحة التحكّم", "← Dashboard")}</Link>
         <h1 className="mt-1 text-2xl font-extrabold text-ink">{label}</h1>
-        <p className="mt-1 text-sm text-ink-soft">{t("عرض وإدارة جميع نتائج التقييم", "View and manage all assessment results")}</p>
+        <p className="mt-1 text-sm text-ink-soft">{t("تابِع من شارك النتيجة مع الفرع لحجز موعد، وتواصل مع من لم يشاركها بعد.", "See who shared their result with the branch to book, and reach out to those who haven't.")}</p>
+      </div>
+
+      {/* مؤشرات المشاركة — قابلة للضغط للفلترة */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {([
+          ["shared", "", shareCounts.shared, t("شاركوا النتيجة", "Shared the result"), "bg-emerald-50 text-emerald-700 ring-emerald-200"],
+          ["not", "", shareCounts.not, t("لم يشاركوا بعد — تواصل معهم", "Not shared yet — reach out"), "bg-amber-50 text-amber-700 ring-amber-200"],
+          ["", "booked", shareCounts.booked, t("تم حجز موعد", "Appointment booked"), "bg-sky-50 text-sky-700 ring-sky-200"],
+        ] as const).map(([sf, fl, n, lbl, cls]) => {
+          const active = shareF === sf && follow === fl;
+          return (
+            <button key={lbl} type="button" onClick={() => onFilter(() => { if (active) { setShareF(""); setFollow(""); } else { setShareF(sf); setFollow(fl); } })} className={`flex items-center justify-between rounded-2xl px-4 py-3 text-start ring-1 transition-shadow hover:shadow-sm ${cls} ${active ? "ring-2" : ""}`}>
+              <span className="text-sm font-bold">{lbl}</span>
+              <span className="text-2xl font-extrabold">{n}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* الفلاتر */}
@@ -159,6 +197,8 @@ export default function AssessmentResultsTable({
           <div className="w-[160px]"><CustomSelect value={sev} onChange={(x) => onFilter(() => setSev(x))} options={sevOpts} placeholder={t("كل المستويات", "All Levels")} /></div>
           <div className="w-[170px]"><CustomSelect value={atype} onChange={(x) => onFilter(() => setAtype(x))} options={typeOpts} placeholder={t("كل الأنواع", "All Types")} /></div>
           <div className="w-[180px]"><CustomSelect value={branch} onChange={(x) => onFilter(() => setBranch(x))} options={branchOpts} placeholder={t("كل الفروع", "All Branches")} /></div>
+          <div className="w-[160px]"><CustomSelect value={shareF} onChange={(x) => onFilter(() => setShareF(x))} options={shareOpts} placeholder={t("الكل (مشاركة)", "All (sharing)")} /></div>
+          <div className="w-[170px]"><CustomSelect value={follow} onChange={(x) => onFilter(() => setFollow(x))} options={followOpts} placeholder={t("كل حالات المتابعة", "All follow-up")} /></div>
           <button onClick={resetFilters} className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3.5 py-2.5 text-xs font-bold text-ink-soft transition-colors hover:bg-surface">{I.reset} {t("إعادة تعيين", "Reset")}</button>
         </div>
       </div>
@@ -178,13 +218,14 @@ export default function AssessmentResultsTable({
                 <th className="px-4 py-3 text-center text-xs font-bold">{t("نوع التقييم", "Assessment Type")}</th>
                 <th className="px-4 py-3 text-center text-xs font-bold">{t("العمر", "Age")}</th>
                 <th className="px-4 py-3 text-center text-xs font-bold">{t("مستوى الحالة", "Severity Level")}</th>
+                <th className="px-4 py-3 text-center text-xs font-bold">{t("المشاركة والمتابعة", "Sharing & follow-up")}</th>
                 <th className="px-4 py-3 text-center text-xs font-bold">{t("تاريخ التقييم", "Assessment Date")}</th>
                 <th className="px-4 py-3 text-center text-xs font-bold">{t("الإجراءات", "Actions")}</th>
               </tr>
             </thead>
             <tbody>
               {pageItems.length === 0 ? (
-                <tr><td colSpan={6} className="px-4 py-12 text-center text-ink-soft">{t("لا توجد نتائج مطابقة.", "No matching results.")}</td></tr>
+                <tr><td colSpan={7} className="px-4 py-12 text-center text-ink-soft">{t("لا توجد نتائج مطابقة.", "No matching results.")}</td></tr>
               ) : pageItems.map((it) => {
                 const isOpen = open === it.id;
                 const name = v(it, "child_name") || v(it, "parent_name") || `#${it.id}`;
@@ -210,6 +251,14 @@ export default function AssessmentResultsTable({
                       <td className="px-4 py-3.5 text-center text-ink">{v(it, "age") || "—"}</td>
                       <td className="px-4 py-3.5 text-center">
                         <span className="inline-flex w-24 items-center justify-start gap-1.5 text-ink"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: lv.dot }} />{lv.label}</span>
+                      </td>
+                      <td className="px-4 py-3.5 text-center">
+                        <div className="flex flex-col items-center gap-1">
+                          {v(it, "shared_at")
+                            ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">✓ {t("تمت المشاركة", "Shared")}</span>
+                            : <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-500 ring-1 ring-slate-200">{t("لم يشارك", "Not shared")}</span>}
+                          <StatusPill kind="assessment" status={v(it, "status") || "new"} small />
+                        </div>
                       </td>
                       <td className="px-4 py-3.5 text-center text-ink-soft">
                         <span className="inline-flex flex-col items-start gap-0.5 text-start">
@@ -240,7 +289,7 @@ export default function AssessmentResultsTable({
                     </tr>
                     {/* لوحة التفاصيل القابلة للتمدّد — بعرض الجدول الكامل */}
                     <tr>
-                      <td colSpan={6} className="border-0 p-0">
+                      <td colSpan={7} className="border-0 p-0">
                         <div className={`grid transition-all duration-200 ease-in-out ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
                           <div className="overflow-hidden">
                             <div className="grid gap-4 border-t border-line bg-surface/30 p-5 lg:grid-cols-3">
@@ -279,6 +328,12 @@ export default function AssessmentResultsTable({
                                   </ol>
                                 )}
                               </div>
+                              {/* المتابعة: مؤشر المشاركة + حالة الحجز + سجل التواصل */}
+                              {isOpen && (
+                                <div className="lg:col-span-3">
+                                  <TicketPanel key={`assessment-${it.id}`} kind="assessment" id={it.id} canHandle={canHandle} onChange={patchFromTicket} customerName={v(it, "parent_name")} />
+                                </div>
+                              )}
                             </div>
                           </div>
                         </div>

@@ -61,6 +61,7 @@ export function canOpen(u: CmsUser | null, href: string): boolean {
   if (path === "/cms" || path.startsWith("/cms/account") || path.startsWith("/cms/guide")) return true;
   if (path.startsWith("/cms/analytics")) return p.analytics;
   if (path.startsWith("/cms/settings")) return p.settings;
+  if (path.startsWith("/cms/users")) return !!p.users;
   let m = path.match(/^\/cms\/submissions\/([^/]+)/);
   if (m) return p.view.includes(m[1]);
   m = path.match(/^\/cms\/content\/([^/]+)/);

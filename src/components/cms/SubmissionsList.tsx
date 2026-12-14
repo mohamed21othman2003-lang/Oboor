@@ -96,6 +96,11 @@ export default function SubmissionsList({ type }: { type: string }) {
       setBusy(null);
     }
   }
+  // تحديث صف بعد إجراء متابعة (الحالة/الإسناد/التصنيف) بدون إعادة تحميل القائمة
+  const patchItem = (id: number, patch: Partial<CmsItem>) =>
+    setItems((prev) => prev.map((it) => (it.id === id ? ({ ...it, ...patch } as CmsItem) : it)));
+  const canHandle = !me?.perms?.handle ? false : me.perms.handle.includes(type);
+
   async function onDelete(id: number) {
     if (!confirm(t("حذف هذا الطلب نهائياً؟", "Delete this submission permanently?"))) return;
     await deleteById(id);
@@ -118,17 +123,17 @@ export default function SubmissionsList({ type }: { type: string }) {
     return (
       <>
         {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>}
-        {loading ? <p className="text-ink-soft">{t("جارٍ التحميل…", "Loading…")}</p> : <SubmissionsTable items={items} fields={fields} label={label} onDelete={deleteById} busy={busy} canDel={canDelete(me, type)} />}
+        {loading ? <p className="text-ink-soft">{t("جارٍ التحميل…", "Loading…")}</p> : <SubmissionsTable items={items} fields={fields} label={label} onDelete={deleteById} busy={busy} canDel={canDelete(me, type)} canHandle={canHandle} onPatch={patchItem} />}
       </>
     );
   }
 
   // رسائل التواصل: عرض Inbox مقسوم (قائمة + تفاصيل) — نفس البيانات والأكشنز
-  if (type === "contact") {
+  if (type === "contact" || type === "complaint") {
     return (
       <>
         {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>}
-        {loading ? <p className="text-ink-soft">{t("جارٍ التحميل…", "Loading…")}</p> : <ContactMessagesView items={items} label={label} onDelete={deleteById} busy={busy} canDel={canDelete(me, type)} />}
+        {loading ? <p className="text-ink-soft">{t("جارٍ التحميل…", "Loading…")}</p> : <ContactMessagesView key={type} kind={type as "contact" | "complaint"} items={items} label={label} onDelete={deleteById} busy={busy} canDel={canDelete(me, type)} canHandle={canHandle} onPatch={patchItem} />}
       </>
     );
   }
@@ -148,7 +153,7 @@ export default function SubmissionsList({ type }: { type: string }) {
     return (
       <>
         {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>}
-        {loading ? <p className="text-ink-soft">{t("جارٍ التحميل…", "Loading…")}</p> : <AssessmentResultsTable items={items} label={label} onDelete={deleteById} busy={busy} canDel={canDelete(me, type)} />}
+        {loading ? <p className="text-ink-soft">{t("جارٍ التحميل…", "Loading…")}</p> : <AssessmentResultsTable items={items} label={label} onDelete={deleteById} busy={busy} canDel={canDelete(me, type)} canHandle={canHandle} onPatch={patchItem} />}
       </>
     );
   }

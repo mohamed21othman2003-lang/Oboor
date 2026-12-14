@@ -153,6 +153,7 @@ def _email_settings_payload(cfg):
         "from_name": cfg.from_name,
         "password_set": bool(cfg.password),
         "is_ready": cfg.is_ready(),
+        "notify_emails": cfg.notify_emails,
     }
 
 
@@ -178,6 +179,14 @@ def email_settings(request):
     cfg.username = (d.get("username") or "").strip()
     cfg.from_email = (d.get("from_email") or "").strip()
     cfg.from_name = (d.get("from_name") or "").strip()
+    if "notify_emails" in d:
+        raw = (d.get("notify_emails") or "").strip()
+        for e in [x.strip() for x in raw.replace("؛", ",").replace(";", ",").split(",") if x.strip()]:
+            try:
+                validate_email(e)
+            except ValidationError:
+                return _err(f"إيميل التنبيه غير صالح: {e}")
+        cfg.notify_emails = raw
     # كلمة المرور تُحدَّث فقط عند إرسال قيمة جديدة غير فارغة (write-only)
     new_pw = d.get("password")
     if new_pw:

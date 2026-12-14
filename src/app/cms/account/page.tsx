@@ -353,6 +353,12 @@ export default function AccountPage() {
               <Field label={t("عنوان المُرسِل (From) — اختياري", "From address — optional")}>
                 <input type="email" value={smtp.from_email} onChange={(e) => setSmtpField("from_email", e.target.value)} placeholder={t("افتراضيًا نفس اسم المستخدم", "Defaults to the username")} className={INP} />
               </Field>
+              <div className="sm:col-span-2">
+                <Field label={t("إيميلات التنبيه بالطلبات الجديدة — اختياري", "New-request alert emails — optional")}>
+                  <input dir="ltr" value={smtp.notify_emails || ""} onChange={(e) => setSmtpField("notify_emails", e.target.value)} placeholder="name@hdc.com.sa, name2@hdc.com.sa" className={INP} />
+                  <p className="mt-1.5 text-xs text-ink-soft">{t("البريد الرسمي لفريق التقنية أو خدمة العملاء: تصله رسالة تنبيه بالرقم المرجعي لكل رسالة أو شكوى أو طلب تسجيل جديد (دون بيانات العميل). لإضافة أكثر من بريد افصل بينها بفاصلة.", "Your team's official email: gets an alert with the reference of every new message, complaint or registration (no customer details). Several emails? Separate them with commas.")}</p>
+                </Field>
+              </div>
             </div>
 
             {smtpNote && <div className="mt-4"><Note ok={smtpNote.ok}>{smtpNote.msg}</Note></div>}

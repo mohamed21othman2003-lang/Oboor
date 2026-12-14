@@ -12,8 +12,8 @@ from rest_framework.throttling import AnonRateThrottle
 class LoginRateThrottle(AnonRateThrottle):
     scope = "login"
 
-from content.cms_roles import can, role_of, permissions_payload
-from submissions.models import ContactMessage, AdmissionRequest, JobApplication, AssessmentResult
+from content.cms_roles import can, role_of, permissions_payload, scope_queryset
+from submissions.models import ContactMessage, AdmissionRequest, JobApplication, AssessmentResult, Complaint
 from content.models import (
     NewsArticle, ProgramDetail, ClinicalService, Technique, Branch,
     Specialist, JobOpening, SuccessStory, AssessmentCard,
@@ -54,11 +54,22 @@ def me(request):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def stats(request):
+    u0 = request.user
+
+    def _cnt(key, Model):
+        qs = scope_queryset(u0, key, Model.objects.all())
+        row = {"count": qs.count()}
+        if any(f.name == "status" for f in Model._meta.get_fields()):
+            row["open"] = qs.exclude(status__in=["closed", "booked", "not_booked"]).count()
+            row["new"] = qs.filter(status="new").count()
+        return row
+
     submissions = [
-        {"key": "contact", "label": "رسائل التواصل", "count": ContactMessage.objects.count(), "icon": "mail"},
-        {"key": "admission", "label": "طلبات الالتحاق", "count": AdmissionRequest.objects.count(), "icon": "user-plus"},
-        {"key": "career", "label": "طلبات التوظيف", "count": JobApplication.objects.count(), "icon": "briefcase"},
-        {"key": "assessment", "label": "نتائج التقييم", "count": AssessmentResult.objects.count(), "icon": "clipboard"},
+        {"key": "contact", "label": "رسائل التواصل", "icon": "mail", **_cnt("contact", ContactMessage)},
+        {"key": "complaint", "label": "الشكاوى", "icon": "alert", **_cnt("complaint", Complaint)},
+        {"key": "admission", "label": "طلبات الالتحاق", "icon": "user-plus", **_cnt("admission", AdmissionRequest)},
+        {"key": "career", "label": "طلبات التوظيف", "icon": "briefcase", **_cnt("career", JobApplication)},
+        {"key": "assessment", "label": "نتائج التقييم", "icon": "clipboard", **_cnt("assessment", AssessmentResult)},
     ]
     content = [
         {"key": "news", "label": "الأخبار والمقالات", "count": NewsArticle.objects.count()},

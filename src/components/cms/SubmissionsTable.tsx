@@ -9,6 +9,9 @@ import { useCmsLang } from "@/lib/cms/i18n";
 import { branchFilterOptions } from "@/lib/branchesData";
 import { caseTypeFilterOptions } from "@/lib/caseTypes";
 import StatCounter from "@/components/cms/StatCounter";
+import TicketPanel, { StatusPill } from "@/components/cms/TicketPanel";
+import { statusLabel, type Ticket } from "@/lib/cms/tickets";
+import { useCmsUser } from "@/lib/cms/perms";
 
 /* ===== جدول إدارة طلبات الالتحاق (شكل CRM) — ديزاين فقط، نفس البيانات والأكشنز ===== */
 
@@ -58,6 +61,8 @@ export default function SubmissionsTable({
   onDelete,
   canDel = true,
   busy,
+  canHandle = false,
+  onPatch,
 }: {
   items: CmsItem[];
   fields: FieldSchema[];
@@ -65,6 +70,8 @@ export default function SubmissionsTable({
   onDelete: (id: number) => Promise<void>;
   canDel?: boolean;
   busy: number | null;
+  canHandle?: boolean;
+  onPatch?: (id: number, patch: Partial<CmsItem>) => void;
 }) {
   const { lang } = useCmsLang();
   const en = lang === "en";
@@ -83,6 +90,27 @@ export default function SubmissionsTable({
   const [menu, setMenu] = useState<number | null>(null);
   const [copied, setCopied] = useState<number | null>(null);
   const [viewing, setViewing] = useState<CmsItem | null>(null);
+  const [status, setStatus] = useState("");
+  const [owner, setOwner] = useState("");
+  const me = useCmsUser();
+  const statusOpts = [
+    { value: "", label: t("كل الحالات", "All statuses") },
+    { value: "new", label: t("جديد", "New") },
+    { value: "in_progress", label: t("قيد المعالجة", "In progress") },
+    { value: "closed", label: t("مغلق", "Closed") },
+  ];
+  const ownerOpts = [
+    { value: "", label: t("كل الموظفين", "All staff") },
+    { value: "mine", label: t("المسندة لي", "Assigned to me") },
+    { value: "none", label: t("غير مسندة", "Unassigned") },
+  ];
+  const patchFromTicket = (tk: Ticket) => {
+    const patch = { status: tk.status, assigned_to: tk.assigned_to, assigned_name: tk.assigned_name, closed_at: tk.closed_at } as Partial<CmsItem>;
+    onPatch?.(tk.id, patch);
+    setViewing((cur) => (cur && cur.id === tk.id ? ({ ...cur, ...patch } as CmsItem) : cur));
+  };
+  // حقول نظام المتابعة لا تُعرض كبيانات عادية في نافذة التفاصيل (لها لوحة خاصة)
+  const TICKET_FIELDS = new Set(["ref", "status", "assigned_to", "assigned_name", "closed_at", "updated_at"]);
 
   const branchOpts = useMemo(() => [{ value: "", label: t("كل الفروع", "All branches") }, ...branchFilterOptions(items.map((it) => v(it, "branch")), en)], [items, en]);
   const condOpts = useMemo(() => [{ value: "", label: t("كل أنواع الحالات", "All case types") }, ...caseTypeFilterOptions(items.map((it) => v(it, "case_type")), en)], [items, en]);
@@ -104,8 +132,11 @@ export default function SubmissionsTable({
     const q = query.trim().toLowerCase();
     const now = new Date();
     return items.filter((it) => {
-      if (q && !`${v(it, "parent_name")} ${v(it, "child_name")}`.toLowerCase().includes(q)) return false;
+      if (q && !`${v(it, "parent_name")} ${v(it, "child_name")} ${v(it, "ref")} ${v(it, "phone")} ${v(it, "national_id")}`.toLowerCase().includes(q)) return false;
       if (branch && v(it, "branch") !== branch) return false;
+      if (status && (v(it, "status") || "new") !== status) return false;
+      if (owner === "mine" && v(it, "assigned_name") !== (me?.name || "")) return false;
+      if (owner === "none" && v(it, "assigned_to")) return false;
       if (condition && v(it, "case_type") !== condition) return false;
       if (range) {
         const c = new Date(v(it, "created_at"));
@@ -119,7 +150,7 @@ export default function SubmissionsTable({
       }
       return true;
     });
-  }, [items, query, branch, condition, range]);
+  }, [items, query, branch, condition, range, status, owner, me]);
 
   const counts = useMemo(() => {
     const now = new Date();
@@ -154,7 +185,7 @@ export default function SubmissionsTable({
   const startIdx = (cur - 1) * perPage;
   const pageItems = sorted.slice(startIdx, startIdx + perPage);
 
-  const resetFilters = () => { setQuery(""); setBranch(""); setCondition(""); setRange(""); setSort("newest"); setPage(1); };
+  const resetFilters = () => { setQuery(""); setBranch(""); setCondition(""); setRange(""); setSort("newest"); setStatus(""); setOwner(""); setPage(1); };
   const onFilterChange = (fn: () => void) => { fn(); setPage(1); };
 
   const copyPhone = (id: number, phone: string) => {
@@ -183,10 +214,18 @@ export default function SubmissionsTable({
   const exportCsv = async () => {
     const dateHeader = t("التاريخ", "Date");
     const cols: [string, (it: CmsItem) => string][] = [
+      [t("الرقم المرجعي", "Reference"), (it) => v(it, "ref")],
+      [t("الحالة", "Status"), (it) => statusLabel("admission", v(it, "status") || "new", en)],
+      [t("الموظف المسؤول", "Assigned to"), (it) => v(it, "assigned_name")],
+      [t("اسم الطفل", "Child"), (it) => v(it, "child_name")],
+      [t("رقم الهوية", "ID number"), (it) => v(it, "national_id")],
+      [t("رقم المستفيد", "Beneficiary no."), (it) => v(it, "beneficiary_no")],
       [t("ولي الأمر", "Parent"), (it) => v(it, "parent_name")],
       [t("الجوال", "Phone"), (it) => v(it, "phone")],
+      [t("الخدمة المطلوبة", "Requested service"), (it) => v(it, "service")],
       [t("نوع الحالة", "Case type"), (it) => v(it, "case_type")],
       [t("الفرع", "Branch"), (it) => v(it, "branch")],
+      [t("كيف تعرّف على عبور", "Heard about us"), (it) => v(it, "heard_from")],
       [t("البريد", "Email"), (it) => v(it, "email")],
       [dateHeader, (it) => v(it, "created_at")],
     ];
@@ -228,13 +267,15 @@ export default function SubmissionsTable({
               id="admission-search"
               value={query}
               onChange={(e) => onFilterChange(() => setQuery(e.target.value))}
-              placeholder={t("ابحث عن اسم الطفل أو ولي الأمر…", "Search by child or parent name…")}
+              placeholder={t("ابحث بالاسم أو الجوال أو الهوية أو الرقم المرجعي…", "Search by name, phone, ID or reference…")}
               className="w-full rounded-xl border border-line bg-surface/60 py-2.5 pe-12 ps-3 text-sm text-ink outline-none transition-colors placeholder:text-ink-soft focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/20"
             />
             <button type="button" onClick={() => document.getElementById("admission-search")?.focus()} aria-label={t("بحث", "Search")} title={t("بحث", "Search")} className="absolute inset-y-1 end-1 flex w-10 items-center justify-center rounded-lg bg-[#1FA6A8] text-white transition-colors hover:bg-[#0F6C73]">{I.search}</button>
           </div>
           <div className="w-[150px]"><CustomSelect value={range} onChange={(x) => onFilterChange(() => setRange(x))} options={rangeOpts} placeholder={t("كل الوقت", "All time")} /></div>
           <div className="w-[170px]"><CustomSelect value={branch} onChange={(x) => onFilterChange(() => setBranch(x))} options={branchOpts} placeholder={t("كل الفروع", "All branches")} /></div>
+          <div className="w-[150px]"><CustomSelect value={status} onChange={(x) => onFilterChange(() => setStatus(x))} options={statusOpts} placeholder={t("كل الحالات", "All statuses")} /></div>
+          <div className="w-[150px]"><CustomSelect value={owner} onChange={(x) => onFilterChange(() => setOwner(x))} options={ownerOpts} placeholder={t("كل الموظفين", "All staff")} /></div>
           <div className="w-[190px]"><CustomSelect value={condition} onChange={(x) => onFilterChange(() => setCondition(x))} options={condOpts} placeholder={t("كل أنواع الحالات", "All case types")} /></div>
           <span className="flex items-center gap-1.5 text-ink-soft">{I.sort}<div className="w-[180px]"><CustomSelect value={sort} onChange={setSort} options={sortOpts} placeholder={t("ترتيب", "Sort")} /></div></span>
           <button onClick={resetFilters} className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3.5 py-2.5 text-xs font-bold text-ink-soft transition-colors hover:bg-surface">{I.reset} {t("إعادة تعيين", "Reset")}</button>
@@ -260,6 +301,7 @@ export default function SubmissionsTable({
               <tr className="text-ink-soft">
                 <th className="w-12 px-4 py-3 text-center"><input type="checkbox" checked={allOnPage} onChange={toggleAll} className="h-4 w-4 accent-[#1FA6A8]" aria-label={t("تحديد الكل", "Select all")} /></th>
                 <th className="px-4 py-3 text-start text-xs font-bold">{t("ولي الأمر", "Parent")}</th>
+                <th className="px-4 py-3 text-center text-xs font-bold">{t("المتابعة", "Follow-up")}</th>
                 <th className="px-4 py-3 text-center text-xs font-bold">{t("نوع الحالة", "Case type")}</th>
                 <th className="px-4 py-3 text-center text-xs font-bold">{t("الفرع", "Branch")}</th>
                 <th className="px-4 py-3 text-center text-xs font-bold">{t("تاريخ الطلب", "Request date")}</th>
@@ -268,7 +310,7 @@ export default function SubmissionsTable({
             </thead>
             <tbody>
               {pageItems.length === 0 ? (
-                <tr><td colSpan={6} className="px-4 py-12 text-center text-ink-soft">{t("لا توجد طلبات مطابقة.", "No matching requests.")}</td></tr>
+                <tr><td colSpan={7} className="px-4 py-12 text-center text-ink-soft">{t("لا توجد طلبات مطابقة.", "No matching requests.")}</td></tr>
               ) : pageItems.map((it) => {
                 const phone = v(it, "phone");
                 const email = v(it, "email");
@@ -285,6 +327,13 @@ export default function SubmissionsTable({
                           <p className="font-bold text-ink">{v(it, "parent_name") || "—"}</p>
                           {phone && <p dir="ltr" className="mt-0.5 text-end text-xs text-ink-soft">{phone}</p>}
                         </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 text-center">
+                      <div className="flex flex-col items-center gap-1">
+                        <StatusPill kind="admission" status={v(it, "status") || "new"} small />
+                        {v(it, "ref") && <span dir="ltr" className="font-mono text-[10px] font-bold text-[#0F6C73]">{v(it, "ref")}</span>}
+                        {v(it, "assigned_name") && <span className="text-[10px] text-ink-soft">{v(it, "assigned_name")}</span>}
                       </div>
                     </td>
                     <td className="px-4 py-3.5 text-center">
@@ -348,6 +397,7 @@ export default function SubmissionsTable({
               <div className="mt-3 flex flex-wrap gap-2 text-xs">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1FA6A8]/10 px-3 py-1 font-bold text-[#0F6C73]"><span className="text-[#1FA6A8]">{I.tag}</span>{v(it, "case_type") || "—"}</span>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-ink-soft"><span className="text-[#1FA6A8]">{I.pin}</span>{v(it, "branch") || "—"}</span>
+                <StatusPill kind="admission" status={v(it, "status") || "new"} />
               </div>
               <p className="mt-2 flex items-center gap-1.5 text-xs text-ink-soft"><span className="text-[#1FA6A8]">{I.cal}</span>{s.date}{s.time ? ` · ${s.time}` : ""}</p>
               <div className="mt-3 flex items-center gap-1.5 border-t border-line pt-3" onClick={(e) => e.stopPropagation()}>
@@ -386,7 +436,7 @@ export default function SubmissionsTable({
         const email = v(it, "email");
         const wa = phone.replace(/[^\d]/g, "");
         const s = stamp(v(it, "created_at"), en);
-        const shown = fields.filter((f) => f.type !== "json" && v(it, f.name).trim() !== "");
+        const shown = fields.filter((f) => f.type !== "json" && !TICKET_FIELDS.has(f.name) && v(it, f.name).trim() !== "");
         const rows = shown.filter((f) => f.type !== "textarea");
         const boxes = shown.filter((f) => f.type === "textarea");
         const removeAndClose = async () => { if (!confirm(t("حذف هذا الطلب نهائياً؟", "Permanently delete this request?"))) return; await onDelete(it.id); setSelected((p) => { const n = new Set(p); n.delete(it.id); return n; }); setViewing(null); };
@@ -398,7 +448,7 @@ export default function SubmissionsTable({
                   <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#1FA6A8]/10 text-[#0F6C73]">{I.user}</span>
                   <div>
                     <p className="font-extrabold text-ink">{v(it, "parent_name") || v(it, "child_name") || `#${it.id}`}</p>
-                    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-soft"><span className="text-[#1FA6A8]">{I.cal}</span>{s.date}{s.time ? ` · ${s.time}` : ""}</p>
+                    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-soft">{v(it, "ref") && <span dir="ltr" className="font-mono font-bold text-[#0F6C73]">{v(it, "ref")}</span>}<span className="text-[#1FA6A8]">{I.cal}</span>{s.date}{s.time ? ` · ${s.time}` : ""}</p>
                   </div>
                 </div>
                 <button onClick={() => setViewing(null)} className="flex h-9 w-9 items-center justify-center rounded-xl border border-line text-ink-soft transition-colors hover:bg-surface" aria-label={t("إغلاق", "Close")}>{I.x}</button>
@@ -436,6 +486,10 @@ export default function SubmissionsTable({
                   <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-ink">{v(it, f.name)}</p>
                 </div>
               ))}
+
+              <div className="px-5 pb-5">
+                <TicketPanel key={`admission-${it.id}`} kind="admission" id={it.id} canHandle={canHandle} onChange={patchFromTicket} customerName={v(it, "parent_name")} />
+              </div>
 
               <div className="flex justify-end border-t border-line px-5 py-4">
                 {canDel && <button onClick={removeAndClose} disabled={busy === it.id} className="inline-flex items-center gap-1.5 rounded-xl bg-red-50 px-4 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-600 hover:text-white disabled:opacity-50">{I.trash}{busy === it.id ? t("جارٍ الحذف…", "Deleting…") : t("حذف الطلب", "Delete request")}</button>}

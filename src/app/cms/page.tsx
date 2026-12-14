@@ -12,6 +12,7 @@ function I({ children }: { children: React.ReactNode }) {
 }
 const ICONS: Record<string, React.ReactNode> = {
   mail: <I><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></I>,
+  alert: <I><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4M12 17h.01" /></I>,
   admission: <I><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6M22 11h-6" /></I>,
   briefcase: <I><rect x="2" y="7" width="20" height="14" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></I>,
   clipboard: <I><rect x="8" y="3" width="8" height="4" rx="1" /><path d="M9 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3" /><path d="M9 14l2 2 4-4" /></I>,
@@ -51,11 +52,12 @@ const GROUPS: { title: string; title_en: string; keys: string[] }[] = [
 // ألوان كروت الإحصائيات (KPI)
 const KPI_TONE: Record<string, { icon: string; bg: string; bar: string }> = {
   contact: { icon: "text-[#2563eb]", bg: "bg-[#2563eb]/10", bar: "bg-[#2563eb]" },
+  complaint: { icon: "text-[#e11d48]", bg: "bg-[#e11d48]/10", bar: "bg-[#e11d48]" },
   admission: { icon: "text-[#1FA6A8]", bg: "bg-[#1FA6A8]/12", bar: "bg-[#1FA6A8]" },
   career: { icon: "text-[#d97706]", bg: "bg-[#d97706]/10", bar: "bg-[#d97706]" },
   assessment: { icon: "text-[#7c3aed]", bg: "bg-[#7c3aed]/10", bar: "bg-[#7c3aed]" },
 };
-const KPI_ICON: Record<string, string> = { contact: "mail", admission: "admission", career: "briefcase", assessment: "clipboard" };
+const KPI_ICON: Record<string, string> = { contact: "mail", complaint: "alert", admission: "admission", career: "briefcase", assessment: "clipboard" };
 
 const QUICK = [
   { label: "إضافة خبر", label_en: "Add News", desc: "انشر مقالاً أو فعالية جديدة", desc_en: "Publish a new article or event", href: "/cms/content/news/new", icon: "news" },
@@ -111,7 +113,7 @@ export default function CmsDashboard() {
       </section>
 
       {/* ===== KPI (الطلبات) ===== */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {stats.submissions.map((s) => {
           const tone = KPI_TONE[s.key] || KPI_TONE.contact;
           return (
@@ -119,6 +121,13 @@ export default function CmsDashboard() {
               <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${tone.bg} ${tone.icon}`}>{ICONS[KPI_ICON[s.key]]}</span>
               <p className="mt-4 text-3xl font-extrabold text-ink">{s.count}</p>
               <p className="mt-1 text-sm font-medium text-ink-soft">{typeLabel(s.key, lang)}</p>
+              {typeof s.open === "number" && (
+                <p className="mt-1 text-[11px] font-semibold text-ink-soft">
+                  {s.key === "assessment"
+                    ? t(`${s.new ?? 0} لم تتم متابعتها`, `${s.new ?? 0} not followed up`)
+                    : t(`${s.new ?? 0} جديد · ${s.open} مفتوح`, `${s.new ?? 0} new · ${s.open} open`)}
+                </p>
+              )}
               <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#F7FAFA]">
                 <div className={`h-full rounded-full ${tone.bar}`} style={{ width: `${Math.round((s.count / maxSub) * 100)}%` }} />
               </div>

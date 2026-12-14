@@ -1,0 +1,87 @@
+"use client";
+
+// نظام متابعة الطلبات (تذاكر) — رسائل التواصل، الشكاوى، طلبات التسجيل، نتائج التقييم.
+import { cmsFetch } from "@/lib/cms/api";
+
+export type TicketKind = "contact" | "complaint" | "admission" | "assessment";
+export type Choice = { value: string; label: string };
+export type StaffMember = { id: number; name: string; role: string; role_label: string; role_label_en: string };
+export type Activity = {
+  id: number;
+  action: "status" | "assign" | "category" | "note" | "reply" | "shared";
+  action_label: string;
+  text: string;
+  meta: Record<string, string>;
+  user_name: string;
+  created_at: string;
+};
+export type Ticket = {
+  kind: TicketKind;
+  id: number;
+  ref: string;
+  status: string;
+  statuses: Choice[];
+  assigned_to: number | null;
+  assigned_name: string;
+  created_at: string;
+  updated_at: string;
+  closed_at: string | null;
+  duration_hours: number;
+  email: string;
+  phone: string;
+  can_email: boolean;
+  staff: StaffMember[];
+  activities: Activity[];
+  category?: string;
+  categories?: Choice[];
+  shared_at?: string | null;
+  shared_to?: string;
+};
+
+export function getTicket(kind: TicketKind, id: number) {
+  return cmsFetch<Ticket>(`/cms/tickets/${kind}/${id}/`);
+}
+export function ticketAction(kind: TicketKind, id: number, body: Record<string, unknown>) {
+  return cmsFetch<Ticket>(`/cms/tickets/${kind}/${id}/`, { method: "POST", body: JSON.stringify(body) });
+}
+
+// ألوان ومسمّيات الحالات (عربي/إنجليزي) — نفس قيم الباك إند
+export const STATUS_META: Record<string, { ar: string; en: string; cls: string; dot: string }> = {
+  new: { ar: "جديد", en: "New", cls: "bg-sky-50 text-sky-700 ring-sky-200", dot: "bg-sky-500" },
+  in_progress: { ar: "قيد المعالجة", en: "In progress", cls: "bg-amber-50 text-amber-700 ring-amber-200", dot: "bg-amber-500" },
+  closed: { ar: "مغلق", en: "Closed", cls: "bg-emerald-50 text-emerald-700 ring-emerald-200", dot: "bg-emerald-500" },
+  contacted: { ar: "تم التواصل", en: "Contacted", cls: "bg-amber-50 text-amber-700 ring-amber-200", dot: "bg-amber-500" },
+  booked: { ar: "تم حجز موعد", en: "Booked", cls: "bg-emerald-50 text-emerald-700 ring-emerald-200", dot: "bg-emerald-500" },
+  not_booked: { ar: "لم يتم الحجز", en: "Not booked", cls: "bg-rose-50 text-rose-700 ring-rose-200", dot: "bg-rose-500" },
+};
+// متابعة التقييم: «جديد» = لم تتم المتابعة
+export function statusLabel(kind: string, status: string, en: boolean): string {
+  if (kind === "assessment" && status === "new") return en ? "Not followed up" : "لم تتم المتابعة";
+  const m = STATUS_META[status];
+  return m ? (en ? m.en : m.ar) : status || "—";
+}
+
+export const CATEGORY_LABELS: Record<string, { ar: string; en: string }> = {
+  service: { ar: "جودة الخدمة المقدّمة", en: "Service quality" },
+  staff: { ar: "تعامل الموظفين", en: "Staff conduct" },
+  appointments: { ar: "المواعيد والانتظار", en: "Appointments & waiting" },
+  fees: { ar: "الرسوم والفواتير", en: "Fees & billing" },
+  facility: { ar: "المرافق والنظافة", en: "Facilities & cleanliness" },
+  safety: { ar: "سلامة وحقوق المستفيد", en: "Beneficiary safety & rights" },
+  other: { ar: "أخرى", en: "Other" },
+};
+export const categoryLabel = (v: string, en: boolean) => (v ? (en ? CATEGORY_LABELS[v]?.en : CATEGORY_LABELS[v]?.ar) || v : en ? "Unclassified" : "غير مصنّفة");
+
+// مدة بالساعات ⇒ نص مقروء (ساعات/أيام)
+export function durationText(hours: number, en: boolean): string {
+  if (!isFinite(hours) || hours < 0) return "—";
+  if (hours < 1) return en ? "less than an hour" : "أقل من ساعة";
+  if (hours < 24) { const h = Math.round(hours); return en ? `${h} hour${h === 1 ? "" : "s"}` : `${h} ساعة`; }
+  const d = Math.round((hours / 24) * 10) / 10;
+  return en ? `${d} day${d === 1 ? "" : "s"}` : `${d} يوم`;
+}
+export function hoursBetween(a?: string | null, b?: string | null): number {
+  const s = a ? new Date(a).getTime() : NaN;
+  const e = b ? new Date(b).getTime() : Date.now();
+  return (e - s) / 3600000;
+}
