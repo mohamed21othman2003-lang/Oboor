@@ -249,7 +249,7 @@ export default function CmsShell({ children }: { children: React.ReactNode }) {
           {pageAllowed ? children : (
             <div className="mx-auto mt-16 max-w-md rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-[#e6eff0]">
               <p className="text-lg font-extrabold text-ink">{t("ليس لديك صلاحية لهذا القسم", "You don't have access to this section")}</p>
-              <p className="mt-2 text-sm leading-7 text-ink-muted">{t("هذا القسم غير متاح لحسابك. لو محتاج صلاحية، تواصل مع فريق تقنية المعلومات.", "This section isn't available for your account. If you need access, contact the IT team.")}</p>
+              <p className="mt-2 text-sm leading-7 text-ink-muted">{t("هذا القسم غير متاح لحسابك. إذا كنت بحاجة إلى صلاحية الوصول إليه، فتواصل مع فريق تقنية المعلومات.", "This section isn't available for your account. If you need access, contact the IT team.")}</p>
               <Link href="/cms" className="mt-5 inline-block rounded-xl bg-[#1FA6A8] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#0F6C73]">{t("العودة للوحة التحكّم", "Back to dashboard")}</Link>
             </div>
           )}

@@ -245,12 +245,13 @@ export default function ContactMessagesView({
       {/* العرض المقسوم */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_340px]">
         {/* قائمة الرسائل (يسار على الديسكتوب، وأول عنصر على الموبايل) */}
-        <div className="rounded-2xl border border-line bg-white shadow-sm lg:order-2">
-          <div className="border-b border-line px-4 py-3 text-sm font-extrabold text-ink">{isComplaint ? t("الشكاوى", "Complaints") : t("الرسائل", "Messages")} ({sorted.length})</div>
+        {/* على الديسكتوب: القائمة ثابتة جنب التفاصيل وبارتفاع الشاشة (بدل ما تتمطّ لطول التفاصيل وتسيب فراغ أبيض تحتها) */}
+        <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm lg:sticky lg:top-[84px] lg:order-2 lg:flex lg:max-h-[calc(100vh-100px)] lg:flex-col lg:self-start">
+          <div className="shrink-0 border-b border-line px-4 py-3 text-sm font-extrabold text-ink">{isComplaint ? t("الشكاوى", "Complaints") : t("الرسائل", "Messages")} ({sorted.length})</div>
           {sorted.length === 0 ? (
             <p className="p-8 text-center text-sm text-ink-soft">{t("لا توجد رسائل مطابقة.", "No matching messages.")}</p>
           ) : (
-            <div className="max-h-[64vh] overflow-auto">
+            <div className="max-h-[64vh] overflow-auto lg:max-h-none lg:min-h-0 lg:flex-1">
               {sorted.slice(0, visible).map((it) => {
                 const active = selected?.id === it.id;
                 const unread = !readIds.has(it.id);

@@ -34,6 +34,7 @@ export default function CmsLoginPage() {
   const arabicKeyboard = hasArabicLetters(username) || hasArabicLetters(password);
   const trackCaps = (e: React.KeyboardEvent<HTMLInputElement>) => setCapsOn(e.getModifierState("CapsLock"));
   const [error, setError] = useState("");
+  const [netErr, setNetErr] = useState(false); // انقطاع اتصال ≠ بيانات خاطئة — لا نعرض نصيحة لوحة المفاتيح
   const [loading, setLoading] = useState(false);
 
   async function submit(e: React.FormEvent) {
@@ -47,7 +48,11 @@ export default function CmsLoginPage() {
       const next = new URLSearchParams(window.location.search).get("next");
       router.replace(next && next.startsWith("/cms") ? next : "/cms");
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("تعذّر تسجيل الدخول.", "Unable to sign in."));
+      const offline = err instanceof TypeError || (err instanceof Error && /failed to fetch|networkerror|load failed/i.test(err.message));
+      setNetErr(offline);
+      setError(offline
+        ? t("تعذّر الاتصال بالخادم. تحقّق من اتصالك بالإنترنت ثم أعد المحاولة.", "Couldn't reach the server. Check your internet connection and try again.")
+        : err instanceof Error ? err.message : t("تعذّر تسجيل الدخول.", "Unable to sign in."));
     } finally {
       setLoading(false);
     }
@@ -220,19 +225,19 @@ export default function CmsLoginPage() {
               {/* تنبيهات تمنع أشهر أخطاء الكتابة */}
               {arabicKeyboard && (
                 <p className="rounded-2xl bg-amber-50 px-4 py-3 text-center text-sm font-bold text-amber-700">
-                  {t("لوحة المفاتيح على العربي — حوّلها للإنجليزي", "Your keyboard is set to Arabic — switch to English")} <bdi dir="ltr" className="whitespace-nowrap">(Alt + Shift)</bdi> {t("واكتب البيانات من جديد.", "and retype.")}
+                  {t("لوحة المفاتيح على اللغة العربية — حوّلها إلى الإنجليزية", "Your keyboard is set to Arabic — switch to English")} <bdi dir="ltr" className="whitespace-nowrap">(Alt + Shift)</bdi> {t("ثم أعد كتابة البيانات.", "and retype.")}
                 </p>
               )}
               {capsOn && (
                 <p className="rounded-2xl bg-amber-50 px-4 py-3 text-center text-sm font-bold text-amber-700">
-                  {t("زر الحروف الكبيرة (Caps Lock) شغّال — اقفله قبل كتابة كلمة المرور.", "Caps Lock is on — turn it off before typing the password.")}
+                  {t("مفتاح الأحرف الكبيرة (Caps Lock) مفعّل — أوقفه قبل كتابة كلمة المرور.", "Caps Lock is on — turn it off before typing the password.")}
                 </p>
               )}
 
               {error && (
                 <div className="rounded-2xl bg-red-50 px-4 py-3 text-center text-sm font-medium text-red-600">
                   <p>{error}</p>
-                  <p className="mt-1 text-xs font-normal text-red-500/90">{t("تأكد إن لوحة المفاتيح إنجليزي، واكتب البيانات زي ما هي بالظبط (أو انسخها والصقها). استخدم زر العين لعرض كلمة المرور.", "Make sure the keyboard is in English and type the details exactly (or copy-paste them). Use the eye button to show the password.")}</p>
+                  {!netErr && <p className="mt-1 text-xs font-normal text-red-500/90">{t("تأكّد من أن لوحة المفاتيح على اللغة الإنجليزية، واكتب البيانات كما هي تمامًا (أو انسخها والصقها). استخدم زر العين لعرض كلمة المرور.", "Make sure the keyboard is in English and type the details exactly (or copy-paste them). Use the eye button to show the password.")}</p>}
                 </div>
               )}
 

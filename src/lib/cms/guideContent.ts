@@ -146,8 +146,8 @@ export const GUIDE: GuidePart[] = [
           cms("login", "افتح [صفحة لوحة التحكّم](/cms) (الرابط المنتهي بـ /cms). إن لم تكن مسجّلاً ستظهر شاشة الدخول.", "Open the [control-panel page](/cms) (the link ending with /cms). If you're not signed in, the sign-in screen appears."),
           p("اكتب اسم المستخدم وكلمة المرور ثم اضغط «تسجيل الدخول».", "Enter your username and password, then click “Sign in”."),
           pl("شاشة الدخول تساعدك على تجنّب الأخطاء الشائعة:", "The sign-in screen helps you avoid common mistakes:", [
-            ["لو لوحة المفاتيح على العربي يظهر تنبيه فورًا — حوّلها للإنجليزي بـ Alt + Shift.", "If the keyboard is set to Arabic a warning appears right away — switch to English with Alt + Shift."],
-            ["لو زر Caps Lock مفعّل يظهر تنبيه كذلك.", "A warning also appears if Caps Lock is on."],
+            ["إذا كانت لوحة المفاتيح على اللغة العربية يظهر تنبيه فورًا — حوّلها إلى الإنجليزية بـ Alt + Shift.", "If the keyboard is set to Arabic a warning appears right away — switch to English with Alt + Shift."],
+            ["وإذا كان مفتاح Caps Lock مفعّلًا يظهر تنبيه كذلك.", "A warning also appears if Caps Lock is on."],
             ["المسافات الزائدة والأرقام العربية (٠١٢…) تُصحَّح تلقائيًا، وحالة الأحرف في اسم المستخدم لا تهم.", "Extra spaces and Arabic digits (٠١٢…) are fixed automatically, and letter case in the username doesn't matter."],
             ["زر العين يُظهر كلمة المرور لتتأكّد منها قبل الدخول.", "The eye button shows the password so you can check it before signing in."],
           ]),
@@ -556,7 +556,7 @@ export const GUIDE: GuidePart[] = [
             ["«أداء البحث (SEO)» — من Google Search Console، تُظهر ظهورك في نتائج بحث جوجل.", "“Search Performance (SEO)” — from Google Search Console, showing your presence in Google search results."],
           ]),
           p("لا تحتاج لعمل أي شيء لتظهر الأرقام — كلها تُجمَع تلقائيًا. دورك فقط أن تقرأها وتفهمها، وهذا ما تشرحه الأقسام التالية.", "You don't need to do anything for the numbers to appear — they're all collected automatically. Your only job is to read and understand them, which the next sections explain."),
-          p("شارة «مباشر» الخضراء بجانب عنوان أي قسم تعني أن مصدره متّصل ويجلب بيانات حيّة. لو ظهرت رسالة «لم يتم الربط بعد» فهذا يعني أن ذلك المصدر لم يُفعّل، والفريق التقني يتولّى ربطه.", "The green “Live” badge beside a section's title means its source is connected and pulling live data. If you see “not connected yet”, that source hasn't been enabled — the technical team handles connecting it."),
+          p("شارة «مباشر» الخضراء بجانب عنوان أي قسم تعني أن مصدره متّصل ويجلب بيانات حيّة. وإذا ظهرت رسالة «لم يتم الربط بعد» فهذا يعني أن ذلك المصدر لم يُفعّل، والفريق التقني يتولّى ربطه.", "The green “Live” badge beside a section's title means its source is connected and pulling live data. If you see “not connected yet”, that source hasn't been enabled — the technical team handles connecting it."),
         ],
       },
       {
@@ -992,7 +992,7 @@ export const GUIDE: GuidePart[] = [
               "They're now called “Beneficiary Protection”. Open [Contact Messages](/cms/submissions/contact) and pick “Beneficiary Protection” from the message type filter.", REQUESTS),
           faq("لماذا لا أستطيع حذف طلب أو تعديله؟",
               "Why can't I delete or edit a request?",
-              "حساب خدمة العملاء للاطلاع والمتابعة فقط حفاظًا على البيانات. لو طلب يحتاج حذفًا (مثل رسالة مكرّرة أو تجريبية) أرسله للدعم الفني.",
+              "حساب خدمة العملاء للاطلاع والمتابعة فقط حفاظًا على البيانات. وإذا احتاج طلبٌ إلى الحذف (مثل رسالة مكرّرة أو تجريبية) فأرسله إلى الدعم الفني.",
               "The Customer Service account is view-and-follow-up only, to protect the data. If a request needs deleting (e.g. a duplicate or test message), send it to IT.", CS),
         ],
       },
