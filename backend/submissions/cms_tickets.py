@@ -63,7 +63,8 @@ def _staff_for(request, kind, obj):
             continue
         if me_role == ROLE_BRANCH and r != ROLE_BRANCH:
             continue  # حساب الفرع يسند لزملائه في الفرع بس
-        out.append({"id": u.pk, "name": display_name(u), "role": r, "role_label": ROLE_LABELS[r][0], "role_label_en": ROLE_LABELS[r][1]})
+        ar, en = ("مدير النظام", "System admin") if u.is_superuser else ROLE_LABELS[r]
+        out.append({"id": u.pk, "name": display_name(u), "role": r, "role_label": ar, "role_label_en": en})
     return out
 
 

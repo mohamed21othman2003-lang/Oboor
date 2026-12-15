@@ -97,7 +97,13 @@ export default function TicketPanel({
   if (!tk) return <div className="rounded-xl border border-line bg-surface/40 p-4 text-center text-xs text-ink-soft">{t("جارٍ تحميل بيانات المتابعة…", "Loading follow-up…")}</div>;
 
   const finished = !!tk.closed_at;
-  const staffOpts = [{ value: "", label: t("— غير مُسند —", "— Unassigned —") }, ...tk.staff.map((s) => ({ value: String(s.id), label: `${s.name} · ${en ? s.role_label_en : s.role_label}` }))];
+  // الحسابات المشتركة اسمها هو اسم الفريق نفسه («فريق خدمة العملاء») — نعرض الاسم مرة واحدة بدل «الاسم · الفريق»
+  const core = (l: string) => l.replace(/\s*\(.*?\)\s*/g, "").trim();
+  const staffOpts = [{ value: "", label: t("— غير مُسند —", "— Unassigned —") }, ...tk.staff.map((s) => {
+    const role = en ? s.role_label_en : s.role_label;
+    const sameAsTeam = [s.role_label, s.role_label_en].some((l) => core(l) && s.name.includes(core(l)));
+    return { value: String(s.id), label: sameAsTeam ? role : `${s.name} · ${role}` };
+  })];
   const statusOpts = tk.statuses.map((s) => ({ value: s.value, label: statusLabel(kind, s.value, en) }));
   const channelOpts = [
     ...(tk.can_email ? [{ value: "email", label: t("إرسال بالبريد الإلكتروني", "Send by email") }] : []),
