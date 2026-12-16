@@ -144,7 +144,7 @@ export default function CmsShell({ children }: { children: React.ReactNode }) {
   return (
     <div dir={dir} className="flex min-h-screen overflow-x-clip bg-[#F7FAFA] text-ink">
       {/* Sidebar (فاتح بلمسات تركوازية — حسب تصميم الديزاينر) */}
-      <aside className={`fixed inset-y-0 z-40 flex w-72 transform flex-col border-[#e6eff0] bg-white transition-transform lg:static lg:translate-x-0 ${en ? "left-0 border-e" : "right-0 border-s"} ${open ? "translate-x-0" : `${en ? "-translate-x-full" : "translate-x-full"} lg:translate-x-0`}`}>
+      <aside className={`fixed inset-y-0 z-40 flex w-72 transform flex-col border-[#e6eff0] bg-white transition-transform lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:self-start lg:translate-x-0 ${en ? "left-0 border-e" : "right-0 border-s"} ${open ? "translate-x-0" : `${en ? "-translate-x-full" : "translate-x-full"} lg:translate-x-0`}`}>
         {/* Brand */}
         <div className="flex items-center gap-3 px-6 pb-3 pt-6">
           <Image src="/logo.png" alt="عبور" width={140} height={92} className="h-12 w-auto object-contain" priority />
