@@ -73,13 +73,13 @@ def _apply(u, d, creating=False):
     if "email" in d or creating:
         email = (d.get("email") or "").strip().lower()
         if not email:
-            return "الإيميل الرسمي مطلوب (لاسترجاع كلمة المرور عند فقدانها)."
+            return "البريد الإلكتروني الرسمي مطلوب لاسترجاع كلمة المرور عند نسيانها."
         try:
             validate_email(email)
         except ValidationError:
-            return "الإيميل غير صالح."
+            return "البريد الإلكتروني غير صالح."
         if User.objects.filter(email__iexact=email).exclude(pk=u.pk).exists():
-            return "الإيميل ده مستخدم لحساب تاني — لكل حساب إيميل مختلف."
+            return "هذا البريد الإلكتروني مرتبط بحساب آخر، ويجب أن يكون لكل حساب بريد مختلف."
         u.email = email
 
     role = d.get("role") if "role" in d else None
@@ -138,15 +138,19 @@ def users(request):
         return Response({
             "users": [_row(u) for u in qs],
             "roles": [{"value": r, "label": ROLE_LABELS[r][0], "label_en": ROLE_LABELS[r][1]} for r in ROLES],
-            "branches": [{"id": b.pk, "name": b.name_ar, "name_en": b.name_en} for b in Branch.objects.order_by("order", "name_ar")],
+            "branches": [
+                {"id": b.pk, "name": b.name_ar, "name_en": b.name_en,
+                 "region": b.region_ar, "region_en": b.region_en, "city": b.city_ar, "city_en": b.city_en}
+                for b in Branch.objects.order_by("order", "name_ar")
+            ],
         })
 
     d = request.data
     username = (d.get("username") or "").strip().lower()
     if not USERNAME_RE.match(username):
-        return _err("اسم المستخدم بالإنجليزي فقط (حروف صغيرة وأرقام و . أو -) من 3 إلى 40 حرف.")
+        return _err("اسم المستخدم بالأحرف الإنجليزية فقط (أحرف صغيرة وأرقام و . أو -)، من 3 إلى 40 حرفًا.")
     if User.objects.filter(username__iexact=username).exists():
-        return _err("اسم المستخدم ده موجود بالفعل.")
+        return _err("اسم المستخدم هذا مستخدم بالفعل، فاختر اسمًا آخر.")
     u = User(username=username)
     msg = _apply(u, d, creating=True)
     if msg:

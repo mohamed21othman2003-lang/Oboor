@@ -13,7 +13,11 @@ type Row = {
   role: string | null; role_label: string; role_label_en: string; is_superuser: boolean;
   branch_id: number | null; branch_name: string; is_active: boolean; last_login: string | null;
 };
-type Payload = { users: Row[]; roles: { value: string; label: string; label_en: string }[]; branches: { id: number; name: string; name_en: string }[] };
+type Payload = {
+  users: Row[];
+  roles: { value: string; label: string; label_en: string }[];
+  branches: { id: number; name: string; name_en: string; region?: string; region_en?: string; city?: string; city_en?: string }[];
+};
 type Form = { id?: number; name: string; username: string; email: string; role: string; branch_id: string; password: string; is_active: boolean; is_superuser?: boolean };
 
 const ROLE_HELP: Record<string, [string, string]> = {
@@ -50,6 +54,19 @@ export default function UsersPage() {
   const load = () => cmsFetch<Payload>("/cms/users/").then(setData).catch((e) => setErr(e.message));
   useEffect(() => { load(); }, []);
 
+  const isOpen = !!form;
+  useEffect(() => {
+    if (!isOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      // Esc والقائمة المنسدلة مفتوحة يغلق القائمة فقط؛ وإلا يغلق النافذة
+      if (e.key === "Escape" && !document.querySelector("[data-select-pop]")) setForm(null);
+    };
+    window.addEventListener("keydown", onKey); // window (لا document): ليتمكّن Esc داخل القائمة من إيقاف انتشاره قبل الوصول هنا
+    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
+  }, [isOpen]);
+
   const rows = useMemo(() => {
     const term = q.trim().toLowerCase();
     return (data?.users || []).filter((u) => !term || `${u.display_name} ${u.username} ${u.email} ${u.branch_name}`.toLowerCase().includes(term));
@@ -81,8 +98,19 @@ export default function UsersPage() {
     }
   }
 
-  const roleOpts = (data?.roles || []).map((r) => ({ value: r.value, label: en ? r.label_en : r.label }));
-  const branchOpts = (data?.branches || []).map((b) => ({ value: String(b.id), label: en ? b.name_en || b.name : b.name }));
+  const branchOpts = useMemo(() => {
+    const list = (data?.branches || []).map((b) => {
+      const group = (en ? b.region_en || b.region : b.region) || (en ? b.city_en || b.city : b.city) || "";
+      const city = en ? b.city_en || b.city : b.city;
+      const label = en ? b.name_en || b.name : b.name;
+      // المدينة تظهر تحت الاسم فقط إذا لم تكن جزءًا منه، وتبقى قابلة للبحث دائمًا
+      const showCity = city && city !== group && !label.includes(city);
+      return { value: String(b.id), label, group: group || undefined, hint: showCity ? city : undefined, keywords: [city, b.name, b.name_en].filter(Boolean).join(" ") };
+    });
+    const order = new Map<string, number>();
+    list.forEach((o) => { if (!order.has(o.group || "")) order.set(o.group || "", order.size); });
+    return list.sort((x, y) => (order.get(x.group || "") ?? 0) - (order.get(y.group || "") ?? 0));
+  }, [data, en]);
   const input = "w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-[#1FA6A8] focus:ring-2 focus:ring-[#1FA6A8]/20";
 
   return (
@@ -156,46 +184,134 @@ export default function UsersPage() {
 
       {/* نافذة إضافة/تعديل */}
       {form && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setForm(null)}>
-          <div className="max-h-[90vh] w-full max-w-lg overflow-auto rounded-2xl bg-white p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-lg font-extrabold text-ink">{form.id ? t("تعديل مستخدم", "Edit user") : t("إضافة مستخدم", "Add user")}</h2>
-            <div className="mt-4 grid gap-3">
-              <label className="block"><span className="mb-1 block text-xs font-bold text-ink-soft">{t("اسم الموظف (يظهر في سجل المتابعة)", "Employee name (shown in the activity log)")}</span>
-                <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={input} placeholder={t("مثال: منى أحمد", "e.g. Mona Ahmed")} /></label>
-              <label className="block"><span className="mb-1 block text-xs font-bold text-ink-soft">{t("اسم المستخدم (للدخول — بالإنجليزي)", "Username (for sign-in — English)")}</span>
-                <input dir="ltr" value={form.username} disabled={!!form.id} onChange={(e) => setForm({ ...form, username: e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, "") })} className={`${input} disabled:bg-surface disabled:text-ink-soft`} placeholder="cs.mona" /></label>
-              <label className="block"><span className="mb-1 block text-xs font-bold text-ink-soft">{t("الإيميل الرسمي (لاسترجاع كلمة المرور)", "Official email (for password recovery)")}</span>
-                <input dir="ltr" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={input} placeholder="name@hdc.com.sa" /></label>
-              <label className="block"><span className="mb-1 block text-xs font-bold text-ink-soft">{t("الدور", "Role")}</span>
-                {form.is_superuser ? <p className="text-sm font-bold text-ink">{t("المدير العام — صلاحية كاملة دائمًا", "Super admin — always full access")}</p>
-                  : <CustomSelect value={form.role} onChange={(v) => setForm({ ...form, role: v })} options={roleOpts} placeholder={t("اختر الدور", "Choose role")} />}
-                {form.role && !form.is_superuser && <p className="mt-1 text-[11px] text-ink-soft">{(ROLE_HELP[form.role] || ["", ""])[en ? 1 : 0]}</p>}
-              </label>
-              {form.role === "branch" && !form.is_superuser && (
-                <label className="block"><span className="mb-1 block text-xs font-bold text-ink-soft">{t("الفرع", "Branch")}</span>
-                  <CustomSelect value={form.branch_id} onChange={(v) => setForm({ ...form, branch_id: v })} options={branchOpts} placeholder={t("اختر الفرع", "Choose branch")} /></label>
-              )}
-              <label className="block"><span className="mb-1 block text-xs font-bold text-ink-soft">{form.id ? t("كلمة مرور جديدة (اتركها فارغة إن لم ترغب في تغييرها)", "New password (leave empty to keep)") : t("كلمة المرور المبدئية", "Initial password")}</span>
-                <div className="flex gap-2">
-                  <input dir="ltr" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className={`${input} font-mono`} />
-                  <button type="button" onClick={() => setForm({ ...form, password: genPassword() })} className="shrink-0 rounded-xl border border-line px-3 text-xs font-bold text-[#0F6C73] hover:bg-surface">{t("توليد", "Generate")}</button>
-                </div>
-              </label>
-              {form.id && (
-                <label className="flex items-center gap-2 text-sm font-bold text-ink">
-                  <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="h-4 w-4 accent-[#1FA6A8]" />
-                  {t("الحساب فعّال (إلغاء التحديد يوقف دخوله فورًا)", "Account active (unchecking signs them out immediately)")}
-                </label>
-              )}
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0B2E33]/45 backdrop-blur-[2px] sm:items-center sm:p-4" onClick={() => setForm(null)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="user-form-title"
+            className="flex max-h-[94vh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl ring-1 ring-black/5 motion-safe:animate-[fadeIn_0.15s_ease] sm:max-h-[90vh] sm:rounded-3xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* الرأس */}
+            <div className="flex items-start gap-3 border-b border-line px-5 py-4 sm:px-6">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[#1FA6A8]/10 text-[#0F6C73]" aria-hidden>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="10" cy="8" r="4" /><path d="M2 21c0-4 3.6-7 8-7s8 3 8 7" />{!form.id && <path d="M19 8v6M16 11h6" />}</svg>
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 id="user-form-title" className="text-lg font-extrabold text-ink">{form.id ? t("تعديل مستخدم", "Edit user") : t("إضافة مستخدم", "Add user")}</h2>
+                <p className="mt-0.5 text-xs text-ink-soft">{form.id ? <span dir="ltr">{form.username}</span> : t("أنشئ حسابًا خاصًا لموظف، وحدّد ما يمكنه الاطلاع عليه.", "Create a personal account and choose what it can access.")}</p>
+              </div>
+              <button type="button" onClick={() => setForm(null)} aria-label={t("إغلاق", "Close")} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-ink-soft transition-colors hover:bg-surface hover:text-ink">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              </button>
             </div>
-            {formErr && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{formErr}</p>}
-            <div className="mt-5 flex justify-end gap-2">
-              <button onClick={() => setForm(null)} className="rounded-xl border border-line px-4 py-2 text-sm font-bold text-ink-soft hover:bg-surface">{t("إلغاء", "Cancel")}</button>
-              <button onClick={save} disabled={saving} className="rounded-xl bg-[#1FA6A8] px-5 py-2 text-sm font-bold text-white hover:bg-[#0F6C73] disabled:opacity-50">{saving ? "…" : t("حفظ", "Save")}</button>
+
+            {/* المحتوى (يتمرّر وحده — الرأس والأزرار ثابتة) */}
+            <div className="flex-1 space-y-6 overflow-y-auto overscroll-contain px-5 py-5 [scrollbar-width:thin] sm:px-6">
+              <section className="space-y-3">
+                <h3 className="text-xs font-bold text-[#0F6C73]">{t("بيانات الموظف", "Employee details")}</h3>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label={t("اسم الموظف", "Employee name")} help={t("يظهر في سجل المتابعة", "Shown in the activity log")}>
+                    <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={input} placeholder={t("مثال: منى أحمد", "e.g. Mona Ahmed")} />
+                  </Field>
+                  <Field label={t("اسم المستخدم", "Username")} help={form.id ? t("لا يمكن تغييره", "Can't be changed") : t("للدخول — بالأحرف الإنجليزية", "For sign-in — English letters")}>
+                    <input dir="ltr" value={form.username} disabled={!!form.id} onChange={(e) => setForm({ ...form, username: e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, "") })} className={`${input} disabled:bg-surface disabled:text-ink-soft`} placeholder="cs.mona" />
+                  </Field>
+                </div>
+                <Field label={t("البريد الإلكتروني الرسمي", "Official email")} help={t("يُستخدم لاسترجاع كلمة المرور", "Used for password recovery")}>
+                  <input dir="ltr" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={input} placeholder="name@hdc.com.sa" />
+                </Field>
+              </section>
+
+              <section className="space-y-3">
+                <h3 className="text-xs font-bold text-[#0F6C73]">{t("الدور والصلاحيات", "Role & access")}</h3>
+                {form.is_superuser ? (
+                  <p className="rounded-2xl bg-surface px-4 py-3 text-sm font-bold text-ink">{t("المدير العام — صلاحية كاملة دائمًا", "Super admin — always full access")}</p>
+                ) : (
+                  <div role="radiogroup" aria-label={t("الدور", "Role")} className="grid gap-2 sm:grid-cols-2">
+                    {(data?.roles || []).map((r) => {
+                      const on = form.role === r.value;
+                      return (
+                        <button
+                          key={r.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={on}
+                          onClick={() => setForm({ ...form, role: r.value, branch_id: r.value === "branch" ? form.branch_id : "" })}
+                          className={`relative rounded-2xl border p-3 text-start transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1FA6A8]/40 ${on ? "border-[#1FA6A8] bg-[#1FA6A8]/[0.06]" : "border-line hover:border-[#1FA6A8]/50 hover:bg-surface/60"}`}
+                        >
+                          <span className="flex items-center justify-between gap-2">
+                            <span className={`inline-block rounded-full px-2.5 py-1 text-[11px] font-bold ${ROLE_TONE[r.value] || ""}`}>{en ? r.label_en : r.label}</span>
+                            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${on ? "border-[#1FA6A8] bg-[#1FA6A8] text-white" : "border-line"}`} aria-hidden>
+                              {on && <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>}
+                            </span>
+                          </span>
+                          <span className="mt-2 block text-[11.5px] leading-5 text-ink-soft">{(ROLE_HELP[r.value] || ["", ""])[en ? 1 : 0]}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                {form.role === "branch" && !form.is_superuser && (
+                  <Field plain label={t("الفرع", "Branch")} help={t("سيطّلع الحساب على طلبات هذا الفرع فقط", "The account will only see this branch's requests")}>
+                    <CustomSelect
+                      value={form.branch_id}
+                      onChange={(v) => setForm({ ...form, branch_id: v })}
+                      options={branchOpts}
+                      placeholder={t("اختر الفرع", "Choose branch")}
+                      searchable
+                      searchPlaceholder={t("ابحث باسم الفرع أو المدينة…", "Search by branch or city…")}
+                      emptyText={t("لا يوجد فرع بهذا الاسم", "No matching branch")}
+                    />
+                  </Field>
+                )}
+              </section>
+
+              <section className="space-y-3">
+                <h3 className="text-xs font-bold text-[#0F6C73]">{t("الدخول", "Sign-in")}</h3>
+                <Field label={form.id ? t("كلمة مرور جديدة", "New password") : t("كلمة المرور المبدئية", "Initial password")} help={form.id ? t("اتركها فارغة إن لم ترغب في تغييرها", "Leave empty to keep the current one") : t("تظهر لك مرة واحدة بعد الحفظ لتبلّغ بها الموظف", "Shown once after saving so you can share it")}>
+                  <div className="flex gap-2">
+                    <input dir="ltr" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className={`${input} font-mono`} />
+                    <button type="button" onClick={() => setForm({ ...form, password: genPassword() })} className="shrink-0 rounded-xl border border-line px-3 text-xs font-bold text-[#0F6C73] hover:bg-surface">{t("توليد", "Generate")}</button>
+                  </div>
+                </Field>
+                {form.id && (
+                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-line px-4 py-3">
+                    <span>
+                      <span className="block text-sm font-bold text-ink">{t("الحساب فعّال", "Account active")}</span>
+                      <span className="block text-[11.5px] text-ink-soft">{t("إيقافه يمنع الدخول فورًا", "Turning it off blocks sign-in immediately")}</span>
+                    </span>
+                    <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="h-5 w-5 accent-[#1FA6A8]" />
+                  </label>
+                )}
+              </section>
+            </div>
+
+            {/* الأزرار */}
+            <div className="border-t border-line bg-surface/50 px-5 py-3.5 sm:px-6">
+              {formErr && <p role="alert" className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-600">{formErr}</p>}
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setForm(null)} className="rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-bold text-ink-soft hover:bg-surface">{t("إلغاء", "Cancel")}</button>
+                <button type="button" onClick={save} disabled={saving} className="min-w-[96px] rounded-xl bg-[#1FA6A8] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#0F6C73] disabled:opacity-50">{saving ? t("جارٍ الحفظ…", "Saving…") : form.id ? t("حفظ التعديلات", "Save changes") : t("إضافة المستخدم", "Add user")}</button>
+              </div>
             </div>
           </div>
         </div>
       )}
     </div>
+  );
+}
+
+// div بدل label لحقول القوائم المنسدلة: الـ label يعيد توجيه نقرة الاختيار لزر القائمة فيفتحها من جديد
+function Field({ label, help, children, plain }: { label: string; help?: string; children: React.ReactNode; plain?: boolean }) {
+  const Tag = plain ? "div" : "label";
+  return (
+    <Tag className="block">
+      <span className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-2">
+        <span className="text-xs font-bold text-ink">{label}</span>
+        {help && <span className="text-[11px] text-ink-soft">{help}</span>}
+      </span>
+      {children}
+    </Tag>
   );
 }
