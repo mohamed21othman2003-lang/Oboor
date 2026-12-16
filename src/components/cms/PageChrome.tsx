@@ -185,6 +185,7 @@ const ITEM_LABELS: Record<string, string> = {
   "hero.features_heading": "عنوان قسم المميزات",
   "hero.why_heading": "عنوان قسم «لماذا هذا التقييم»",
   "hero.steps_heading": "عنوان قسم الخطوات",
+  "hero.wizard_heading": "عنوان بدء التقييم (فوق خيارات التقييم)",
   "list.header": "ترويسة قائمة الوظائف",
   // الصفحة الرئيسية
   "hero.chrome": "الوسم + زر الإجراء (ثابتان فوق كل الشرائح)",
@@ -230,6 +231,7 @@ const ITEM_LABELS_EN: Record<string, string> = {
   "hero.features_heading": "Features section heading",
   "hero.why_heading": "“Why this assessment” section heading",
   "hero.steps_heading": "Steps section heading",
+  "hero.wizard_heading": "Start-assessment heading (above the assessment options)",
   "list.header": "Jobs list header",
   // Home page
   "hero.chrome": "Badge + action button (fixed above all slides)",
@@ -263,6 +265,7 @@ const FIELD_LABELS: Record<string, { title?: string; text?: string; tagline?: st
   "hero.features_heading": { title: "العنوان", text: "الجملة التوضيحية" },
   "hero.why_heading": { title: "العنوان", text: "الجملة التوضيحية" },
   "hero.steps_heading": { title: "العنوان", text: "الجملة التوضيحية" },
+  "hero.wizard_heading": { title: "العنوان", text: "الجملة التوضيحية" },
   "about.badge": { title: "الوسم", text: "نص الزر" },
   "about.intro": { title: "العنوان", text: "الفقرات (كل سطر = فقرة)" },
   "about.accred": { title: "العنوان", text: "السطر الصغير" },
@@ -290,6 +293,7 @@ const FIELD_LABELS_EN: Record<string, { title?: string; text?: string; tagline?:
   "hero.features_heading": { title: "Heading", text: "Descriptive line" },
   "hero.why_heading": { title: "Heading", text: "Descriptive line" },
   "hero.steps_heading": { title: "Heading", text: "Descriptive line" },
+  "hero.wizard_heading": { title: "Heading", text: "Descriptive line" },
   "about.badge": { title: "Badge", text: "Button text" },
   "about.intro": { title: "Heading", text: "Paragraphs (each line = a paragraph)" },
   "about.accred": { title: "Heading", text: "Small line" },

@@ -246,8 +246,8 @@ export default async function AssessmentPage() {
       <section className="bg-surface py-16">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <div className="mb-8 text-center">
-            <h2 className="text-3xl font-extrabold text-ink sm:text-4xl">{pick(locale, "ابدأ تقييم طفلك الآن", "Start your child's assessment now")}</h2>
-            <p className="mt-2 text-sm text-ink-muted">{pick(locale, "يستغرق التقييم أقل من ٣ دقائق ونتيجته فورية.", "The assessment takes less than 3 minutes and the result is instant.")}</p>
+            <h2 className="text-3xl font-extrabold text-ink sm:text-4xl">{hF("wizard_heading") ? hl(hT(hF("wizard_heading"))) : pick(locale, "ابدأ التقييم الآن", "Start the Assessment Now")}</h2>
+            <p className="mt-2 text-sm text-ink-muted">{hB(hF("wizard_heading")) || pick(locale, "يستغرق التقييم أقل من ٣ دقائق ونتيجته فورية.", "The assessment takes less than 3 minutes and the result is instant.")}</p>
           </div>
           <AssessmentWizard locale={locale} assessments={assessments} questions={questions} prelimQuestions={prelimQuestions} answerOptions={answerOptions} whatsapp={whatsapp} branchOptions={branchSelectOptions(branches)} branchWhatsapp={branchWhatsapp} />
         </div>
