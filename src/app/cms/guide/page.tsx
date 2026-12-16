@@ -18,13 +18,18 @@ const ROLE_HERO: Record<GuideRole, { ar: string; en: string; dar: string; den: s
   },
   customer_service: {
     ar: "دليل فريق خدمة العملاء", en: "Customer Service Team Guide",
-    dar: "كل ما يحتاجه فريق خدمة العملاء لمتابعة الطلبات والرسائل: البحث والفلترة، قراءة التفاصيل، التواصل مع صاحب الطلب، والتصدير — مع فيديوهات قصيرة توضّح كل خطوة.",
-    den: "Everything the Customer Service team needs to follow up requests and messages: search and filters, reading details, contacting the sender, and exporting — with short videos for each step.",
+    dar: "كل ما يحتاجه فريق خدمة العملاء لمتابعة الطلبات حتى إغلاقها: الرسائل والشكاوى وطلبات الالتحاق ونتائج التقييم، والإسناد والرد والملاحظات وسجل المتابعة — مع فيديوهات قصيرة توضّح كل خطوة.",
+    den: "Everything the Customer Service team needs to follow requests through to closing: messages, complaints, admission requests and assessment results, plus assigning, replying, notes and the activity log — with short videos for each step.",
   },
   it: {
     ar: "دليل فريق تقنية المعلومات", en: "IT Team Guide",
-    dar: "الدليل الكامل للوحة التحكّم: المحتوى، الطلبات، إعدادات الموقع والبريد، التحليلات، وصلاحيات الفرق — مع فيديوهات قصيرة توضّح كل خطوة.",
-    den: "The complete control-panel guide: content, requests, site and email settings, analytics, and team permissions — with short videos for each step.",
+    dar: "الدليل الكامل للوحة التحكّم: المحتوى، الطلبات، المستخدمون والصلاحيات، إعدادات الموقع والبريد، والتحليلات — مع فيديوهات قصيرة توضّح كل خطوة.",
+    den: "The complete control-panel guide: content, requests, users and permissions, site and email settings, and analytics — with short videos for each step.",
+  },
+  branch: {
+    ar: "دليل حساب الفرع", en: "Branch Account Guide",
+    dar: "كل ما يحتاجه الفرع لمتابعة طلبات الالتحاق الخاصة به: قراءة الطلب، والإسناد، وتغيير الحالة، وكتابة الملاحظات — مع فيديو قصير يوضّح الخطوات.",
+    den: "Everything a branch needs to follow up its own admission requests: reading the request, assigning, changing the status and writing notes — with a short video showing the steps.",
   },
 };
 
@@ -117,8 +122,8 @@ export default function GuidePage() {
   const searchRef = useRef<HTMLInputElement>(null);
   // الدليل المخصّص لفريق المستخدم (بدون فريق ⇒ الدليل كاملًا)
   const user = useCmsUser();
-  // حساب الفرع بيتابع طلبات زي خدمة العملاء ⇒ نفس الدليل
-  const role: GuideRole | null = user?.role === "branch" ? "customer_service" : (user?.role ?? null);
+  // لكل دور دليله (ومنها حساب الفرع: طلبات الالتحاق الخاصة بفرعه فقط)
+  const role: GuideRole | null = (user?.role as GuideRole | undefined) ?? null;
   const guide = useMemo(() => guideForRole(GUIDE, role), [role]);
   const hero = role ? ROLE_HERO[role] : null;
 
