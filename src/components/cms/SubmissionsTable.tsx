@@ -6,7 +6,8 @@ import CustomSelect from "@/components/ui/Select";
 import { type CmsItem, type FieldSchema } from "@/lib/cms/api";
 import { exportSheet } from "@/lib/cms/exportSheet";
 import { useCmsLang } from "@/lib/cms/i18n";
-import { branchFilterOptions } from "@/lib/branchesData";
+import { branchDisplay, branchFilterOptions, branchKey } from "@/lib/branchesData";
+import { submissionFieldLabel } from "@/lib/cms/fieldLabels";
 import { caseTypeFilterOptions } from "@/lib/caseTypes";
 import StatCounter from "@/components/cms/StatCounter";
 import TicketPanel, { StatusPill } from "@/components/cms/TicketPanel";
@@ -133,7 +134,7 @@ export default function SubmissionsTable({
     const now = new Date();
     return items.filter((it) => {
       if (q && !`${v(it, "parent_name")} ${v(it, "child_name")} ${v(it, "ref")} ${v(it, "phone")} ${v(it, "national_id")}`.toLowerCase().includes(q)) return false;
-      if (branch && v(it, "branch") !== branch) return false;
+      if (branch && branchKey(v(it, "branch")) !== branch) return false;
       if (status && (v(it, "status") || "new") !== status) return false;
       if (owner === "mine" && v(it, "assigned_name") !== (me?.name || "")) return false;
       if (owner === "none" && v(it, "assigned_to")) return false;
@@ -340,7 +341,7 @@ export default function SubmissionsTable({
                       <span className="font-semibold text-ink">{v(it, "case_type") || "—"}</span>
                     </td>
                     <td className="px-4 py-3.5 text-center">
-                      <span className="inline-flex items-center gap-1.5 text-ink"><span className="text-[#1FA6A8]">{I.pin}</span>{v(it, "branch") || "—"}</span>
+                      <span className="inline-flex items-center gap-1.5 text-ink"><span className="text-[#1FA6A8]">{I.pin}</span>{branchDisplay(v(it, "branch"), en) || "—"}</span>
                     </td>
                     <td className="px-4 py-3.5 text-ink-soft">
                       <span className="flex items-center justify-center gap-1.5"><span className="text-[#1FA6A8]">{I.cal}</span>{s.date}</span>
@@ -396,7 +397,7 @@ export default function SubmissionsTable({
               </div>
               <div className="mt-3 flex flex-wrap gap-2 text-xs">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1FA6A8]/10 px-3 py-1 font-bold text-[#0F6C73]"><span className="text-[#1FA6A8]">{I.tag}</span>{v(it, "case_type") || "—"}</span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-ink-soft"><span className="text-[#1FA6A8]">{I.pin}</span>{v(it, "branch") || "—"}</span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-ink-soft"><span className="text-[#1FA6A8]">{I.pin}</span>{branchDisplay(v(it, "branch"), en) || "—"}</span>
                 <StatusPill kind="admission" status={v(it, "status") || "new"} />
               </div>
               <p className="mt-2 flex items-center gap-1.5 text-xs text-ink-soft"><span className="text-[#1FA6A8]">{I.cal}</span>{s.date}{s.time ? ` · ${s.time}` : ""}</p>
@@ -464,12 +465,12 @@ export default function SubmissionsTable({
 
               <div className="grid gap-2.5 p-5 sm:grid-cols-2">
                 {rows.map((f) => {
-                  const val0 = v(it, f.name);
+                  const val0 = f.name === "branch" ? branchDisplay(v(it, f.name), en) : v(it, f.name);
                   const isEmail = f.name.includes("email") && val0.includes("@");
                   const isPhone = (f.name.includes("phone") || f.name.includes("whatsapp")) && val0.trim() !== "";
                   return (
                     <div key={f.name} className="rounded-xl bg-surface/50 p-3 ring-1 ring-line">
-                      <p className="text-[11px] font-semibold text-ink-soft">{f.label}</p>
+                      <p className="text-[11px] font-semibold text-ink-soft">{submissionFieldLabel(f.name, f.label, en)}</p>
                       <p className="mt-0.5 break-words text-sm font-medium text-ink">
                         {isEmail ? <a href={`mailto:${val0}`} dir="ltr" className="font-bold text-[#0F6C73] underline">{val0}</a>
                           : isPhone ? <a href={`tel:${val0.replace(/\s+/g, "")}`} dir="ltr" className="font-bold text-[#0F6C73] underline">{val0}</a>
@@ -482,7 +483,7 @@ export default function SubmissionsTable({
 
               {boxes.map((f) => (
                 <div key={f.name} className="mx-5 mb-4 rounded-xl bg-surface/50 p-4 ring-1 ring-line">
-                  <p className="mb-2 text-[11px] font-semibold text-ink-soft">{f.label}</p>
+                  <p className="mb-2 text-[11px] font-semibold text-ink-soft">{submissionFieldLabel(f.name, f.label, en)}</p>
                   <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-ink">{v(it, f.name)}</p>
                 </div>
               ))}

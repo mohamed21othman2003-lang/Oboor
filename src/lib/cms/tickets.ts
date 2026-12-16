@@ -85,3 +85,17 @@ export function hoursBetween(a?: string | null, b?: string | null): number {
   const e = b ? new Date(b).getTime() : Date.now();
   return (e - s) / 3600000;
 }
+
+// نوع رسالة التواصل: النموذج يرسل قيمة عربية ثابتة حتى من الموقع الإنجليزي — نعرضها بلغة اللوحة
+const MESSAGE_TYPES: [string, string][] = [
+  ["خدمة", "Service"],
+  ["استفسار عن خدمة", "Service inquiry"],
+  ["مقترح", "Suggestion"],
+  ["حماية المستفيد", "Beneficiary Protection"],
+  ["شكوى", "Complaint"],
+];
+export function messageTypeLabel(value: string, en: boolean): string {
+  const v = (value || "").trim();
+  const m = MESSAGE_TYPES.find(([ar, e]) => ar === v || e.toLowerCase() === v.toLowerCase());
+  return m ? (en ? m[1] : m[0]) : value;
+}

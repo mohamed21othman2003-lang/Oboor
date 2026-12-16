@@ -6,6 +6,7 @@ import CustomSelect from "@/components/ui/Select";
 import { type CmsItem, type FieldSchema } from "@/lib/cms/api";
 import { exportSheet } from "@/lib/cms/exportSheet";
 import { useCmsLang } from "@/lib/cms/i18n";
+import { submissionFieldLabel } from "@/lib/cms/fieldLabels";
 import StatCounter from "@/components/cms/StatCounter";
 
 /* ===== جدول طلبات التوظيف (CRM) — ديزاين فقط، نفس البيانات والأكشنز ===== */
@@ -378,7 +379,7 @@ export default function JobApplicationsTable({
                   const isPhone = (f.name.includes("phone") || f.name.includes("whatsapp")) && val0.trim() !== "";
                   return (
                     <div key={f.name} className="rounded-xl bg-surface/50 p-3 ring-1 ring-line">
-                      <p className="text-[11px] font-semibold text-ink-soft">{f.label}</p>
+                      <p className="text-[11px] font-semibold text-ink-soft">{submissionFieldLabel(f.name, f.label, en)}</p>
                       <p className="mt-0.5 break-words text-sm font-medium text-ink">
                         {isLink ? <a href={val0} target="_blank" rel="noopener" className="font-bold text-[#1FA6A8] underline">{t("فتح الملف", "Open File")} ↗</a>
                           : isEmail ? <a href={`mailto:${val0}`} dir="ltr" className="font-bold text-[#0F6C73] underline">{val0}</a>
@@ -392,7 +393,7 @@ export default function JobApplicationsTable({
 
               {boxes.map((f) => (
                 <div key={f.name} className="mx-5 mb-4 rounded-xl bg-surface/50 p-4 ring-1 ring-line">
-                  <p className="mb-2 text-[11px] font-semibold text-ink-soft">{f.label}</p>
+                  <p className="mb-2 text-[11px] font-semibold text-ink-soft">{submissionFieldLabel(f.name, f.label, en)}</p>
                   <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-ink">{v(it, f.name)}</p>
                 </div>
               ))}

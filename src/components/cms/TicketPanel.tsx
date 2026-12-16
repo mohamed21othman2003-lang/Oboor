@@ -233,7 +233,7 @@ function ActivityRow({ a, kind }: { a: Activity; kind: string }) {
     <li className="flex gap-2.5 rounded-lg bg-white px-3 py-2 ring-1 ring-line">
       <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${dot}`} />
       <div className="min-w-0 flex-1">
-        <p className="text-xs text-ink"><b>{a.user_name || t("النظام", "System")}</b> {line}</p>
+        <p className="text-xs text-ink"><b>{a.user_name === "ولي الأمر" ? t("ولي الأمر", "The parent") : a.user_name || t("النظام", "System")}</b> {line}</p>
         {a.text && <p className="mt-1 whitespace-pre-wrap break-words rounded-md bg-surface/60 px-2 py-1.5 text-xs leading-relaxed text-ink">{a.text}</p>}
         <p className="mt-0.5 text-[10px] text-ink-soft">{when(a.created_at, en)}</p>
       </div>

@@ -5,10 +5,10 @@ import Link from "next/link";
 import CustomSelect from "@/components/ui/Select";
 import { type CmsItem } from "@/lib/cms/api";
 import { useCmsLang } from "@/lib/cms/i18n";
-import { branchFilterOptions } from "@/lib/branchesData";
+import { branchDisplay, branchFilterOptions, branchKey } from "@/lib/branchesData";
 import StatCounter from "@/components/cms/StatCounter";
 import TicketPanel, { StatusPill } from "@/components/cms/TicketPanel";
-import { categoryLabel, CATEGORY_LABELS, type Ticket } from "@/lib/cms/tickets";
+import { categoryLabel, CATEGORY_LABELS, messageTypeLabel, type Ticket } from "@/lib/cms/tickets";
 import { useCmsUser } from "@/lib/cms/perms";
 
 const READ_KEY_BASE = "oboor_cms_read_"; // تتبّع الرسائل المقروءة محليًا (لكل متصفّح)
@@ -125,7 +125,7 @@ export default function ContactMessagesView({
     { value: "read", label: t("المقروء أولاً", "Read first") },
     { value: "alpha", label: t("أبجديًا (بالاسم)", "Alphabetical (name)") },
   ];
-  const typeOpts = useMemo(() => [{ value: "", label: t("كل الأنواع", "All types") }, ...uniq(items.map((it) => v(it, "type"))).map((ty) => ({ value: ty, label: ty }))], [items, en]);
+  const typeOpts = useMemo(() => [{ value: "", label: t("كل الأنواع", "All types") }, ...uniq(items.map((it) => v(it, "type"))).map((ty) => ({ value: ty, label: messageTypeLabel(ty, en) }))], [items, en]);
   const statusOpts = [
     { value: "", label: t("كل الحالات", "All statuses") },
     { value: "new", label: t("جديد", "New") },
@@ -150,7 +150,7 @@ export default function ContactMessagesView({
     const now = new Date();
     return items.filter((it) => {
       if (q && !`${v(it, "name")} ${v(it, "message")} ${v(it, "phone")} ${v(it, "ref")}`.toLowerCase().includes(q)) return false;
-      if (branch && v(it, "branch") !== branch) return false;
+      if (branch && branchKey(v(it, "branch")) !== branch) return false;
       if (mtype && v(it, "type") !== mtype) return false;
       if (status && (v(it, "status") || "new") !== status) return false;
       if (owner === "mine" && v(it, "assigned_name") !== (me?.name || "")) return false;
@@ -321,10 +321,10 @@ export default function ContactMessagesView({
                 {/* بطاقات المعلومات */}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <InfoCard icon={I.phone} label={t("الجوال", "Mobile")} value={phone || "—"} ltr />
-                  <InfoCard icon={I.pin} label={t("الفرع", "Branch")} value={v(selected, "branch") || "—"} />
+                  <InfoCard icon={I.pin} label={t("الفرع", "Branch")} value={branchDisplay(v(selected, "branch"), en) || "—"} />
                   {isComplaint
                     ? <InfoCard icon={I.tag} label={t("تصنيف الشكوى", "Category")} value={categoryLabel(v(selected, "category"), en)} />
-                    : <InfoCard icon={I.tag} label={t("نوع الرسالة", "Message type")} value={v(selected, "type") || "—"} />}
+                    : <InfoCard icon={I.tag} label={t("نوع الرسالة", "Message type")} value={messageTypeLabel(v(selected, "type"), en) || "—"} />}
                 </div>
                 {email && <InfoCard icon={I.mail} label={t("البريد", "Email")} value={email} ltr />}
 

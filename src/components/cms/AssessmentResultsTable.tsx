@@ -3,7 +3,7 @@
 import { Fragment, useMemo, useState } from "react";
 import Link from "next/link";
 import CustomSelect from "@/components/ui/Select";
-import { branchFilterOptions } from "@/lib/branchesData";
+import { branchDisplay, branchFilterOptions, branchKey } from "@/lib/branchesData";
 import { assessmentTypeFilterOptions } from "@/lib/assessmentData";
 import { type CmsItem } from "@/lib/cms/api";
 import { exportSheet } from "@/lib/cms/exportSheet";
@@ -115,7 +115,7 @@ export default function AssessmentResultsTable({
       if (follow && (v(it, "status") || "new") !== follow) return false;
       if (atype && v(it, "assessment") !== atype) return false;
       if (sev && v(it, "level") !== sev) return false;
-      if (branch && v(it, "branch") !== branch) return false;
+      if (branch && branchKey(v(it, "branch")) !== branch) return false;
       if (range) {
         const c = new Date(v(it, "created_at"));
         if (isNaN(c.getTime())) return false;
@@ -309,7 +309,7 @@ export default function AssessmentResultsTable({
                                 <Info icon={I.phone} label={t("الجوال", "Phone")} value={phone || "—"} ltr />
                                 <Info icon={I.mail} label={t("البريد الإلكتروني", "Email")} value={email || "—"} ltr />
                                 <Info icon={I.pin} label={t("المدينة", "City")} value={v(it, "city") || "—"} />
-                                <Info icon={I.pin} label={t("الفرع", "Branch")} value={v(it, "branch") || "—"} last />
+                                <Info icon={I.pin} label={t("الفرع", "Branch")} value={branchDisplay(v(it, "branch"), en) || "—"} last />
                               </div>
                               {/* أسئلة التقييم */}
                               <div className="rounded-xl border border-line bg-white p-4">

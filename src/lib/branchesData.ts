@@ -265,10 +265,34 @@ export function branchSelectOptions(source: Branch[]): { value: string; label: s
 
 // خيارات فلتر الفرع في الـCMS: كل الفروع الـ43 القياسية (مجمّعة بالمنطقة)
 // + أي قيمة فرع موجودة في البيانات وغير مدرجة (لتبقى بيانات قديمة قابلة للتصفية).
+// النماذج العامة ترسل اسم الفرع بلغة الزائر (عربي أو إنجليزي)، فنوحّده هنا:
+// branchKey ⇒ الاسم العربي القياسي (للتصفية)، branchDisplay ⇒ الاسم بلغة لوحة التحكم.
+const normBranch = (s: string) => s.replace(/\s+/g, " ").trim();
+let branchIndex: Map<string, { ar: string; en: string }> | null = null;
+function findBranch(name: string): { ar: string; en: string } | undefined {
+  if (!branchIndex) {
+    branchIndex = new Map();
+    ALL_BRANCHES.forEach((b, i) => {
+      const rec = { ar: b.name, en: ALL_BRANCHES_EN[i].name };
+      branchIndex!.set(normBranch(b.name), rec);
+      branchIndex!.set(normBranch(rec.en).toLowerCase(), rec);
+    });
+  }
+  const n = normBranch(name || "");
+  return branchIndex.get(n) || branchIndex.get(n.toLowerCase());
+}
+export function branchKey(name: string): string {
+  return findBranch(name)?.ar ?? name;
+}
+export function branchDisplay(name: string, en: boolean): string {
+  const r = name ? findBranch(name) : undefined;
+  return r ? normBranch(en ? r.en : r.ar) : name;
+}
+
 export function branchFilterOptions(existing: string[], en: boolean): { value: string; label: string; group: string }[] {
-  const canonical = branchSelectOptions(en ? ALL_BRANCHES_EN : ALL_BRANCHES);
+  const canonical = branchSelectOptions(en ? ALL_BRANCHES_EN : ALL_BRANCHES).map((o) => ({ ...o, value: branchKey(o.value) }));
   const known = new Set(canonical.map((o) => o.value));
-  const extra = [...new Set(existing.filter(Boolean))]
+  const extra = [...new Set(existing.filter(Boolean).map(branchKey))]
     .filter((v) => !known.has(v))
     .map((v) => ({ value: v, label: v, group: en ? "Other" : "أخرى" }));
   return [...canonical, ...extra];

@@ -92,3 +92,40 @@ export function pickFieldLabel(lang: "ar" | "en", name: string, arLabel: string)
   if (lang !== "en") return arLabel;
   return fieldLabelEn(name) || arLabel;
 }
+
+// عناوين حقول الطلبات الواردة (التسجيل/التقييم/التوظيف/التواصل) — تُستخدم في نوافذ التفاصيل فقط
+const SUBMISSION_EN: Record<string, string> = {
+  ref: "Reference",
+  name: "Name",
+  phone: "Mobile",
+  email: "Email",
+  branch: "Branch",
+  city: "City",
+  type: "Type",
+  message: "Message",
+  child_name: "Child's name",
+  child_age: "Age",
+  age: "Age",
+  gender: "Gender",
+  parent_name: "Parent / guardian",
+  case_type: "Case type",
+  prev_sessions: "Previous rehabilitation sessions",
+  national_id: "ID number",
+  beneficiary_no: "Beneficiary number",
+  heard_from: "How they heard about Oboor",
+  service: "Requested service",
+  notes: "Notes",
+  assessment: "Assessment type",
+  level: "Severity level",
+  score: "Score",
+  job: "Job",
+  current_role: "Current job title",
+  experience: "Experience",
+  about: "About",
+  cv: "CV",
+  created_at: "Date",
+};
+export function submissionFieldLabel(name: string, arLabel: string, en: boolean): string {
+  if (!en) return arLabel;
+  return SUBMISSION_EN[name] || fieldLabelEn(name) || arLabel;
+}
