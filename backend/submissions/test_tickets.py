@@ -70,6 +70,21 @@ class PublicFormsTests(TestCase):
         self.assertIsNotNone(a.shared_at)
         self.assertEqual(RequestActivity.objects.filter(kind="assessment", action="shared").count(), 1)
 
+    def test_repeated_assessment_returns_original_ref_and_token(self):
+        body = {"assessment": "تقييم", "parent_name": "أم سلمى", "phone": "0500000013", "branch": "فرع أ", "score": 4, "level": "low"}
+        first = self.c.post("/api/assessment/", body, format="json")
+        again = self.c.post("/api/assessment/", body, format="json")
+        self.assertEqual(again.status_code, 409)  # لا تُخزَّن نسخة ثانية
+        self.assertEqual(again.data["ref"], first.data["ref"])
+        self.assertEqual(again.data["share_token"], first.data["share_token"])
+        self.assertEqual(AssessmentResult.objects.filter(phone="0500000013").count(), 1)
+        # التكرار في الرسائل لا يكشف أي بيانات إضافية
+        m = {"name": "س", "phone": "0500000014", "type": "خدمة", "message": "x"}
+        self.c.post("/api/contact/", m, format="json")
+        dup = self.c.post("/api/contact/", m, format="json")
+        self.assertEqual(dup.status_code, 409)
+        self.assertNotIn("ref", dup.data)
+
 
 class TicketTests(TestCase):
     def setUp(self):

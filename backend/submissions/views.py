@@ -65,6 +65,11 @@ class AssessmentCreate(DuplicateGuardMixin, generics.CreateAPIView):
                     "email", "child_name", "age", "gender", "city", "branch",
                     "score", "level"]
 
+    def duplicate_extra(self, existing):
+        # ولي الأمر أعاد نفس التقييم بنفس الإجابات: نرجّع رقم النتيجة الأصلية ورمز مشاركتها
+        # حتى يظهر له الرقم المرجعي ويُسجَّل «تمت المشاركة» عند ضغطه زر واتساب.
+        return {"ref": existing.ref, "share_token": existing.share_token}
+
 
 class CareerCreate(DuplicateGuardMixin, generics.CreateAPIView):
     queryset = JobApplication.objects.all()

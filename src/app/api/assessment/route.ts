@@ -20,6 +20,8 @@ export async function POST(req: Request) {
       parent_name: parentName, phone, email: body.email || "", child_name: body.childName || "",
       age: body.age || "", gender: body.gender || "", city: body.city || "", branch: body.branch || "",
     });
+    // نفس التقييم بنفس الإجابات أُرسل من قبل ⇒ نعيد استخدام النتيجة الأصلية (رقمها ورمز مشاركتها)
+    if (outcome === "duplicate" && res?.ref) return NextResponse.json({ ok: true, ref: res.ref, shareToken: res.share_token || "" });
     if (outcome === "duplicate") return NextResponse.json({ ok: false, duplicate: true, error: "تم إرسال هذا الطلب مسبقاً بالفعل." }, { status: 409 });
     if (outcome === "ok") return NextResponse.json({ ok: true, ref: res.ref || "", shareToken: res.share_token || "" });
     const entry = await addSubmission("assessment", body);

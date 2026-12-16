@@ -15,6 +15,10 @@ class DuplicateGuardMixin:
 
     dedup_fields: list[str] = []
 
+    def duplicate_extra(self, existing):
+        """بيانات إضافية تُرجَع مع 409 (افتراضيًا لا شيء)."""
+        return {}
+
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -27,9 +31,10 @@ class DuplicateGuardMixin:
             for f in self.dedup_fields:
                 val = data.get(f, "")
                 filters[f] = "" if val is None else val
-            if self.get_queryset().filter(**filters).exists():
+            existing = self.get_queryset().filter(**filters).order_by("-pk").first()
+            if existing is not None:
                 return Response(
-                    {"code": "duplicate", "detail": DUPLICATE_MESSAGE},
+                    {"code": "duplicate", "detail": DUPLICATE_MESSAGE, **self.duplicate_extra(existing)},
                     status=status.HTTP_409_CONFLICT,
                 )
 
