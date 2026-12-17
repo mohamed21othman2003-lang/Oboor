@@ -39,6 +39,18 @@ function genPassword() {
   return `oboor${digits}`;
 }
 
+// نسخ للحافظة، مع بديل للمتصفحات التي لا تتيح navigator.clipboard
+async function copyText(text: string): Promise<boolean> {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* نجرّب البديل */ }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove(); return ok;
+  } catch { return false; }
+}
+
 export default function UsersPage() {
   const { lang } = useCmsLang();
   const en = lang === "en";
@@ -49,6 +61,7 @@ export default function UsersPage() {
   const [saving, setSaving] = useState(false);
   const [formErr, setFormErr] = useState("");
   const [shownPw, setShownPw] = useState<{ username: string; password: string } | null>(null);
+  const [copied, setCopied] = useState(false);
   const [q, setQ] = useState("");
 
   const load = () => cmsFetch<Payload>("/cms/users/").then(setData).catch((e) => setErr(e.message));
@@ -88,7 +101,8 @@ export default function UsersPage() {
         body.username = form.username;
         await cmsFetch("/cms/users/", { method: "POST", body: JSON.stringify(body) });
       }
-      if (form.password) setShownPw({ username: form.username, password: form.password });
+      // يُعرض اسم المستخدم كما يُحفظ فعلياً (الخادم يزيل المسافات ويحوّله لحروف صغيرة)
+      if (form.password) { setCopied(false); setShownPw({ username: form.username.trim().toLowerCase(), password: form.password }); }
       setForm(null);
       load();
     } catch (e) {
@@ -127,7 +141,13 @@ export default function UsersPage() {
       {shownPw && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-emerald-200">
           <span>{t("تم الحفظ. بلّغ الموظف ببيانات دخوله (تظهر مرة واحدة):", "Saved. Share these sign-in details with the employee (shown once):")} <b dir="ltr">{shownPw.username}</b> · <b dir="ltr" className="font-mono">{shownPw.password}</b></span>
-          <button onClick={() => setShownPw(null)} className="rounded-lg bg-white px-3 py-1 text-xs font-bold ring-1 ring-emerald-200">{t("تم", "Done")}</button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={async () => { if (await copyText(shownPw.password)) { setCopied(true); setTimeout(() => setCopied(false), 2000); } }}
+              className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-bold text-white transition-colors hover:bg-emerald-700"
+            >{copied ? t("تم النسخ ✓", "Copied ✓") : t("نسخ كلمة المرور", "Copy password")}</button>
+            <button onClick={() => setShownPw(null)} className="rounded-lg bg-white px-3 py-1 text-xs font-bold ring-1 ring-emerald-200">{t("تم", "Done")}</button>
+          </div>
         </div>
       )}
       {err && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{err}</p>}
