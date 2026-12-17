@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { clearToken, getToken, getMe, type CmsUser } from "@/lib/cms/api";
 import { canOpen, storeUser } from "@/lib/cms/perms";
 import { useCmsLang, type CmsLang } from "@/lib/cms/i18n";
+import { useHashScroll } from "@/lib/cms/hashScroll";
 
 type NavItem = { label: string; label_en: string; href: string; icon: keyof typeof ICONS; newTab?: boolean };
 type NavGroup = { title: string; title_en: string; items: NavItem[] };
@@ -75,6 +76,10 @@ function guideAnchor(pathname: string): string {
     ["/cms/settings", "settings"],
     ["/cms/contact", "site-contact"],
     ["/cms/assessment", "site-assessment"],
+    ["/cms/submissions/complaint", "complaints"],
+    ["/cms/submissions/contact", "tickets"],
+    ["/cms/submissions/assessment", "assessment-followup"],
+    ["/cms/submissions/admission", "admission-requests"],
     ["/cms/submissions", "submissions"],
     ["/cms/account", "account"],
     ["/cms/users", "users"],
@@ -87,6 +92,8 @@ function guideAnchor(pathname: string): string {
 export default function CmsShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  // روابط مباشرة لأقسام الصفحات (/cms/account#email-settings): نمرّر للقسم بعد تحميل محتواه
+  useHashScroll(true, pathname);
   const { lang, dir, setLang } = useCmsLang();
   const en = lang === "en";
   const t = (ar: string, e: string) => (en ? e : ar);
@@ -97,7 +104,7 @@ export default function CmsShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!getToken()) {
-      router.replace("/cms/login");
+      router.replace(`/cms/login?next=${encodeURIComponent(window.location.pathname + window.location.search + window.location.hash)}`); // يرجع لنفس القسم بعد الدخول
       return;
     }
     try {

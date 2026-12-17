@@ -2,12 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCmsLang } from "@/lib/cms/i18n";
 import { getMe, getToken } from "@/lib/cms/api";
 import { GUIDE, guideForRole, type GuideRole, type GuideShot, type GuideSection } from "@/lib/cms/guideContent";
 import { storeUser, useCmsUser } from "@/lib/cms/perms";
+import { useHashScroll } from "@/lib/cms/hashScroll";
 
 // عنوان ووصف الدليل حسب فريق المستخدم (كل فريق يرى دليلًا مخصّصًا له)
 const ROLE_HERO: Record<GuideRole, { ar: string; en: string; dar: string; den: string }> = {
@@ -58,8 +59,10 @@ function renderRich(text: string): React.ReactNode {
     if (m.index > last) nodes.push(text.slice(last, m.index));
     if (m[1] !== undefined) {
       const [, label, url] = m;
+      // رابط لقسم آخر داخل الدليل نفسه (#id) يُفتح في نفس الصفحة؛ غيره في تبويب جديد
+      const inPage = url.startsWith("#");
       nodes.push(
-        <a key={i++} href={url} target="_blank" rel="noopener noreferrer"
+        <a key={i++} href={url} {...(inPage ? {} : { target: "_blank", rel: "noopener noreferrer" })}
            className="font-bold text-[#0F6C73] underline decoration-[#1FA6A8]/40 underline-offset-2 transition-colors hover:text-[#1FA6A8] hover:decoration-[#1FA6A8]">
           {label}
           <svg className="inline-block ms-0.5 mb-0.5 h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><path d="M15 3h6v6M10 14 21 3" /></svg>
@@ -143,11 +146,15 @@ export default function GuidePage() {
   // حماية: الدليل مخصّص للمشرفين — لو المستخدم غير مسجّل الدخول في الـCMS
   // نحوّله لصفحة تسجيل الدخول (ونرجّعه للدليل بعد الدخول عبر next).
   useEffect(() => {
-    if (!getToken()) { router.replace("/cms/login?next=/cms/guide"); return; }
+    // نحتفظ بالقسم المطلوب (#id) عبر شاشة الدخول حتى يصل المستخدم إليه مباشرة بعد الدخول
+    if (!getToken()) { router.replace(`/cms/login?next=${encodeURIComponent(`/cms/guide${window.location.hash}`)}`); return; }
     setAuthed(true);
     // تحديث فريق المستخدم من السيرفر حتى يظهر الدليل الصحيح لفريقه
     getMe().then(({ user: fresh }) => { if (fresh?.role) storeUser(fresh); }).catch(() => {});
   }, [router]);
+
+  // فتح الدليل على قسم محدّد (/cms/guide#smtp): ننتظر رسم المحتوى بعد التحقّق ثم نمرّر إليه
+  useHashScroll(authed, guide);
 
   // تصفية الأقسام حسب البحث
   const filtered = useMemo(() => {
@@ -357,7 +364,7 @@ export default function GuidePage() {
                             const raw = en ? step.en : step.ar;
                             const tc = toneOf(raw) ? TONE[toneOf(raw)!] : null;
                             return (
-                            <li key={i} className={`guide-step group rounded-2xl p-4 shadow-sm ring-1 transition-all hover:shadow-md sm:p-5 print:p-3 print:shadow-none ${tc ? tc.box : "bg-white ring-[#e6eff0] hover:ring-[#1FA6A8]/30"}`}>
+                            <li key={i} id={step.id} className={`guide-step group scroll-mt-28 rounded-2xl p-4 shadow-sm ring-1 transition-all hover:shadow-md sm:p-5 print:p-3 print:shadow-none ${tc ? tc.box : "bg-white ring-[#e6eff0] hover:ring-[#1FA6A8]/30"}`}>
                               <div className="flex gap-3">
                                 <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${tc ? tc.badge : "bg-[#1FA6A8]/12 text-[#0F6C73]"}`}>{tc ? tc.icon : i + 1}</span>
                                 <div className="min-w-0 flex-1">
@@ -419,21 +426,28 @@ export default function GuidePage() {
                       {s.faq && (
                         <div className="mt-4 space-y-3">
                           {s.faq.map((f, i) => (
-                            <details key={i} className="guide-faq group rounded-2xl bg-white shadow-sm ring-1 ring-[#e6eff0] transition-shadow open:shadow-md">
+                            <Fragment key={i}>
+                            {/* نسخة للطباعة فقط: Chrome لا يطبع محتوى <details> المطويّ */}
+                            <div className="hidden break-inside-avoid rounded-2xl bg-white p-3 ring-1 ring-[#e6eff0] print:block">
+                              <p className="text-sm font-bold text-ink">{en ? `? ${f.q_en}` : `؟ ${f.q_ar}`}</p>
+                              <p className="mt-1 text-sm leading-7 text-ink-muted">{renderRich(en ? f.a_en : f.a_ar)}</p>
+                            </div>
+                            <details className="guide-faq group rounded-2xl bg-white shadow-sm ring-1 ring-[#e6eff0] transition-shadow open:shadow-md print:hidden">
                               <summary className="flex cursor-pointer list-none items-center gap-3 p-4 text-sm font-bold text-ink">
                                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#1FA6A8]/12 text-xs font-extrabold text-[#0F6C73]">؟</span>
                                 <span className="flex-1">{en ? f.q_en : f.q_ar}</span>
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-ink-soft transition-transform group-open:rotate-180"><path d="M6 9l6 6 6-6" /></svg>
                               </summary>
-                              <p className="border-t border-[#eef4f5] px-4 py-3 pe-4 ps-[52px] text-sm leading-7 text-ink-muted">{en ? f.a_en : f.a_ar}</p>
+                              <p className="border-t border-[#eef4f5] px-4 py-3 pe-4 ps-[52px] text-sm leading-7 text-ink-muted">{renderRich(en ? f.a_en : f.a_ar)}</p>
                             </details>
+                            </Fragment>
                           ))}
                         </div>
                       )}
 
                       {/* مسرد */}
                       {s.glossary && (
-                        <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+                        <dl className="guide-gloss mt-4 grid gap-3 sm:grid-cols-2">
                           {s.glossary.map((g, i) => (
                             <div key={i} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#e6eff0]">
                               <dt className="flex items-center gap-2 text-sm font-extrabold text-[#0F6C73]">
@@ -546,7 +560,7 @@ function Checklist({ id, items, en, t }: { id: string; items: { ar: string; en: 
       </div>
       <ul className="space-y-1.5">
         {items.map((it, i) => (
-          <li key={i}>
+          <li key={i} className="break-inside-avoid">
             <button onClick={() => toggle(i)} className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-start text-sm transition-colors hover:bg-[#1FA6A8]/8">
               <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 transition-colors ${done[i] ? "border-[#1FA6A8] bg-[#1FA6A8] text-white" : "border-[#cfe0e1] bg-white"}`}>
                 {done[i] && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>}

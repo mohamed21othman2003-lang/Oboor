@@ -88,12 +88,15 @@ select {
   html:has(.guide-cover) { font-size: 12.5px; }
   /* تجنّب قطع بطاقة الخطوة بين صفحتين، وإبقاء العنوان مع ما بعده */
   .guide-step { break-inside: avoid; }
-  article > h3 { break-after: avoid; }
+  article > h3, article > h3 + p { break-after: avoid; }
   /* غلاف الـPDF: صفحة أولى مستقلة */
   .guide-cover { display: block !important; text-align: center; padding-top: 26vh; break-after: page; }
-  /* فتح كل إجابات الأسئلة الشائعة عند الطباعة */
-  details.guide-faq > *:not(summary) { display: block !important; }
-  details.guide-faq svg { display: none; }
+  /* الأسئلة الشائعة تُطبع من نسخة مخصّصة للطباعة (Chrome لا يطبع محتوى <details> المطويّ) */
+  /* المسرد: بطاقات inline-block بدل الشبكة (المتصفح لا يقطع inline-block بين صفحتين أبدًا،
+     بينما صفوف الـgrid كانت تنقسم فتظهر البطاقة نصفها في صفحة ونصفها في التالية) */
+  .guide-gloss { display: block !important; }
+  .guide-gloss > div { box-shadow: 0 0 0 1px #e6eff0 !important; display: inline-block; width: calc(50% - 5px); vertical-align: top; margin-bottom: 10px; break-inside: avoid; }
+  .guide-gloss > div:nth-child(odd) { margin-inline-end: 10px; }
 }
 
 /* Hero slide transition */
@@ -113,3 +116,11 @@ select {
   width: auto !important;
 }
 .oboor-popup .leaflet-popup-content p { margin: 0; }
+
+/* تمييز لحظي للقسم الذي فُتح برابط مباشر (#id) — انظر src/lib/cms/hashScroll.ts */
+@keyframes hash-flash {
+  0%, 55% { outline-color: rgba(31, 166, 168, 0.7); }
+  100% { outline-color: rgba(31, 166, 168, 0); }
+}
+.hash-target { outline: 3px solid rgba(31, 166, 168, 0); outline-offset: 6px; animation: hash-flash 2.4s ease-out; }
+@media (prefers-reduced-motion: reduce) { .hash-target { animation: none; } }

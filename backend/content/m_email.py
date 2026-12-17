@@ -70,8 +70,26 @@ class EmailSettings(models.Model):
             host=self.host,
             port=self.port,
             username=self.username,
-            password=self.password,
+            # كلمة مرور تطبيق Gmail تُعرض بمسافات (xxxx xxxx xxxx xxxx) — المسافات ليست جزءًا منها
+            password=self.password.replace(" ", "") if "gmail" in (self.host or "").lower() else self.password,
             use_tls=(self.security == "tls"),
             use_ssl=(self.security == "ssl"),
             timeout=15,
         )
+
+
+def smtp_error_text(e):
+    """رسالة خطأ مفهومة لفشل الإرسال (بدل نص SMTP الخام مثل «Connection unexpectedly closed»)."""
+    import smtplib
+    import socket
+    raw = str(e) or type(e).__name__
+    if isinstance(e, (smtplib.SMTPAuthenticationError, smtplib.SMTPServerDisconnected)):
+        # Gmail يقطع الاتصال مباشرة عند رفض بيانات الدخول (بدل رسالة «كلمة مرور خاطئة»)
+        return ("رفض خادم البريد تسجيل الدخول — كلمة مرور التطبيق (App Password) غير صحيحة أو أُلغيت. "
+                "أنشئ كلمة مرور تطبيق جديدة من إعدادات حساب Google (الأمان ← كلمات مرور التطبيقات) "
+                f"والصقها هنا ثم احفظ وأعد الاختبار. ({raw})")
+    if isinstance(e, (socket.timeout, TimeoutError, ConnectionRefusedError, socket.gaierror, OSError)) and not isinstance(e, smtplib.SMTPException):
+        return f"تعذّر الاتصال بخادم البريد — تأكّد من عنوان الخادم والمنفذ ونوع التشفير. ({raw})"
+    if isinstance(e, smtplib.SMTPRecipientsRefused):
+        return f"رفض الخادم عنوان المستلم — تأكّد من صحة البريد. ({raw})"
+    return raw

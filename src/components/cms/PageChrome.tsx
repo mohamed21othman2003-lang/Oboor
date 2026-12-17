@@ -403,6 +403,17 @@ export default function PageChrome({ page }: { page: string }) {
   const [edits, setEdits] = useState<Record<number, Record<string, string | string[]>>>({});
   const [open, setOpen] = useState(false);
   const [openBlock, setOpenBlock] = useState<Record<string, boolean>>({});
+  // روابط مباشرة من الدليل: #page-content يفتح هذه اللوحة، و#block-<القسم> يفتحها ويفتح القسم المطلوب
+  useEffect(() => {
+    const sync = () => {
+      const h = decodeURIComponent(window.location.hash.replace(/^#/, ""));
+      if (h === "page-content") setOpen(true);
+      else if (h.startsWith("block-")) { setOpen(true); setOpenBlock((p) => ({ ...p, [h.slice(6)]: true })); }
+    };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<number | null>(null);
   const [addingBlock, setAddingBlock] = useState<string | null>(null);
@@ -507,7 +518,7 @@ export default function PageChrome({ page }: { page: string }) {
   blocks.sort((a, b) => blockRank(a.block) - blockRank(b.block));
 
   return (
-    <div className="rounded-2xl bg-white shadow-sm ring-1 ring-line">
+    <div id="page-content" className="rounded-2xl bg-white shadow-sm ring-1 ring-line">
       <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between gap-3 px-5 py-4 text-start transition-colors hover:bg-surface/60">
         <div className="flex items-center gap-2">
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand/10 text-brand">
@@ -547,7 +558,7 @@ export default function PageChrome({ page }: { page: string }) {
               }
             }
             return (
-            <div key={g.block} className="rounded-xl border border-line">
+            <div key={g.block} id={`block-${g.block}`} className="rounded-xl border border-line">
               <button onClick={() => setOpenBlock((p) => ({ ...p, [g.block]: !isOpen }))} className="flex w-full items-center justify-between gap-3 bg-surface/60 px-4 py-3 text-start transition-colors hover:bg-surface">
                 <span className="flex items-center gap-2">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-[11px] font-bold text-white">{gi + 1}</span>

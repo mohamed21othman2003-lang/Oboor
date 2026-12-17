@@ -289,6 +289,14 @@ export default function CollectionEditor({ type, id }: { type: string; id: strin
     }
   }
 
+  // كل حقل يحمل رابطًا مباشرًا (#field-<اسم الحقل>) حتى يفتحه الدليل مباشرة، مثل /cms/settings#field-whatsapp
+  function anchoredRow(row: Row, i: number) {
+    const el = renderRow(row, i);
+    if (!el) return null;
+    const base = row.f?.base ?? row.ar?.base ?? row.en?.base ?? row.f?.name ?? "";
+    return <div key={i} id={base ? `field-${base}` : undefined} className="rounded-xl">{el}</div>;
+  }
+
   function renderRow(row: Row, i: number) {
     // حقل محتوى اختياري فارغ: نعرضه كزر «+ إضافة» صغير (داخل قسمه) بدل حقل فارغ يزحم المحرّر
     const rowBase = row.f?.base ?? row.ar?.base ?? row.en?.base ?? "";
@@ -492,14 +500,14 @@ export default function CollectionEditor({ type, id }: { type: string; id: strin
               {header}
               {showPreview ? (
                 <div className="lg:grid lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:gap-8 lg:items-start">
-                  <div className="space-y-7">{g.rows.map(renderRow)}</div>
+                  <div className="space-y-7">{g.rows.map(anchoredRow)}</div>
                   <div className="mt-6 lg:mt-0 lg:sticky lg:top-4">
                     <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-soft">{t("كما يظهر في الموقع", "As shown on the site")}</p>
                     <GroupPreview type={type} bases={g.bases} values={values} lang={lang} />
                   </div>
                 </div>
               ) : (
-                <div className="space-y-7">{g.rows.map(renderRow)}</div>
+                <div className="space-y-7">{g.rows.map(anchoredRow)}</div>
               )}
             </div>
           );

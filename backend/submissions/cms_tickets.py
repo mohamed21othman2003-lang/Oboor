@@ -222,7 +222,8 @@ def ticket(request, kind, pk):
             try:
                 _send_reply_email(obj, text)
             except Exception as e:  # نوضّح سبب الفشل للموظف ولا نسجّل ردًا لم يُرسل
-                return Response({"detail": f"تعذّر إرسال البريد: {e}"}, status=502)
+                from content.m_email import smtp_error_text
+                return Response({"detail": f"تعذّر إرسال البريد: {smtp_error_text(e)}"}, status=502)
         extra = {"channel": channel, "channel_label": CHANNELS[channel]}
         if obj.status == STATUS_NEW and kind != "assessment":
             _set_status(obj, STATUS_PROGRESS)  # أول رد ⇒ الطلب «قيد المعالجة» تلقائيًا

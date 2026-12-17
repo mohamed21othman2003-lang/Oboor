@@ -186,7 +186,7 @@ export default function AccountPage() {
       </div>
 
       {/* ===== كرت: معلومات الحساب ===== */}
-      <section className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-[#e6eff0] sm:p-7">
+      <section id="account-info" className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-[#e6eff0] sm:p-7">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1FA6A8]/12 text-[#0F6C73]"><I><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M9 3v1M15 3v1" /><circle cx="12" cy="10" r="2.5" /><path d="M8 16.5a4 4 0 0 1 8 0" /></I></span>
           <div>
@@ -233,7 +233,7 @@ export default function AccountPage() {
       </section>
 
       {/* ===== كرت: تغيير كلمة المرور ===== */}
-      <section className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-[#e6eff0] sm:p-7">
+      <section id="change-password" className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-[#e6eff0] sm:p-7">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1FA6A8]/12 text-[#0F6C73]"><I><rect x="5" y="12" width="14" height="9" rx="2" /><circle cx="12" cy="16.5" r="1.2" /><path d="M8.5 12V9a3.5 3.5 0 0 1 6.4-1.9" /><path d="M15.4 4.2 15 7l-2.7-.5" /></I></span>
           <div>
@@ -262,12 +262,14 @@ export default function AccountPage() {
       </section>
 
       {/* ===== كرت: إعدادات البريد (SMTP) ===== */}
-      {(me?.perms?.settings ?? true) && <section className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-[#e6eff0] sm:p-7">
+      {(me?.perms?.settings ?? true) && <section id="email-settings" className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-[#e6eff0] sm:p-7">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1FA6A8]/12 text-[#0F6C73]"><I><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></I></span>
           <div>
             <h2 className="text-lg font-bold text-ink">{t("إعدادات البريد (SMTP)", "Email Settings (SMTP)")}</h2>
-            <p className="text-sm text-ink-soft">{t("بيانات إيميل الشركة الرسمي لإرسال رسائل النظام (مثل رابط إعادة تعيين كلمة المرور).", "Your official email credentials for sending system messages (like the password-reset link).")}</p>
+            <p className="text-sm text-ink-soft">{t("بيانات إيميل الشركة الرسمي لإرسال رسائل النظام (مثل رابط إعادة تعيين كلمة المرور).", "Your official email credentials for sending system messages (like the password-reset link).")}{" "}
+              <Link href="/cms/guide#smtp-video" target="_blank" rel="noopener" className="font-bold text-[#0F6C73] underline decoration-[#1FA6A8]/40 underline-offset-2 transition-colors hover:text-[#1FA6A8]">{t("شاهد فيديو الإعداد", "Watch the setup video")}</Link>
+            </p>
           </div>
         </div>
         <div className="my-5 h-px w-full bg-[#eef4f5]" />
@@ -342,7 +344,7 @@ export default function AccountPage() {
                   {provider === "gmail" || provider === "outlook"
                     ? t("لا تعرف كيف تحصل على كلمة مرور التطبيق؟ ", "Not sure how to get an App Password? ")
                     : t("لا تعرف من أين تجلب بيانات بريدك؟ ", "Not sure where to find your mail details? ")}
-                  <Link href="/cms/guide#smtp" target="_blank" rel="noopener" className="font-bold text-[#0F6C73] underline decoration-[#1FA6A8]/40 underline-offset-2 transition-colors hover:text-[#1FA6A8]">
+                  <Link href={`/cms/guide#${provider === "gmail" ? "smtp-gmail" : provider === "outlook" ? "smtp-outlook" : "smtp-host"}`} target="_blank" rel="noopener" className="font-bold text-[#0F6C73] underline decoration-[#1FA6A8]/40 underline-offset-2 transition-colors hover:text-[#1FA6A8]">
                     {t("اضغط هنا لعرض الشرح خطوة بخطوة", "Click here for a step-by-step guide")}
                   </Link>
                 </p>
@@ -356,7 +358,9 @@ export default function AccountPage() {
               <div className="sm:col-span-2">
                 <Field label={t("إيميلات التنبيه بالطلبات الجديدة — اختياري", "New-request alert emails — optional")}>
                   <input dir="ltr" value={smtp.notify_emails || ""} onChange={(e) => setSmtpField("notify_emails", e.target.value)} placeholder="name@hdc.com.sa, name2@hdc.com.sa" className={INP} />
-                  <p className="mt-1.5 text-xs text-ink-soft">{t("البريد الرسمي لفريق التقنية أو خدمة العملاء: تصله رسالة تنبيه بالرقم المرجعي لكل رسالة أو شكوى أو طلب تسجيل جديد (دون بيانات العميل). لإضافة أكثر من بريد افصل بينها بفاصلة.", "Your team's official email: gets an alert with the reference of every new message, complaint or registration (no customer details). Several emails? Separate them with commas.")}</p>
+                  <p className="mt-1.5 text-xs text-ink-soft">{t("البريد الرسمي لفريق التقنية أو خدمة العملاء: تصله رسالة تنبيه بالرقم المرجعي لكل رسالة أو شكوى أو طلب تسجيل جديد (دون بيانات العميل). لإضافة أكثر من بريد افصل بينها بفاصلة.", "Your team's official email: gets an alert with the reference of every new message, complaint or registration (no customer details). Several emails? Separate them with commas.")}{" "}
+                    <Link href="/cms/guide#smtp-notify" target="_blank" rel="noopener" className="font-bold text-[#0F6C73] underline decoration-[#1FA6A8]/40 underline-offset-2 transition-colors hover:text-[#1FA6A8]">{t("متى تصل التنبيهات؟", "When do alerts arrive?")}</Link>
+                  </p>
                 </Field>
               </div>
             </div>
@@ -382,6 +386,11 @@ export default function AccountPage() {
                 </button>
               </div>
               {testNote && <div className="mt-3"><Note ok={testNote.ok}>{testNote.msg}</Note></div>}
+              {testNote && !testNote.ok && (
+                <p className="mt-2 text-xs text-ink-soft">
+                  <Link href="/cms/guide#smtp-errors" target="_blank" rel="noopener" className="font-bold text-[#0F6C73] underline decoration-[#1FA6A8]/40 underline-offset-2 transition-colors hover:text-[#1FA6A8]">{t("اعرف سبب الخطأ وطريقة حلّه خطوة بخطوة", "See what this error means and how to fix it")}</Link>
+                </p>
+              )}
             </div>
           </form>
         )}

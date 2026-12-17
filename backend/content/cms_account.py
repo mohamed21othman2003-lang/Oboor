@@ -219,5 +219,6 @@ def email_settings_test(request):
         )
         msg.send(fail_silently=False)
     except Exception as e:
-        return _err(f"فشل الإرسال: {e}", status.HTTP_400_BAD_REQUEST)
+        from content.m_email import smtp_error_text
+        return _err(f"فشل الإرسال: {smtp_error_text(e)}", status.HTTP_400_BAD_REQUEST)
     return Response({"detail": f"تم إرسال رسالة تجريبية إلى {to} بنجاح."})
