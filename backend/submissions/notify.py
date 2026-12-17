@@ -5,6 +5,7 @@
 """
 import logging
 import threading
+from urllib.parse import quote
 
 from django.conf import settings
 
@@ -38,13 +39,23 @@ def notify_new(kind, obj):
         title = TITLES.get(kind, "طلب جديد")
         who = getattr(obj, "name", "") or getattr(obj, "parent_name", "")
         base = getattr(settings, "FRONTEND_URL", "").rstrip("/")
-        body = (
-            f"{title} على موقع عبور.\n\n"
-            f"الرقم المرجعي: {obj.ref}\n"
-            f"الاسم: {who}\n"
-            f"الفرع: {getattr(obj, 'branch', '') or '-'}\n\n"
-            f"لمتابعته افتح لوحة التحكم: {base}/cms/submissions/{PATHS.get(kind, kind)}\n"
-        )
+        lines = [
+            f"{title} على موقع عبور.",
+            "",
+            f"الرقم المرجعي: {obj.ref}",
+            f"الاسم: {who}",
+            f"الفرع: {getattr(obj, 'branch', '') or '-'}",
+        ]
+        # نوع الرسالة كما اختاره الزائر (خدمة / مقترح / حماية المستفيد) — لا يكشف بيانات شخصية
+        if kind in ("contact", "complaint") and getattr(obj, "type", ""):
+            lines.append(f"نوع الرسالة: {obj.type}")
+        # تصنيف الشكوى تحدّده خدمة العملاء من اللوحة؛ يظهر هنا فقط إن كان محدّدًا
+        if kind == "complaint" and getattr(obj, "category", ""):
+            lines.append(f"التصنيف: {obj.get_category_display()}")
+        # الرابط يفتح هذا الطلب نفسه مباشرةً (لا القائمة كلها)
+        link = f"{base}/cms/submissions/{PATHS.get(kind, kind)}?ref={quote(obj.ref)}"
+        lines += ["", f"لفتحه مباشرةً في لوحة التحكم: {link}", ""]
+        body = "\n".join(lines)
         # بيانات العميل الحساسة (الجوال/نص الرسالة) لا تُرسل بالإيميل — تُعرض داخل اللوحة فقط
         if getattr(settings, "TESTING_NO_THREADS", False):
             _send(f"{title} — {obj.ref}", body, recipients)

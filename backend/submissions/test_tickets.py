@@ -212,3 +212,34 @@ class UsersApiTests(TestCase):
         self.assertEqual(list(u.groups.values_list("name", flat=True)), ["marketing"])
         # لا يوقف نفسه
         self.assertEqual(c.patch(f"/api/cms/users/{self.it.pk}/", {"is_active": False}, format="json").status_code, 400)
+
+
+class NotifyEmailTests(TestCase):
+    """تنبيه الإيميل: رقم مرجعي + نوع الرسالة + رابط يفتح الطلب نفسه — دون الجوال أو نص الشكوى."""
+
+    def test_complaint_alert_has_type_and_direct_link_without_private_data(self):
+        from unittest import mock
+
+        from django.core import mail
+        from django.test import override_settings
+
+        from content.m_email import EmailSettings
+
+        cfg = EmailSettings.load()
+        cfg.enabled, cfg.host, cfg.username, cfg.password = True, "smtp.example.com", "info@example.com", "x"
+        cfg.notify_emails = "cs@example.com"
+        cfg.save()
+        locmem = mail.get_connection("django.core.mail.backends.locmem.EmailBackend")
+        with override_settings(TESTING_NO_THREADS=True, FRONTEND_URL="https://site.test"), \
+                mock.patch.object(EmailSettings, "build_connection", return_value=locmem):
+            r = APIClient().post("/api/contact/", {"name": "سارة", "phone": "0500000009", "branch": "فرع أ",
+                                                    "type": "حماية المستفيد", "message": "نص سري للشكوى"}, format="json")
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(len(mail.outbox), 1)
+        body = mail.outbox[0].body
+        ref = r.data["ref"]
+        self.assertIn(f"https://site.test/cms/submissions/complaint?ref={ref}", body)
+        self.assertIn("نوع الرسالة: حماية المستفيد", body)
+        self.assertNotIn("التصنيف", body)  # لم تُصنَّف بعد
+        self.assertNotIn("نص سري", body)
+        self.assertNotIn("0500000009", body)

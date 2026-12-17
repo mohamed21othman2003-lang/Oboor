@@ -1,7 +1,7 @@
 "use client";
 
 // نظام متابعة الطلبات (تذاكر) — رسائل التواصل، الشكاوى، طلبات التسجيل، نتائج التقييم.
-import { cmsFetch } from "@/lib/cms/api";
+import { cmsFetch, type CmsItem } from "@/lib/cms/api";
 
 export type TicketKind = "contact" | "complaint" | "admission" | "assessment";
 export type Choice = { value: string; label: string };
@@ -119,4 +119,12 @@ export function messageTypeLabel(value: string, en: boolean): string {
   const v = (value || "").trim();
   const m = MESSAGE_TYPES.find(([ar, e]) => ar === v || e.toLowerCase() === v.toLowerCase());
   return m ? (en ? m[1] : m[0]) : value;
+}
+
+// رابط مباشر لطلب بعينه (من إيميل التنبيه): /cms/submissions/complaint?ref=CMP-00003
+export function itemFromRefParam(items: CmsItem[]): CmsItem | undefined {
+  if (typeof window === "undefined") return undefined;
+  const ref = new URLSearchParams(window.location.search).get("ref")?.trim().toUpperCase();
+  if (!ref) return undefined;
+  return items.find((it) => String(it["ref"] ?? "").toUpperCase() === ref);
 }

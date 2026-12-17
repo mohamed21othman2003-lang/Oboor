@@ -10,7 +10,7 @@ import StatCounter from "@/components/cms/StatCounter";
 import StatChips from "@/components/cms/StatChips";
 import FilterBar from "@/components/cms/FilterBar";
 import TicketPanel, { StatusPill } from "@/components/cms/TicketPanel";
-import { categoryLabel, CATEGORY_LABELS, messageTypeLabel, ticketAction, type Ticket } from "@/lib/cms/tickets";
+import { categoryLabel, CATEGORY_LABELS, itemFromRefParam, messageTypeLabel, ticketAction, type Ticket } from "@/lib/cms/tickets";
 import { useCmsUser } from "@/lib/cms/perms";
 import { toLatinDigits, waNumber } from "@/lib/validate";
 
@@ -108,16 +108,27 @@ export default function ContactMessagesView({
   const [owner, setOwner] = useState("");
   const [category, setCategory] = useState("");
   const [visible, setVisible] = useState(10);
-  const [selId, setSelId] = useState<number | null>(items[0]?.id ?? null);
+  // ?ref=CMP-00003 (رابط إيميل التنبيه) يفتح هذا الطلب مباشرة — حتى لو كان مؤرشفًا
+  const [deep] = useState(() => itemFromRefParam(items));
+  const [selId, setSelId] = useState<number | null>(deep?.id ?? items[0]?.id ?? null);
   const [copied, setCopied] = useState(false);
   // الأرشفة: المؤرشف يختفي من القائمة الافتراضية ويظهر من «فلاتر إضافية ← المؤرشفة»
-  const [archived, setArchived] = useState("");
+  const [archived, setArchived] = useState(deep && isArchived(deep) ? "archived" : "");
   const [moreOpen, setMoreOpen] = useState(false);
   const [archiving, setArchiving] = useState(false);
   const [panelRev, setPanelRev] = useState(0);
 
   // الرسائل المقروءة (محليًا) — للترتيب حسب مقروء/غير مقروء
   const [readIds, setReadIds] = useState<Set<number>>(new Set());
+  // على الجوال التفاصيل أسفل القائمة: ننزل لها مباشرة عند فتح طلب برابط مباشر
+  useEffect(() => {
+    if (!deep || window.innerWidth >= 1024) return;
+    const id = setTimeout(() => {
+      const el = document.getElementById("ticket-detail");
+      if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 80 }); // أسفل الشريط العلوي الثابت
+    }, 300);
+    return () => clearTimeout(id);
+  }, [deep]);
   useEffect(() => { try { setReadIds(new Set(JSON.parse(localStorage.getItem(READ_KEY) || "[]"))); } catch {} }, []);
   useEffect(() => {
     if (selId == null) return;
@@ -324,7 +335,7 @@ export default function ContactMessagesView({
         </div>
 
         {/* تفاصيل الرسالة (يمين على الديسكتوب) */}
-        <div className="rounded-2xl border border-line bg-white p-5 shadow-sm lg:order-1">
+        <div id="ticket-detail" className="rounded-2xl border border-line bg-white p-5 shadow-sm lg:order-1">
           {!selected ? (
             <div className="flex h-full min-h-[300px] flex-col items-center justify-center text-center text-ink-soft">
               <span className="mb-2 text-[#1FA6A8]/40">{I.inbox}</span>

@@ -14,7 +14,7 @@ import StatChips from "@/components/cms/StatChips";
 import FilterBar from "@/components/cms/FilterBar";
 import { toLatinDigits, waNumber } from "@/lib/validate";
 import TicketPanel, { StatusPill } from "@/components/cms/TicketPanel";
-import { statusLabel, type Ticket } from "@/lib/cms/tickets";
+import { itemFromRefParam, statusLabel, type Ticket } from "@/lib/cms/tickets";
 import { useCmsUser } from "@/lib/cms/perms";
 
 /* ===== جدول إدارة طلبات الالتحاق (شكل CRM) — ديزاين فقط، نفس البيانات والأكشنز ===== */
@@ -95,7 +95,8 @@ export default function SubmissionsTable({
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [menu, setMenu] = useState<number | null>(null);
   const [copied, setCopied] = useState<number | null>(null);
-  const [viewing, setViewing] = useState<CmsItem | null>(null);
+  // ?ref=REG-00012 (رابط إيميل التنبيه) يفتح تفاصيل هذا الطلب مباشرة
+  const [viewing, setViewing] = useState<CmsItem | null>(() => itemFromRefParam(items) ?? null);
   const [status, setStatus] = useState("");
   const [owner, setOwner] = useState("");
   const me = useCmsUser();
