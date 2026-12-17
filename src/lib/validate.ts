@@ -1,7 +1,7 @@
 import { pick, type Locale } from "@/i18n/config";
 
 // تحويل الأرقام العربية-الهندية (٠-٩ و ۰-۹) إلى لاتينية
-const toLatinDigits = (s: string) =>
+export const toLatinDigits = (s: string) =>
   s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06F0));
 
@@ -21,6 +21,15 @@ export function phoneInput(v: string): string {
   return (plus ? "+" : "") + d.slice(0, max);
 }
 export const PHONE_MAX_LENGTH = 14;
+// رقم الجوال بصيغة واتساب الدولية (9665XXXXXXXX) — يقبل الأرقام العربية والصيغ المحلية؛
+// يرجّع "" لو الرقم فاضي (عشان يختفي زر واتساب بدل ما يفتح رابط غلط).
+export function waNumber(raw: string): string {
+  const d = toLatinDigits(raw || "").replace(/\D/g, "").replace(/^00/, "");
+  if (!d) return "";
+  if (/^05\d{8}$/.test(d)) return `966${d.slice(1)}`;
+  if (/^5\d{8}$/.test(d)) return `966${d}`;
+  return d;
+}
 
 // الاسم الكامل: حروف فقط (بدون أرقام) + كلمتان على الأقل
 export function validateName(v: string, locale: Locale): string {

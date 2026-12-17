@@ -4,6 +4,9 @@ import { Fragment, useMemo, useState } from "react";
 import Link from "next/link";
 import CustomSelect from "@/components/ui/Select";
 import { branchDisplay, branchFilterOptions, branchKey } from "@/lib/branchesData";
+import FilterBar from "@/components/cms/FilterBar";
+import StatChips from "@/components/cms/StatChips";
+import { toLatinDigits, waNumber } from "@/lib/validate";
 import { assessmentTypeFilterOptions } from "@/lib/assessmentData";
 import { type CmsItem } from "@/lib/cms/api";
 import { exportSheet } from "@/lib/cms/exportSheet";
@@ -25,16 +28,16 @@ function stamp(iso: string, en = false): { date: string; time: string } {
 }
 const uniq = (a: string[]) => [...new Set(a.filter(Boolean))];
 
-// مستوى الحالة: خفيف (أخضر) · متوسط (برتقالي) · شديد (أحمر)
+// مستوى الحالة — نفس كلمات صفحة النتيجة التي يراها ولي الأمر: منخفض (أخضر) · متوسط (برتقالي) · مرتفع (أحمر)
 const LEVEL: Record<string, { label: string; dot: string }> = {
-  low: { label: "خفيف", dot: "#27ae60" },
+  low: { label: "منخفض", dot: "#27ae60" },
   medium: { label: "متوسط", dot: "#f39c12" },
-  high: { label: "شديد", dot: "#e74c3c" },
+  high: { label: "مرتفع", dot: "#e74c3c" },
 };
 const LEVEL_EN: Record<string, string> = {
-  low: "Mild",
-  medium: "Moderate",
-  high: "Severe",
+  low: "Low",
+  medium: "Medium",
+  high: "High",
 };
 const levelInfo = (l: string, en = false) => {
   const base = LEVEL[l];
@@ -66,6 +69,11 @@ const I = {
   phone: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2 4.2 2 2 0 0 1 4 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.8 2z" /></svg>,
   pin: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>,
   msg: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>,
+  eye: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" /></svg>,
+  share: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" /></svg>,
+  clockL: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>,
+  calL: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18M9 15l2 2 4-4" /></svg>,
+  sort: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5h10M11 9h7M11 13h4M3 17l3 3 3-3M6 20V4" /></svg>,
 };
 
 export default function AssessmentResultsTable({
@@ -91,12 +99,12 @@ export default function AssessmentResultsTable({
   // مؤشر «تمت المشاركة» + حالة المتابعة (حجز الموعد)
   const [shareF, setShareF] = useState("");
   const [follow, setFollow] = useState("");
-  const shareOpts = [{ value: "", label: t("الكل (مشاركة)", "All (sharing)") }, { value: "shared", label: t("تمت المشاركة", "Shared") }, { value: "not", label: t("لم تتم المشاركة", "Not shared") }];
   const followOpts = [{ value: "", label: t("كل حالات المتابعة", "All follow-up") }, ...["new", "contacted", "booked", "not_booked"].map((x) => ({ value: x, label: statusLabel("assessment", x, en) }))];
   const shareCounts = useMemo(() => {
     let shared = 0, booked = 0;
-    for (const it of items) { if (v(it, "shared_at")) shared++; if (v(it, "status") === "booked") booked++; }
-    return { shared, not: items.length - shared, booked };
+    let n = 0;
+    for (const it of items) { if (v(it, "archived_at")) continue; n++; if (v(it, "shared_at")) shared++; if (v(it, "status") === "booked") booked++; }
+    return { total: n, shared, not: n - shared, booked };
   }, [items]);
   const patchFromTicket = (tk: Ticket) => onPatch?.(tk.id, { status: tk.status, assigned_to: tk.assigned_to, assigned_name: tk.assigned_name, closed_at: tk.closed_at, shared_at: tk.shared_at } as Partial<CmsItem>);
 
@@ -109,7 +117,8 @@ export default function AssessmentResultsTable({
     const q = query.trim().toLowerCase();
     const now = new Date();
     return items.filter((it) => {
-      if (q && !`${v(it, "child_name")} ${v(it, "parent_name")} ${v(it, "ref")} ${v(it, "phone")}`.toLowerCase().includes(q)) return false;
+      if (v(it, "archived_at")) return false; // المؤرشف لا يظهر في القائمة
+      if (q && !`${v(it, "child_name")} ${v(it, "parent_name")} ${v(it, "ref")} ${toLatinDigits(v(it, "phone"))}`.toLowerCase().includes(toLatinDigits(q))) return false;
       if (shareF === "shared" && !v(it, "shared_at")) return false;
       if (shareF === "not" && v(it, "shared_at")) return false;
       if (follow && (v(it, "status") || "new") !== follow) return false;
@@ -134,6 +143,10 @@ export default function AssessmentResultsTable({
   const pageItems = filtered.slice(startIdx, startIdx + perPage);
 
   const resetFilters = () => { setQuery(""); setAtype(""); setSev(""); setRange(""); setBranch(""); setShareF(""); setFollow(""); setPage(1); };
+  const extraCount = [range, atype, follow].filter(Boolean).length;
+  const activeCount = [sev, branch].filter(Boolean).length + extraCount;
+  // بطاقة المؤشر: ضغطها يفلتر، وضغطها مرة ثانية يلغي الفلتر
+  const pickCard = (sf: string, fl: string) => onFilter(() => { if (shareF === sf && follow === fl) { setShareF(""); setFollow(""); } else { setShareF(sf); setFollow(fl); } });
   const onFilter = (fn: () => void) => { fn(); setPage(1); };
   const del = async (id: number) => { setMenu(null); if (!confirm(t("حذف هذه النتيجة نهائياً؟", "Delete this result permanently?"))) return; await onDelete(id); };
 
@@ -142,7 +155,7 @@ export default function AssessmentResultsTable({
     const cols: [string, (it: CmsItem) => string][] = [
       [t("الطفل", "Child"), (it) => v(it, "child_name")], [t("ولي الأمر", "Parent"), (it) => v(it, "parent_name")], [t("الجوال", "Phone"), (it) => v(it, "phone")],
       [t("نوع التقييم", "Assessment Type"), (it) => v(it, "assessment")], [t("العمر", "Age"), (it) => v(it, "age")], [t("مستوى الحالة", "Severity Level"), (it) => levelInfo(v(it, "level"), en).label],
-      [t("المدينة", "City"), (it) => v(it, "city")], [t("الفرع", "Branch"), (it) => v(it, "branch")],
+      [t("المنطقة", "Region"), (it) => v(it, "city")], [t("الفرع", "Branch"), (it) => v(it, "branch")],
       [t("الرقم المرجعي", "Reference"), (it) => v(it, "ref")],
       [t("تمت المشاركة", "Shared"), (it) => (v(it, "shared_at") ? t("نعم", "Yes") : t("لا", "No"))],
       [t("حالة المتابعة", "Follow-up"), (it) => statusLabel("assessment", v(it, "status") || "new", en)],
@@ -166,42 +179,54 @@ export default function AssessmentResultsTable({
       <div>
         <Link href="/cms" className="text-xs font-semibold text-[#0F6C73] hover:text-[#1FA6A8]">{t("← لوحة التحكّم", "← Dashboard")}</Link>
         <h1 className="mt-1 text-2xl font-extrabold text-ink">{label}</h1>
-        <p className="mt-1 text-sm text-ink-soft">{t("تابِع من شارك النتيجة مع الفرع لحجز موعد، وتواصل مع من لم يشاركها بعد.", "See who shared their result with the branch to book, and reach out to those who haven't.")}</p>
+        <p className="mt-1 hidden text-sm text-ink-soft md:block">{t("تابِع من شارك النتيجة مع الفرع لحجز موعد، وتواصل مع من لم يشاركها بعد.", "See who shared their result with the branch to book, and reach out to those who haven't.")}</p>
       </div>
 
-      {/* مؤشرات المشاركة — قابلة للضغط للفلترة */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      {/* مؤشرات المشاركة — قابلة للضغط للفلترة (الرقم فوق العنوان + أيقونة، بنفس ألوانها) */}
+      <div className="hidden grid-cols-3 gap-3 md:grid">
         {([
-          ["shared", "", shareCounts.shared, t("شاركوا النتيجة", "Shared the result"), "bg-emerald-50 text-emerald-700 ring-emerald-200"],
-          ["not", "", shareCounts.not, t("لم يشاركوا بعد — تواصل معهم", "Not shared yet — reach out"), "bg-amber-50 text-amber-700 ring-amber-200"],
-          ["", "booked", shareCounts.booked, t("تم حجز موعد", "Appointment booked"), "bg-sky-50 text-sky-700 ring-sky-200"],
-        ] as const).map(([sf, fl, n, lbl, cls]) => {
+          ["shared", "", shareCounts.shared, t("شاركوا النتيجة", "Shared the result"), I.share, "bg-emerald-50 text-emerald-700 ring-emerald-200", "bg-emerald-100", "ring-emerald-500"],
+          ["not", "", shareCounts.not, t("لم يشاركوا بعد — تواصل معهم", "Not shared yet — reach out"), I.clockL, "bg-amber-50 text-amber-700 ring-amber-200", "bg-amber-100", "ring-amber-500"],
+          ["", "booked", shareCounts.booked, t("تم حجز موعد", "Appointment booked"), I.calL, "bg-sky-50 text-sky-700 ring-sky-200", "bg-sky-100", "ring-sky-500"],
+        ] as const).map(([sf, fl, n, lbl, icon, cls, iconBg, activeRing]) => {
           const active = shareF === sf && follow === fl;
           return (
-            <button key={lbl} type="button" onClick={() => onFilter(() => { if (active) { setShareF(""); setFollow(""); } else { setShareF(sf); setFollow(fl); } })} className={`flex items-center justify-between rounded-2xl px-4 py-3 text-start ring-1 transition-shadow hover:shadow-sm ${cls} ${active ? "ring-2" : ""}`}>
-              <span className="text-sm font-bold">{lbl}</span>
-              <span className="text-2xl font-extrabold">{n}</span>
+            <button key={lbl} type="button" onClick={() => pickCard(sf, fl)} aria-pressed={active} className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-start ring-1 transition-shadow hover:shadow-sm ${cls} ${active ? `ring-2 ${activeRing}` : ""}`}>
+              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${iconBg}`}>{icon}</span>
+              <span className="min-w-0">
+                <span className="block text-xl font-extrabold leading-tight">{n}</span>
+                <span className="block text-xs font-bold">{lbl}</span>
+              </span>
             </button>
           );
         })}
       </div>
+      <StatChips items={[
+        { key: "all", label: t("الكل", "All"), value: shareCounts.total, active: !shareF && !follow, onClick: () => onFilter(() => { setShareF(""); setFollow(""); }) },
+        { key: "shared", label: t("شاركوا", "Shared"), value: shareCounts.shared, active: shareF === "shared" && !follow, onClick: () => pickCard("shared", "") },
+        { key: "not", label: t("لم يشاركوا", "Not shared"), value: shareCounts.not, active: shareF === "not" && !follow, onClick: () => pickCard("not", "") },
+        { key: "booked", label: t("تم الحجز", "Booked"), value: shareCounts.booked, active: !shareF && follow === "booked", onClick: () => pickCard("", "booked") },
+      ]} />
 
-      {/* الفلاتر */}
-      <div className="rounded-2xl border border-line bg-white p-3 shadow-sm">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative min-w-[220px] flex-1">
-            <span className="pointer-events-none absolute inset-y-0 start-3 flex items-center text-ink-soft">{I.search}</span>
-            <input value={query} onChange={(e) => onFilter(() => setQuery(e.target.value))} placeholder={t("ابحث عن اسم الطفل أو ولي الأمر…", "Search by child's or parent's name…")} className="w-full rounded-xl border border-line bg-surface/60 py-2.5 pe-3 ps-10 text-sm text-ink outline-none transition-colors placeholder:text-ink-soft focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/20" />
-          </div>
-          <div className="w-[150px]"><CustomSelect value={range} onChange={(x) => onFilter(() => setRange(x))} options={rangeOpts} placeholder={t("كل الوقت", "All Time")} /></div>
-          <div className="w-[160px]"><CustomSelect value={sev} onChange={(x) => onFilter(() => setSev(x))} options={sevOpts} placeholder={t("كل المستويات", "All Levels")} /></div>
-          <div className="w-[170px]"><CustomSelect value={atype} onChange={(x) => onFilter(() => setAtype(x))} options={typeOpts} placeholder={t("كل الأنواع", "All Types")} /></div>
-          <div className="w-[180px]"><CustomSelect value={branch} onChange={(x) => onFilter(() => setBranch(x))} options={branchOpts} placeholder={t("كل الفروع", "All Branches")} /></div>
-          <div className="w-[160px]"><CustomSelect value={shareF} onChange={(x) => onFilter(() => setShareF(x))} options={shareOpts} placeholder={t("الكل (مشاركة)", "All (sharing)")} /></div>
-          <div className="w-[170px]"><CustomSelect value={follow} onChange={(x) => onFilter(() => setFollow(x))} options={followOpts} placeholder={t("كل حالات المتابعة", "All follow-up")} /></div>
-          <button onClick={resetFilters} className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3.5 py-2.5 text-xs font-bold text-ink-soft transition-colors hover:bg-surface">{I.reset} {t("إعادة تعيين", "Reset")}</button>
-        </div>
-      </div>
+      {/* الفلاتر: صف واحد + «فلاتر إضافية» (المشاركة تؤديها البطاقات) */}
+      <FilterBar
+        searchId="assessment-search"
+        query={query}
+        onQuery={(x) => onFilter(() => setQuery(x))}
+        placeholder={t("ابحث باسم الطفل أو ولي الأمر أو الجوال أو الرقم المرجعي…", "Search by child, parent, phone or reference…")}
+        primary={[
+          { key: "level", label: t("مستوى الحالة", "Level"), width: "w-[160px]", node: <CustomSelect value={sev} onChange={(x) => onFilter(() => setSev(x))} options={sevOpts} placeholder={t("كل المستويات", "All Levels")} /> },
+          { key: "branch", label: t("الفرع", "Branch"), width: "w-[180px]", node: <CustomSelect value={branch} onChange={(x) => onFilter(() => setBranch(x))} options={branchOpts} placeholder={t("كل الفروع", "All Branches")} searchable searchPlaceholder={t("ابحث عن فرع…", "Search branches…")} /> },
+        ]}
+        extra={[
+          { key: "range", label: t("الوقت", "Time"), node: <CustomSelect value={range} onChange={(x) => onFilter(() => setRange(x))} options={rangeOpts} placeholder={t("كل الوقت", "All Time")} /> },
+          { key: "type", label: t("نوع التقييم", "Assessment type"), node: <CustomSelect value={atype} onChange={(x) => onFilter(() => setAtype(x))} options={typeOpts} placeholder={t("كل الأنواع", "All Types")} /> },
+          { key: "follow", label: t("حالة المتابعة", "Follow-up status"), node: <CustomSelect value={follow} onChange={(x) => onFilter(() => setFollow(x))} options={followOpts} placeholder={t("كل حالات المتابعة", "All follow-up")} /> },
+        ]}
+        extraCount={extraCount}
+        activeCount={activeCount}
+        onReset={resetFilters}
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm font-semibold text-ink-soft">{t("إجمالي النتائج:", "Total Results:")} <span className="font-extrabold text-[#0F6C73]">{total}</span></p>
@@ -229,9 +254,9 @@ export default function AssessmentResultsTable({
               ) : pageItems.map((it) => {
                 const isOpen = open === it.id;
                 const name = v(it, "child_name") || v(it, "parent_name") || `#${it.id}`;
-                const phone = v(it, "phone");
+                const phone = toLatinDigits(v(it, "phone"));
                 const email = v(it, "email");
-                const wa = phone.replace(/[^\d]/g, "");
+                const wa = waNumber(phone);
                 const s = stamp(v(it, "created_at"), en);
                 const lv = levelInfo(v(it, "level"), en);
                 const answers = answersOf(it);
@@ -242,7 +267,10 @@ export default function AssessmentResultsTable({
                         <div className="flex items-center gap-2.5 text-start">
                           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1FA6A8]/12 text-sm font-extrabold text-[#0F6C73]">{name.charAt(0)}</span>
                           <div className="min-w-0">
-                            <p className="font-bold text-ink">{name}</p>
+                            <p className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-bold text-ink">{name}</span>
+                              {v(it, "ref") && <span dir="ltr" className="whitespace-nowrap rounded-md bg-[#1FA6A8]/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#0F6C73]">{v(it, "ref")}</span>}
+                            </p>
                             {v(it, "parent_name") && <p className="mt-0.5 text-[11px] text-ink-soft">{t("ولي الأمر:", "Parent:")} {v(it, "parent_name")}</p>}
                           </div>
                         </div>
@@ -261,18 +289,13 @@ export default function AssessmentResultsTable({
                         </div>
                       </td>
                       <td className="px-4 py-3.5 text-center text-ink-soft">
-                        <span className="inline-flex flex-col items-start gap-0.5 text-start">
-                          <span className="flex items-center gap-1.5"><span className="text-[#1FA6A8]">{I.cal}</span>{s.date}</span>
-                          {s.time && <span className="flex items-center gap-1.5 text-xs"><span className="text-[#1FA6A8]">{I.clock}</span>{s.time}</span>}
-                        </span>
+                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs"><span className="text-[#1FA6A8]">{I.cal}</span>{s.date}{s.time ? ` · ${s.time}` : ""}</span>
                       </td>
                       <td className="px-4 py-3.5">
                         <div className="flex items-center justify-center gap-1.5">
-                          <button onClick={() => setOpen(isOpen ? null : it.id)} className="inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-bold text-[#0F6C73] transition-colors hover:bg-[#1FA6A8]/10">
-                            {t("عرض التفاصيل", "View Details")} <span className={`transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}>{I.chevron}</span>
-                          </button>
                           {email && <a href={`mailto:${email}`} className={`${actBtn} text-[#1FA6A8] hover:border-[#1FA6A8] hover:bg-[#1FA6A8]/10`} title={t("إيميل", "Email")} aria-label={t("إيميل", "Email")}>{I.mail}</a>}
                           {wa && <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener" className={`${actBtn} text-[#25D366] hover:border-[#25D366] hover:bg-[#25D366]/10`} title={t("واتساب", "WhatsApp")} aria-label={t("واتساب", "WhatsApp")}>{I.wa}</a>}
+                          <button onClick={() => setOpen(isOpen ? null : it.id)} aria-expanded={isOpen} className={`${actBtn} ${isOpen ? "border-[#1FA6A8] bg-[#1FA6A8] text-white" : "text-[#0F6C73] hover:border-[#1FA6A8] hover:bg-[#1FA6A8]/10"}`} title={isOpen ? t("إخفاء التفاصيل", "Hide details") : t("عرض التفاصيل", "View details")} aria-label={isOpen ? t("إخفاء التفاصيل", "Hide details") : t("عرض التفاصيل", "View details")}>{I.eye}</button>
                           {canDel && <div className="relative">
                             <button onClick={() => setMenu(menu === it.id ? null : it.id)} className={`${actBtn} text-ink hover:bg-surface`} title={t("المزيد", "More")} aria-label={t("المزيد", "More")}>{I.more}</button>
                             {menu === it.id && (
@@ -308,7 +331,7 @@ export default function AssessmentResultsTable({
                                 <Info icon={I.user} label={t("ولي الأمر", "Parent")} value={v(it, "parent_name") || "—"} />
                                 <Info icon={I.phone} label={t("الجوال", "Phone")} value={phone || "—"} ltr />
                                 <Info icon={I.mail} label={t("البريد الإلكتروني", "Email")} value={email || "—"} ltr />
-                                <Info icon={I.pin} label={t("المدينة", "City")} value={v(it, "city") || "—"} />
+                                <Info icon={I.pin} label={t("المنطقة", "Region")} value={v(it, "city") || "—"} />
                                 <Info icon={I.pin} label={t("الفرع", "Branch")} value={branchDisplay(v(it, "branch"), en) || "—"} last />
                               </div>
                               {/* أسئلة التقييم */}

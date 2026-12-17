@@ -25,6 +25,8 @@ export default function Select({
   searchable,
   searchPlaceholder = "ابحث…",
   emptyText = "لا توجد نتائج",
+  icon,
+  disabled,
 }: {
   name?: string;
   options: (string | SelectOption)[];
@@ -39,6 +41,9 @@ export default function Select({
   searchable?: boolean;
   searchPlaceholder?: string;
   emptyText?: string;
+  /** أيقونة اختيارية داخل الزر قبل النص (مثال: أيقونة الترتيب) */
+  icon?: React.ReactNode;
+  disabled?: boolean;
 }) {
   const all: SelectOption[] = options.map((o) => (typeof o === "string" ? { value: o, label: o } : o));
   const [query, setQuery] = useState("");
@@ -146,13 +151,15 @@ export default function Select({
         aria-controls={listId}
         aria-activedescendant={open && active >= 0 ? `${listId}-${active}` : undefined}
         aria-invalid={invalid || undefined}
+        disabled={disabled}
         onClick={() => { byMouse.current = false; if (open) setOpen(false); else openList(); }}
         onKeyDown={onKeyDown}
         className={`flex w-full items-center justify-between gap-2 rounded-xl border bg-white px-3 py-2.5 text-start text-sm transition-colors focus:outline-none focus:ring-2 ${
           invalid ? "border-red-400 ring-2 ring-red-100 focus:ring-red-200" : "border-line focus:ring-brand/30"
-        } ${open ? "ring-2 ring-brand/30" : ""} ${className}`}
+        } ${open ? "ring-2 ring-brand/30" : ""} ${disabled ? "cursor-not-allowed bg-surface/60 opacity-70" : ""} ${className}`}
       >
-        <span className={selected ? "text-ink" : "text-ink-soft"}>{selected ? selected.label : placeholder}</span>
+        {icon && <span className="shrink-0 text-[#1FA6A8]">{icon}</span>}
+        <span className={`${icon ? "min-w-0 flex-1 truncate" : ""} ${selected ? "text-ink" : "text-ink-soft"}`}>{selected ? selected.label : placeholder}</span>
         <svg
           width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
           className={`shrink-0 text-ink-muted transition-transform duration-200 ${open ? "rotate-180" : ""}`}

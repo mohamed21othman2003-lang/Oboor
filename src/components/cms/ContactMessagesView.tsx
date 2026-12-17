@@ -5,11 +5,14 @@ import Link from "next/link";
 import CustomSelect from "@/components/ui/Select";
 import { type CmsItem } from "@/lib/cms/api";
 import { useCmsLang } from "@/lib/cms/i18n";
-import { branchDisplay, branchFilterOptions, branchKey } from "@/lib/branchesData";
+import { branchDisplay, branchFilterOptions, branchKey, branchShort } from "@/lib/branchesData";
 import StatCounter from "@/components/cms/StatCounter";
+import StatChips from "@/components/cms/StatChips";
+import FilterBar from "@/components/cms/FilterBar";
 import TicketPanel, { StatusPill } from "@/components/cms/TicketPanel";
-import { categoryLabel, CATEGORY_LABELS, messageTypeLabel, type Ticket } from "@/lib/cms/tickets";
+import { categoryLabel, CATEGORY_LABELS, messageTypeLabel, ticketAction, type Ticket } from "@/lib/cms/tickets";
 import { useCmsUser } from "@/lib/cms/perms";
+import { toLatinDigits, waNumber } from "@/lib/validate";
 
 const READ_KEY_BASE = "oboor_cms_read_"; // تتبّع الرسائل المقروءة محليًا (لكل متصفّح)
 
@@ -45,6 +48,7 @@ function relTime(iso: string, en: boolean): string {
 }
 
 const uniq = (a: string[]) => [...new Set(a.filter(Boolean))];
+const isArchived = (it: CmsItem) => !!it["archived_at"]; // مؤرشف = مخفي من القائمة الحالية
 
 const I = {
   search: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>,
@@ -62,6 +66,9 @@ const I = {
   pin: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>,
   tag: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.6 13.4 12 22l-9-9V3h10z" /><circle cx="7.5" cy="7.5" r="1.5" /></svg>,
   msg: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>,
+  more: <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" /></svg>,
+  archive: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="20" height="5" rx="1" /><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9M10 13h4" /></svg>,
+  unarchive: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="20" height="5" rx="1" /><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9M12 17v-5M9.5 14.5 12 12l2.5 2.5" /></svg>,
 };
 
 export default function ContactMessagesView({
@@ -103,6 +110,11 @@ export default function ContactMessagesView({
   const [visible, setVisible] = useState(10);
   const [selId, setSelId] = useState<number | null>(items[0]?.id ?? null);
   const [copied, setCopied] = useState(false);
+  // الأرشفة: المؤرشف يختفي من القائمة الافتراضية ويظهر من «فلاتر إضافية ← المؤرشفة»
+  const [archived, setArchived] = useState("");
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [archiving, setArchiving] = useState(false);
+  const [panelRev, setPanelRev] = useState(0);
 
   // الرسائل المقروءة (محليًا) — للترتيب حسب مقروء/غير مقروء
   const [readIds, setReadIds] = useState<Set<number>>(new Set());
@@ -126,12 +138,6 @@ export default function ContactMessagesView({
     { value: "alpha", label: t("أبجديًا (بالاسم)", "Alphabetical (name)") },
   ];
   const typeOpts = useMemo(() => [{ value: "", label: t("كل الأنواع", "All types") }, ...uniq(items.map((it) => v(it, "type"))).map((ty) => ({ value: ty, label: messageTypeLabel(ty, en) }))], [items, en]);
-  const statusOpts = [
-    { value: "", label: t("كل الحالات", "All statuses") },
-    { value: "new", label: t("جديد", "New") },
-    { value: "in_progress", label: t("قيد المعالجة", "In progress") },
-    { value: "closed", label: t("مغلق", "Closed") },
-  ];
   const ownerOpts = [
     { value: "", label: t("كل الموظفين", "All staff") },
     { value: "mine", label: t("المسندة لي", "Assigned to me") },
@@ -144,12 +150,17 @@ export default function ContactMessagesView({
     { value: "7", label: t("آخر ٧ أيام", "Last 7 days") },
     { value: "30", label: t("آخر ٣٠ يوم", "Last 30 days") },
   ];
+  const archivedOpts = [
+    { value: "", label: t("الحالية فقط", "Current only") },
+    { value: "archived", label: t("المؤرشفة فقط", "Archived only") },
+  ];
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const now = new Date();
     return items.filter((it) => {
-      if (q && !`${v(it, "name")} ${v(it, "message")} ${v(it, "phone")} ${v(it, "ref")}`.toLowerCase().includes(q)) return false;
+      if (isArchived(it) !== (archived === "archived")) return false;
+      if (q && !`${v(it, "name")} ${v(it, "message")} ${toLatinDigits(v(it, "phone"))} ${v(it, "ref")}`.toLowerCase().includes(toLatinDigits(q))) return false;
       if (branch && branchKey(v(it, "branch")) !== branch) return false;
       if (mtype && v(it, "type") !== mtype) return false;
       if (status && (v(it, "status") || "new") !== status) return false;
@@ -166,12 +177,13 @@ export default function ContactMessagesView({
       }
       return true;
     });
-  }, [items, query, branch, mtype, range, status, owner, category, me]);
+  }, [items, query, branch, mtype, range, status, owner, category, me, archived]);
 
   // عدّادات حسب حالة المتابعة (من نظام التذاكر)
   const counts = useMemo(() => {
-    const c = { total: items.length, new: 0, in_progress: 0, closed: 0 };
-    for (const it of items) {
+    const live = items.filter((it) => !isArchived(it));
+    const c = { total: live.length, new: 0, in_progress: 0, closed: 0 };
+    for (const it of live) {
       const st = (v(it, "status") || "new") as "new" | "in_progress" | "closed";
       if (st in c) c[st]++;
     }
@@ -193,10 +205,29 @@ export default function ContactMessagesView({
   }, [filtered, sort, readIds, en]);
 
   const selected = sorted.find((it) => it.id === selId) || sorted[0] || null;
-  const reset = () => { setQuery(""); setBranch(""); setMtype(""); setRange(""); setSort("newest"); setStatus(""); setOwner(""); setCategory(""); };
+  const reset = () => { setQuery(""); setBranch(""); setMtype(""); setRange(""); setSort("newest"); setStatus(""); setOwner(""); setCategory(""); setArchived(""); };
+  const extraCount = [range, isComplaint ? category : mtype, archived].filter(Boolean).length;
+  const activeCount = [branch, owner, sort !== "newest" ? sort : ""].filter(Boolean).length + extraCount;
+  // أرشفة/استرجاع من قائمة «⋮» (بدل الحذف — التذكرة تبقى سجلًا)
+  const toggleArchive = async () => {
+    if (!selected) return;
+    setMoreOpen(false);
+    const toArchive = !isArchived(selected);
+    if (toArchive && !confirm(t("أرشفة هذه الرسالة؟ ستختفي من القائمة الحالية وتبقى محفوظة في «المؤرشفة».", "Archive this message? It leaves the current list and stays saved under “Archived”."))) return;
+    setArchiving(true);
+    try {
+      const tk = await ticketAction(kind, selected.id, { action: toArchive ? "archive" : "unarchive" });
+      onPatch?.(tk.id, { archived_at: tk.archived_at ?? null } as Partial<CmsItem>);
+      setPanelRev((n) => n + 1);
+    } catch (e) {
+      alert(e instanceof Error ? e.message : t("تعذّر الحفظ.", "Could not save."));
+    } finally {
+      setArchiving(false);
+    }
+  };
   const patchFromTicket = (tk: Ticket) => onPatch?.(tk.id, { status: tk.status, assigned_to: tk.assigned_to, assigned_name: tk.assigned_name, closed_at: tk.closed_at, category: tk.category ?? (selected ? selected["category"] : undefined) } as Partial<CmsItem>);
   const copyPhone = (phone: string) => navigator.clipboard?.writeText(phone).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
-  const removeSelected = async () => { if (!selected || !confirm(t("حذف هذه الرسالة نهائياً؟", "Delete this message permanently?"))) return; await onDelete(selected.id); setSelId(null); };
+  const removeSelected = async () => { setMoreOpen(false); if (!selected || !confirm(t("حذف هذه الرسالة نهائياً؟ لا يمكن التراجع، والأرشفة تكفي في أغلب الحالات.", "Delete this message permanently? This can't be undone — archiving is usually enough."))) return; await onDelete(selected.id); setSelId(null); };
 
   return (
     <div className="space-y-5">
@@ -204,50 +235,54 @@ export default function ContactMessagesView({
       <div>
         <Link href="/cms" className="text-xs font-semibold text-[#0F6C73] hover:text-[#1FA6A8]">← {t("لوحة التحكّم", "Dashboard")}</Link>
         <h1 className="mt-1 text-2xl font-extrabold text-ink">{label}</h1>
-        <p className="mt-1 text-sm text-ink-soft">{isComplaint
+        <p className="mt-1 hidden text-sm text-ink-soft md:block">{isComplaint
           ? t("كل شكوى لها رقم مرجعي وتصنيف وحالة وموظف مسؤول، مع سجل كامل للردود والمتابعة.", "Every complaint has a reference number, category, status and an assigned employee, with a full log of replies and follow-up.")
           : t("كل رسالة لها رقم مرجعي وحالة وموظف مسؤول — ردّ وتابع من هنا مباشرة.", "Every message has a reference number, status and an assigned employee — reply and follow up right here.")}</p>
       </div>
 
-      {/* عدّادات — قابلة للضغط للفلترة السريعة */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {/* عدّادات — قابلة للضغط للفلترة السريعة (الجوال: شرائح أفقية) */}
+      <div className="hidden grid-cols-2 gap-3 md:grid lg:grid-cols-4">
         <StatCounter icon={I.inbox} value={counts.total} label={isComplaint ? t("إجمالي الشكاوى", "Total complaints") : t("إجمالي الرسائل", "Total messages")} active={status === ""} onClick={() => setStatus("")} hint={t("عرض الكل", "Show all")} />
-        <StatCounter icon={I.mail} value={counts.new} label={t("جديدة", "New")} active={status === "new"} onClick={() => setStatus("new")} hint={t("فلترة", "Filter")} />
-        <StatCounter icon={I.chats} value={counts.in_progress} label={t("قيد المعالجة", "In progress")} active={status === "in_progress"} onClick={() => setStatus("in_progress")} hint={t("فلترة", "Filter")} />
-        <StatCounter icon={I.check} value={counts.closed} label={t("مغلقة", "Closed")} active={status === "closed"} onClick={() => setStatus("closed")} hint={t("فلترة", "Filter")} />
+        <StatCounter icon={I.mail} value={counts.new} label={t("جديدة", "New")} active={status === "new"} onClick={() => setStatus("new")} />
+        <StatCounter icon={I.chats} value={counts.in_progress} label={t("قيد المعالجة", "In progress")} active={status === "in_progress"} onClick={() => setStatus("in_progress")} />
+        <StatCounter icon={I.check} value={counts.closed} label={t("مغلقة", "Closed")} active={status === "closed"} onClick={() => setStatus("closed")} />
       </div>
+      <StatChips items={[
+        { key: "all", label: t("الكل", "All"), value: counts.total, active: status === "", onClick: () => setStatus("") },
+        { key: "new", label: t("جديدة", "New"), value: counts.new, active: status === "new", onClick: () => setStatus("new") },
+        { key: "in_progress", label: t("قيد المعالجة", "In progress"), value: counts.in_progress, active: status === "in_progress", onClick: () => setStatus("in_progress") },
+        { key: "closed", label: t("مغلقة", "Closed"), value: counts.closed, active: status === "closed", onClick: () => setStatus("closed") },
+      ]} />
 
-      {/* شريط الفلاتر والترتيب */}
-      <div className="rounded-2xl border border-line bg-white p-3 shadow-sm">
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* بحث فوري + زر عدسة قابل للضغط */}
-          <div className="relative min-w-[220px] flex-1">
-            <input id="contact-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("ابحث بالاسم أو الجوال أو الرقم المرجعي…", "Search by name, phone or reference…")} className="w-full rounded-xl border border-line bg-surface/60 py-2.5 pe-12 ps-3 text-sm text-ink outline-none transition-colors placeholder:text-ink-soft focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/20" />
-            <button type="button" onClick={() => { const el = document.getElementById("contact-search"); el?.focus(); }} aria-label={t("بحث", "Search")} title={t("بحث", "Search")} className="absolute inset-y-1 end-1 flex w-10 items-center justify-center rounded-lg bg-[#1FA6A8] text-white transition-colors hover:bg-[#0F6C73]">{I.search}</button>
-          </div>
-          {/* الفلاتر ظاهرة دائمًا */}
-          <div className="w-[150px]"><CustomSelect value={range} onChange={setRange} options={rangeOpts} placeholder={t("كل الوقت", "All time")} /></div>
-          <div className="w-[150px]"><CustomSelect value={status} onChange={setStatus} options={statusOpts} placeholder={t("كل الحالات", "All statuses")} /></div>
-          <div className="w-[150px]"><CustomSelect value={owner} onChange={setOwner} options={ownerOpts} placeholder={t("كل الموظفين", "All staff")} /></div>
-          {isComplaint
-            ? <div className="w-[190px]"><CustomSelect value={category} onChange={setCategory} options={categoryOpts} placeholder={t("كل التصنيفات", "All categories")} /></div>
-            : <div className="w-[160px]"><CustomSelect value={mtype} onChange={setMtype} options={typeOpts} placeholder={t("كل الأنواع", "All types")} /></div>}
-          <div className="w-[180px]"><CustomSelect value={branch} onChange={setBranch} options={branchOpts} placeholder={t("كل الفروع", "All branches")} /></div>
-          {/* ترتيب */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-ink-soft">{I.sort}</span>
-            <div className="w-[170px]"><CustomSelect value={sort} onChange={setSort} options={sortOpts} placeholder={t("ترتيب", "Sort")} /></div>
-          </div>
-          <button onClick={reset} className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3.5 py-2.5 text-xs font-bold text-ink-soft transition-colors hover:bg-surface">{I.reset} {t("إعادة تعيين", "Reset")}</button>
-        </div>
-      </div>
+      {/* شريط الفلاتر: صف واحد + «فلاتر إضافية» (الحالات تؤديها البطاقات) */}
+      <FilterBar
+        searchId="contact-search"
+        query={query}
+        onQuery={setQuery}
+        placeholder={t("ابحث بالاسم أو الجوال أو الرقم المرجعي…", "Search by name, phone or reference…")}
+        primary={[
+          { key: "owner", label: t("الموظف المسؤول", "Assigned to"), width: "w-[150px]", node: <CustomSelect value={owner} onChange={setOwner} options={ownerOpts} placeholder={t("كل الموظفين", "All staff")} /> },
+          { key: "branch", label: t("الفرع", "Branch"), width: "w-[180px]", node: <CustomSelect value={branch} onChange={setBranch} options={branchOpts} placeholder={t("كل الفروع", "All branches")} searchable searchPlaceholder={t("ابحث عن فرع…", "Search branches…")} /> },
+          { key: "sort", label: t("الترتيب", "Sort"), width: "w-[180px]", node: <CustomSelect value={sort} onChange={setSort} options={sortOpts} placeholder={t("ترتيب", "Sort")} icon={I.sort} /> },
+        ]}
+        extra={[
+          { key: "range", label: t("الوقت", "Time"), node: <CustomSelect value={range} onChange={setRange} options={rangeOpts} placeholder={t("كل الوقت", "All time")} /> },
+          isComplaint
+            ? { key: "category", label: t("التصنيف", "Category"), node: <CustomSelect value={category} onChange={setCategory} options={categoryOpts} placeholder={t("كل التصنيفات", "All categories")} /> }
+            : { key: "type", label: t("نوع الرسالة", "Message type"), node: <CustomSelect value={mtype} onChange={setMtype} options={typeOpts} placeholder={t("كل الأنواع", "All types")} /> },
+          { key: "archived", label: t("الأرشيف", "Archive"), node: <CustomSelect value={archived} onChange={setArchived} options={archivedOpts} placeholder={t("الحالية فقط", "Current only")} /> },
+        ]}
+        extraCount={extraCount}
+        activeCount={activeCount}
+        onReset={reset}
+      />
 
       {/* العرض المقسوم */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_340px]">
         {/* قائمة الرسائل (يسار على الديسكتوب، وأول عنصر على الموبايل) */}
         {/* على الديسكتوب: القائمة ثابتة جنب التفاصيل وبارتفاع الشاشة (بدل ما تتمطّ لطول التفاصيل وتسيب فراغ أبيض تحتها) */}
         <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm lg:sticky lg:top-[84px] lg:order-2 lg:flex lg:max-h-[calc(100vh-100px)] lg:flex-col lg:self-start">
-          <div className="shrink-0 border-b border-line px-4 py-3 text-sm font-extrabold text-ink">{isComplaint ? t("الشكاوى", "Complaints") : t("الرسائل", "Messages")} ({sorted.length})</div>
+          <div className="shrink-0 border-b border-line px-4 py-3 text-sm font-extrabold text-ink">{archived ? t("المؤرشفة", "Archived") : isComplaint ? t("الشكاوى", "Complaints") : t("الرسائل", "Messages")} ({sorted.length})</div>
           {sorted.length === 0 ? (
             <p className="p-8 text-center text-sm text-ink-soft">{t("لا توجد رسائل مطابقة.", "No matching messages.")}</p>
           ) : (
@@ -299,7 +334,9 @@ export default function ContactMessagesView({
             const name = v(selected, "name") || `#${selected.id}`;
             const phone = v(selected, "phone");
             const email = v(selected, "email");
-            const wa = phone.replace(/[^\d]/g, "");
+            const wa = waNumber(phone);
+            const isArch = isArchived(selected);
+            const branchFull = branchDisplay(v(selected, "branch"), en);
             return (
               <div className="space-y-4">
                 {/* رأس */}
@@ -313,20 +350,40 @@ export default function ContactMessagesView({
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {wa && <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 rounded-xl bg-[#25D366] px-3.5 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90">{I.wa} {t("واتساب", "WhatsApp")}</a>}
-                    {phone && <button onClick={() => copyPhone(phone)} className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3.5 py-2 text-xs font-bold text-[#0F6C73] transition-colors hover:bg-surface">{copied ? I.check : I.copy}{copied ? t("تم النسخ", "Copied") : t("نسخ الرقم", "Copy number")}</button>}
-                    {canDel && <button onClick={removeSelected} disabled={busy === selected.id} className="inline-flex items-center gap-1.5 rounded-xl bg-red-50 px-3.5 py-2 text-xs font-bold text-red-600 transition-colors hover:bg-red-600 hover:text-white disabled:opacity-50">{I.trash}{busy === selected.id ? "…" : t("حذف", "Delete")}</button>}
+                    {phone && <button onClick={() => copyPhone(toLatinDigits(phone))} className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3.5 py-2 text-xs font-bold text-[#0F6C73] transition-colors hover:bg-surface">{copied ? I.check : I.copy}{copied ? t("تم النسخ", "Copied") : t("نسخ الرقم", "Copy number")}</button>}
+                    {(canHandle || canDel) && (
+                      <div className="relative">
+                        <button onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen} className="flex h-[34px] w-[34px] items-center justify-center rounded-xl border border-line bg-white text-ink transition-colors hover:bg-surface" title={t("المزيد", "More")} aria-label={t("المزيد", "More")}>{I.more}</button>
+                        {moreOpen && (
+                          <>
+                            <div className="fixed inset-0 z-20" onClick={() => setMoreOpen(false)} />
+                            <div className="absolute end-0 z-30 mt-1 w-48 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-xl">
+                              {canHandle && <button onClick={toggleArchive} disabled={archiving} className="flex w-full items-center gap-2 px-3 py-2 text-start text-xs font-semibold text-ink transition-colors hover:bg-surface disabled:opacity-50">{isArch ? I.unarchive : I.archive}{archiving ? "…" : isArch ? t("إلغاء الأرشفة", "Restore from archive") : t("أرشفة", "Archive")}</button>}
+                              {canDel && <button onClick={removeSelected} disabled={busy === selected.id} className="flex w-full items-center gap-2 border-t border-line px-3 py-2 text-start text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50">{I.trash}{busy === selected.id ? "…" : t("حذف نهائي", "Delete permanently")}</button>}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                {/* بطاقات المعلومات */}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <InfoCard icon={I.phone} label={t("الجوال", "Mobile")} value={phone || "—"} ltr />
-                  <InfoCard icon={I.pin} label={t("الفرع", "Branch")} value={branchDisplay(v(selected, "branch"), en) || "—"} />
+                {isArch && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-xs text-slate-700 ring-1 ring-slate-200">
+                    <span className="inline-flex items-center gap-1.5 font-semibold">{I.archive}{t("هذه الرسالة مؤرشفة — محفوظة بكامل سجلها ولا تظهر في القائمة الحالية.", "This message is archived — kept with its full log, hidden from the current list.")}</span>
+                    {canHandle && <button onClick={toggleArchive} disabled={archiving} className="font-bold text-[#0F6C73] hover:underline disabled:opacity-50">{t("إلغاء الأرشفة", "Restore")}</button>}
+                  </div>
+                )}
+
+                {/* معلومات مختصرة في سطر واحد */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <InfoChip icon={I.phone} label={t("الجوال", "Mobile")} value={toLatinDigits(phone) || "—"} ltr />
+                  <InfoChip icon={I.pin} label={t("الفرع", "Branch")} value={branchShort(v(selected, "branch"), en) || "—"} title={branchFull} />
                   {isComplaint
-                    ? <InfoCard icon={I.tag} label={t("تصنيف الشكوى", "Category")} value={categoryLabel(v(selected, "category"), en)} />
-                    : <InfoCard icon={I.tag} label={t("نوع الرسالة", "Message type")} value={messageTypeLabel(v(selected, "type"), en) || "—"} />}
+                    ? <InfoChip icon={I.tag} label={t("التصنيف", "Category")} value={categoryLabel(v(selected, "category"), en)} />
+                    : <InfoChip icon={I.tag} label={t("نوع الرسالة", "Message type")} value={messageTypeLabel(v(selected, "type"), en) || "—"} />}
+                  {email && <InfoChip icon={I.mail} label={t("البريد", "Email")} value={email} ltr />}
                 </div>
-                {email && <InfoCard icon={I.mail} label={t("البريد", "Email")} value={email} ltr />}
 
                 {/* الرسالة */}
                 <div className="rounded-xl border border-line bg-surface/40 p-4">
@@ -335,7 +392,7 @@ export default function ContactMessagesView({
                 </div>
 
                 {/* المتابعة: الحالة، الإسناد، الرد، السجل */}
-                <TicketPanel key={`${kind}-${selected.id}`} kind={kind} id={selected.id} canHandle={canHandle} onChange={patchFromTicket} customerName={name} />
+                <TicketPanel key={`${kind}-${selected.id}-${panelRev}`} kind={kind} id={selected.id} canHandle={canHandle} onChange={patchFromTicket} customerName={name} />
               </div>
             );
           })()}
@@ -345,12 +402,12 @@ export default function ContactMessagesView({
   );
 }
 
-function InfoCard({ icon, label, value, ltr }: { icon: React.ReactNode; label: string; value: string; ltr?: boolean }) {
+function InfoChip({ icon, label, value, ltr, title }: { icon: React.ReactNode; label: string; value: string; ltr?: boolean; title?: string }) {
   return (
-    <div className="rounded-xl border border-line bg-surface/40 p-3 text-center">
-      <span className="mx-auto mb-1 flex h-8 w-8 items-center justify-center rounded-lg bg-[#1FA6A8]/10 text-[#1FA6A8]">{icon}</span>
-      <p className="text-[11px] font-semibold text-ink-soft">{label}</p>
-      <p className="mt-0.5 break-words text-sm font-bold text-ink" dir={ltr ? "ltr" : undefined}>{value}</p>
-    </div>
+    <span title={title} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-surface/40 px-3 py-1.5 text-xs">
+      <span className="shrink-0 text-[#1FA6A8]">{icon}</span>
+      <span className="shrink-0 text-ink-soft">{label}:</span>
+      <b className="min-w-0 truncate text-ink" dir={ltr ? "ltr" : undefined}>{value}</b>
+    </span>
   );
 }

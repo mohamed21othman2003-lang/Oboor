@@ -8,10 +8,9 @@ import { pick, type Locale } from "@/i18n/config";
 import { waUrl } from "@/lib/site";
 import { sendGAEvent } from "@next/third-parties/google";
 
-// مدن فروع المؤسسة + خيار «أخرى» (يكتب المستخدم مدينته)
-const CITY_OTHER = "__other__";
-const CITIES = ["الرياض", "مكة المكرمة", "المدينة المنورة", "الشرقية", "القصيم", "عسير", "جازان", "الجوف"];
-const CITIES_EN = ["Riyadh", "Makkah", "Madinah", "Eastern Province", "Qassim", "Asir", "Jazan", "Al-Jouf"];
+// مناطق الفروع (احتياطي لو قائمة الفروع بدون تجميع بالمنطقة)
+const REGIONS = ["الرياض", "مكة المكرمة", "المدينة المنورة", "الشرقية", "القصيم", "عسير", "جازان", "الجوف"];
+const REGIONS_EN = ["Riyadh", "Makkah", "Madinah", "Eastern Province", "Qassim", "Asir", "Jazan", "Al-Jouf"];
 
 export default function AssessmentWizard({
   locale,
@@ -44,9 +43,15 @@ export default function AssessmentWizard({
   const ANSWER_OPTIONS = answerOptions?.length ? answerOptions : getAnswerOptions(locale);
 
   const [step, setStep] = useState(0);
-  const [city, setCity] = useState("");
-  const [cityOther, setCityOther] = useState("");
+  // «المنطقة» بجوار «الفرع»: اختيار المنطقة يصفّي قائمة الفروع
+  const [region, setRegion] = useState("");
   const [branch, setBranch] = useState("");
+  const branchOpts: SelectOption[] = (branchOptions ?? []).map((o) => (typeof o === "string" ? { value: o, label: o } : o));
+  const grouped = branchOpts.some((o) => o.group);
+  const regionList = grouped ? [...new Set(branchOpts.map((o) => o.group || "").filter(Boolean))] : (locale === "en" ? REGIONS_EN : REGIONS);
+  const regionBranches = grouped && region ? branchOpts.filter((o) => o.group === region) : branchOpts;
+  const pickRegion = (r: string) => { setRegion(r); if (grouped && branch && !branchOpts.some((o) => o.value === branch && o.group === r)) setBranch(""); };
+  const pickBranch = (b: string) => { setBranch(b); const g = branchOpts.find((o) => o.value === b)?.group; if (g && !region) setRegion(g); };
   const rootRef = useRef<HTMLDivElement>(null);
   // عند الانتقال بين خطوات المعالج (خصوصاً عرض النتيجة) مرّر لأعلى المعالج
   useEffect(() => { if (step > 0) rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [step]);
@@ -63,7 +68,7 @@ export default function AssessmentWizard({
   const PRELIM_QUESTIONS = active ? (questions?.[active.slug] ?? (prelimQuestions?.length ? prelimQuestions : getQuestionsFor(active.slug, locale))) : [];
 
   const start = (a: Assessment) => { setActive(a); setAnswers({}); setStep(1); sendGAEvent("event", "assessment_start", { assessment_type: a.slug }); };
-  const reset = () => { setStep(0); setActive(null); setAnswers({}); setRefNo(""); setShareToken(""); setShared(false); setSub(null); };
+  const reset = () => { setStep(0); setActive(null); setAnswers({}); setRefNo(""); setShareToken(""); setShared(false); setSub(null); setRegion(""); setBranch(""); };
 
   function submitData(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -74,7 +79,6 @@ export default function AssessmentWizard({
     const childName = String(fd.get("childName") || "");
     const age = String(fd.get("age") || "");
     const gender = String(fd.get("gender") || "");
-    const cityValue = city === CITY_OTHER ? cityOther.trim() : city;
     // كل الحقول إجبارية — نتحقق منها بالترتيب ونعرض أول خطأ
     const nameErr = validateName(parentName, locale);
     if (nameErr) { setError(nameErr); return; }
@@ -85,7 +89,7 @@ export default function AssessmentWizard({
     if (!childName.trim()) { setError(pick(locale, "الرجاء إدخال اسم الطفل.", "Please enter the child's name.")); return; }
     if (!age.trim()) { setError(pick(locale, "الرجاء إدخال عمر الطفل.", "Please enter the child's age.")); return; }
     if (!gender.trim()) { setError(pick(locale, "الرجاء اختيار الجنس.", "Please select the gender.")); return; }
-    if (!cityValue.trim()) { setError(pick(locale, "الرجاء اختيار المدينة.", "Please select the city.")); return; }
+    if (!region.trim()) { setError(pick(locale, "الرجاء اختيار المنطقة.", "Please select the region.")); return; }
     if (!branch.trim()) { setError(pick(locale, "الرجاء اختيار الفرع.", "Please choose a branch.")); return; }
     setError("");
     const payload = {
@@ -100,7 +104,7 @@ export default function AssessmentWizard({
       childName,
       age,
       gender,
-      city: cityValue,
+      city: region,
       branch,
     };
     sendGAEvent("event", "assessment_complete", { assessment_type: active?.slug });
@@ -200,48 +204,60 @@ export default function AssessmentWizard({
             <h3 className="text-lg font-extrabold text-ink">{pick(locale, "بيانات الطفل وولي الأمر", "Child & Parent Details")}</h3>
             <p className="mt-1 text-sm text-ink-muted">{pick(locale, "نحتاج بعض المعلومات لعرض النتيجة الأولية والتواصل معكم عند الحاجة.", "We need a few details to show the preliminary result and contact you when needed.")}</p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field name="parentName" label={pick(locale, "اسم ولي الأمر", "Parent's Name")} required placeholder={pick(locale, "الاسم الكامل", "Full name")} filter="name" />
-            <Field name="phone" label={pick(locale, "رقم الجوال", "Mobile Number")} required type="tel" placeholder="05XXXXXXXX" filter="phone" />
-            <div className="sm:col-span-2">
-              <Field name="email" label={pick(locale, "البريد الإلكتروني", "Email")} required type="email" placeholder="name@example.com" />
-            </div>
-            <Field name="childName" label={pick(locale, "اسم الطفل", "Child's Name")} required placeholder={pick(locale, "اسم الطفل", "Child's name")} filter="name" />
-            <Field name="age" label={pick(locale, "العمر (بالسنوات)", "Age (years)")} required placeholder={pick(locale, "مثال: 6", "Example: 6")} filter="digits" />
-            <Select name="gender" label={pick(locale, "الجنس", "Gender")} required placeholder={pick(locale, "اختر الجنس", "Select gender")} options={[pick(locale, "ذكر", "Male"), pick(locale, "أنثى", "Female")]} />
-            <div>
-              <label className="block text-start text-sm font-semibold text-ink">{pick(locale, "المدينة", "City")} <span className="text-danger">*</span></label>
-              <div className="mt-1.5">
-                <CustomSelect
-                  value={city}
-                  onChange={setCity}
-                  placeholder={pick(locale, "اختر المدينة", "Select city")}
-                  options={[
-                    ...(locale === "en" ? CITIES_EN : CITIES).map((c) => ({ value: c, label: c })),
-                    { value: CITY_OTHER, label: pick(locale, "أخرى…", "Other…") },
-                  ]}
-                />
+          <div className="space-y-6">
+            {/* 1) بيانات ولي الأمر */}
+            <fieldset>
+              <SectionTitle title={pick(locale, "بيانات ولي الأمر", "Parent Details")} />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field name="parentName" label={pick(locale, "اسم ولي الأمر", "Parent's Name")} required placeholder={pick(locale, "الاسم الكامل", "Full name")} filter="name" />
+                <Field name="phone" label={pick(locale, "رقم الجوال", "Mobile Number")} required type="tel" placeholder="05XXXXXXXX" filter="phone" />
+                <div className="sm:col-span-2">
+                  <Field name="email" label={pick(locale, "البريد الإلكتروني", "Email")} required type="email" placeholder="name@example.com" />
+                </div>
               </div>
-              {city === CITY_OTHER && (
-                <input
-                  value={cityOther}
-                  onChange={(e) => setCityOther(e.target.value)}
-                  placeholder={pick(locale, "اكتب اسم مدينتك", "Type your city")}
-                  className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-2.5 text-start text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-brand/30"
-                />
-              )}
-            </div>
-            <div>
-              <label className="block text-start text-sm font-semibold text-ink">{pick(locale, "الفرع المطلوب", "Preferred Branch")} <span className="text-red-500">*</span></label>
-              <div className="mt-1.5">
-                <CustomSelect
-                  value={branch}
-                  onChange={setBranch}
-                  placeholder={pick(locale, "اختر الفرع…", "Select branch…")}
-                  options={branchOptions?.length ? branchOptions : []}
-                />
+            </fieldset>
+
+            {/* 2) بيانات الطفل */}
+            <fieldset>
+              <SectionTitle title={pick(locale, "بيانات الطفل", "Child Details")} />
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Field name="childName" label={pick(locale, "اسم الطفل", "Child's Name")} required placeholder={pick(locale, "اسم الطفل", "Child's name")} filter="name" />
+                <Field name="age" label={pick(locale, "العمر (بالسنوات)", "Age (years)")} required placeholder={pick(locale, "مثال: 6", "Example: 6")} filter="digits" />
+                <Select name="gender" label={pick(locale, "الجنس", "Gender")} required placeholder={pick(locale, "اختر الجنس", "Select gender")} options={[pick(locale, "ذكر", "Male"), pick(locale, "أنثى", "Female")]} />
               </div>
-            </div>
+            </fieldset>
+
+            {/* 3) الفرع الأقرب: المنطقة ثم الفرع (القائمة تُصفّى حسب المنطقة) */}
+            <fieldset>
+              <SectionTitle title={pick(locale, "الفرع الأقرب لك", "Your Nearest Branch")} note={pick(locale, "لحجز موعد التقييم المتخصص", "to book your specialized assessment")} />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-start text-sm font-semibold text-ink">{pick(locale, "المنطقة", "Region")} <span className="text-danger">*</span></label>
+                  <div className="mt-1.5">
+                    <CustomSelect
+                      value={region}
+                      onChange={pickRegion}
+                      placeholder={pick(locale, "اختر المنطقة", "Select region")}
+                      options={regionList.map((r) => ({ value: r, label: r }))}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-start text-sm font-semibold text-ink">{pick(locale, "الفرع", "Branch")} <span className="text-danger">*</span></label>
+                  <div className="mt-1.5">
+                    <CustomSelect
+                      value={branch}
+                      onChange={pickBranch}
+                      placeholder={pick(locale, "اختر الفرع…", "Select branch…")}
+                      options={regionBranches}
+                      searchable={regionBranches.length > 8}
+                      searchPlaceholder={pick(locale, "ابحث عن فرع…", "Search branches…")}
+                    />
+                  </div>
+                  {grouped && region && <p className="mt-1.5 text-start text-xs text-brand-dark">{pick(locale, `تظهر فروع منطقة ${region} فقط`, `Showing ${region} branches only`)}</p>}
+                </div>
+              </div>
+            </fieldset>
           </div>
           {error && <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-center text-sm font-medium text-red-600">{error}</p>}
           <div className="mt-6 flex items-center justify-between gap-3">
@@ -351,6 +367,16 @@ function Meta({ icon, label, value }: { icon: React.ReactNode; label: string; va
       <span className="text-[10px] text-ink-soft">{label}</span>
       <span className="text-[10px] font-bold text-ink">{value}</span>
     </div>
+  );
+}
+
+function SectionTitle({ title, note }: { title: string; note?: string }) {
+  return (
+    <legend className="mb-3 flex w-full items-center gap-3 text-start">
+      <span className="text-sm font-extrabold text-ink">{title}</span>
+      {note && <span className="text-xs text-ink-soft">— {note}</span>}
+      <span className="h-px flex-1 bg-line" aria-hidden="true" />
+    </legend>
   );
 }
 

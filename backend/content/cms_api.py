@@ -60,8 +60,9 @@ def stats(request):
         qs = scope_queryset(u0, key, Model.objects.all())
         row = {"count": qs.count()}
         if any(f.name == "status" for f in Model._meta.get_fields()):
-            row["open"] = qs.exclude(status__in=["closed", "booked", "not_booked"]).count()
-            row["new"] = qs.filter(status="new").count()
+            live = qs.filter(archived_at__isnull=True)  # المؤرشف لا يُحسب ضمن المفتوح/الجديد
+            row["open"] = live.exclude(status__in=["closed", "booked", "not_booked"]).count()
+            row["new"] = live.filter(status="new").count()
         return row
 
     submissions = [

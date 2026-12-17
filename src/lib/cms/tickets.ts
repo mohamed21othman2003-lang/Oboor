@@ -8,11 +8,12 @@ export type Choice = { value: string; label: string };
 export type StaffMember = { id: number; name: string; role: string; role_label: string; role_label_en: string };
 export type Activity = {
   id: number;
-  action: "status" | "assign" | "category" | "note" | "reply" | "shared";
+  action: "status" | "assign" | "category" | "note" | "reply" | "shared" | "archive" | "unarchive";
   action_label: string;
   text: string;
   meta: Record<string, string>;
   user_name: string;
+  user_role?: string; // دور منفّذ الإجراء: it | customer_service | marketing | branch | admin
   created_at: string;
 };
 export type Ticket = {
@@ -26,6 +27,7 @@ export type Ticket = {
   created_at: string;
   updated_at: string;
   closed_at: string | null;
+  archived_at?: string | null;
   duration_hours: number;
   email: string;
   phone: string;
@@ -72,14 +74,33 @@ export const CATEGORY_LABELS: Record<string, { ar: string; en: string }> = {
 };
 export const categoryLabel = (v: string, en: boolean) => (v ? (en ? CATEGORY_LABELS[v]?.en : CATEGORY_LABELS[v]?.ar) || v : en ? "Unclassified" : "غير مصنّفة");
 
-// مدة بالساعات ⇒ نص مقروء (ساعات/أيام)
+// عدد + تمييز عربي صحيح (يوم واحد · يومان · 3 أيام · 16 يومًا)
+function arCount(n: number, one: string, two: string, few: string, many: string): string {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  if (n >= 3 && n <= 10) return `${n} ${few}`;
+  return `${n} ${many}`;
+}
+// مدة بالساعات ⇒ نص مقروء بأرقام صحيحة (ساعات/أيام) — بدل «16.5 يوم»
 export function durationText(hours: number, en: boolean): string {
   if (!isFinite(hours) || hours < 0) return "—";
   if (hours < 1) return en ? "less than an hour" : "أقل من ساعة";
-  if (hours < 24) { const h = Math.round(hours); return en ? `${h} hour${h === 1 ? "" : "s"}` : `${h} ساعة`; }
-  const d = Math.round((hours / 24) * 10) / 10;
-  return en ? `${d} day${d === 1 ? "" : "s"}` : `${d} يوم`;
+  if (hours < 24) { const h = Math.floor(hours); return en ? `${h} hour${h === 1 ? "" : "s"}` : arCount(h, "ساعة واحدة", "ساعتين", "ساعات", "ساعة"); }
+  const d = Math.floor(hours / 24);
+  return en ? `${d} day${d === 1 ? "" : "s"}` : arCount(d, "يوم واحد", "يومين", "أيام", "يومًا");
 }
+// مهلة الرد على الطلب (ساعات) — الطلب المفتوح بعدها يظهر «تجاوز مهلة الرد»
+export const REPLY_SLA_HOURS = 48;
+
+// مسمّى الدور المختصر بجوار اسم الموظف في سجل المتابعة
+const ROLE_SHORT: Record<string, [string, string]> = {
+  admin: ["مدير النظام", "System admin"],
+  it: ["تقنية المعلومات", "IT"],
+  customer_service: ["خدمة العملاء", "Customer Service"],
+  marketing: ["التسويق", "Marketing"],
+  branch: ["حساب فرع", "Branch"],
+};
+export const roleShort = (role: string | undefined, en: boolean) => { const r = ROLE_SHORT[role || ""]; return r ? (en ? r[1] : r[0]) : ""; };
 export function hoursBetween(a?: string | null, b?: string | null): number {
   const s = a ? new Date(a).getTime() : NaN;
   const e = b ? new Date(b).getTime() : Date.now();

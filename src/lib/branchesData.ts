@@ -289,6 +289,16 @@ export function branchDisplay(name: string, en: boolean): string {
   return r ? normBranch(en ? r.en : r.ar) : name;
 }
 
+// اسم الفرع المختصر للجداول (مثال: «مركز فرع عبور الملقا للرعاية النهارية» ⇒ «الملقا»)؛
+// الاسم الكامل يظهر عند المرور (title).
+export function branchShort(name: string, en: boolean): string {
+  const full = branchDisplay(name, en);
+  const s = en
+    ? full.replace(/^Oboor\s+/i, "").replace(/\s*Day Care Center/i, "")
+    : full.replace(/مركز|فرع|عبور|للرعاية النهارية/g, " ");
+  return normBranch(s) || full;
+}
+
 export function branchFilterOptions(existing: string[], en: boolean): { value: string; label: string; group: string }[] {
   const canonical = branchSelectOptions(en ? ALL_BRANCHES_EN : ALL_BRANCHES).map((o) => ({ ...o, value: branchKey(o.value) }));
   const known = new Set(canonical.map((o) => o.value));

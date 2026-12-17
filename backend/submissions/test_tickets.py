@@ -45,6 +45,11 @@ class PublicFormsTests(TestCase):
         r2 = self.c.post("/api/contact/", {"name": "سارة", "phone": "0500000001", "branch": "فرع أ", "type": "حماية المستفيد", "message": "شكوى"}, format="json")
         self.assertEqual(r2.status_code, 409)
 
+    def test_arabic_digit_phone_is_normalized(self):
+        r = self.c.post("/api/contact/", {"name": "نورة", "phone": "٠٥٠٠ ١٢٣ ٤٥٦", "branch": "فرع أ", "type": "خدمة", "message": "س"}, format="json")
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(ContactMessage.objects.get().phone, "0500123456")
+
     def test_admission_new_fields(self):
         base = {"child_name": "ليان", "parent_name": "أبو ليان", "phone": "0500000002", "branch": "فرع أ",
                 "heard_from": "إنستغرام", "service": "برنامج منطلق", "beneficiary_no": "B-77"}
@@ -121,6 +126,23 @@ class TicketTests(TestCase):
         self.assertIsNone(r.data["closed_at"])
         # خدمة العملاء ما تقدرش تحذف
         self.assertEqual(c.delete(f"/api/cms/collections/contact/{self.msg.pk}/").status_code, 403)
+
+    def test_archive_instead_of_delete(self):
+        c = _client(self.cs)
+        url = f"/api/cms/tickets/contact/{self.msg.pk}/"
+        r = c.post(url, {"action": "note", "text": "داخلي"}, format="json")
+        self.assertEqual(r.data["activities"][-1]["user_role"], "customer_service")
+        r = c.post(url, {"action": "archive"}, format="json")
+        self.assertIsNotNone(r.data["archived_at"])
+        self.assertTrue(ContactMessage.objects.filter(pk=self.msg.pk).exists())  # الأرشفة لا تحذف
+        # المؤرشف لا يُحسب ضمن «جديد» في عدّادات اللوحة
+        dash = _client(self.it).get("/api/cms/stats/").data
+        row = next(x for x in dash["submissions"] if x["key"] == "contact")
+        self.assertEqual((row["count"], row["new"]), (1, 0))
+        r = c.post(url, {"action": "unarchive"}, format="json")
+        self.assertIsNone(r.data["archived_at"])
+        self.assertEqual([a["action"] for a in r.data["activities"]], ["note", "archive", "unarchive"])
+        self.assertEqual(_client(self.mkt).post(url, {"action": "archive"}, format="json").status_code, 403)
 
     def test_email_reply_without_email_is_refused(self):
         r = _client(self.cs).post(f"/api/cms/tickets/contact/{self.msg.pk}/", {"action": "reply", "channel": "email", "text": "رد"}, format="json")

@@ -1,7 +1,7 @@
 """متابعة الطلبات من لوحة التحكم (نظام التذاكر) — طلب خدمة العملاء، ديسمبر 2026.
 
 GET  /api/cms/tickets/<kind>/<pk>/   ← بيانات المتابعة + سجل الإجراءات + الموظفين المتاحين للإسناد
-POST /api/cms/tickets/<kind>/<pk>/   ← إجراء: status | assign | category | note | reply
+POST /api/cms/tickets/<kind>/<pk>/   ← إجراء: status | assign | category | note | reply | archive | unarchive
 
 كل إجراء بيتسجّل في RequestActivity باسم الموظف اللي عمله (وضوح المسؤولية).
 الحذف مش هنا — بيفضل لفريق التقنية بس من الـCRUD العام.
@@ -68,6 +68,15 @@ def _staff_for(request, kind, obj):
     return out
 
 
+def _role_key(user):
+    """دور منفّذ الإجراء (يظهر بجوار اسمه في سجل المتابعة)."""
+    if not user:
+        return ""
+    if user.is_superuser:
+        return "admin"
+    return role_of(user) or ""
+
+
 def _closed_at(obj):
     return obj.closed_at
 
@@ -75,7 +84,7 @@ def _closed_at(obj):
 def _payload(request, kind, obj):
     from content.m_email import EmailSettings
     f = obj._meta.get_field("status")
-    acts = RequestActivity.objects.filter(kind=kind, object_id=obj.pk)
+    acts = RequestActivity.objects.filter(kind=kind, object_id=obj.pk).select_related("user")
     closed = _closed_at(obj)
     data = {
         "kind": kind,
@@ -88,6 +97,7 @@ def _payload(request, kind, obj):
         "created_at": obj.created_at,
         "updated_at": obj.updated_at,
         "closed_at": closed,
+        "archived_at": obj.archived_at,
         # مدة الإغلاق بالساعات (من الاستلام حتى الإغلاق) — أو المدة منذ الاستلام لو لسه مفتوح
         "duration_hours": round(((closed or timezone.now()) - obj.created_at).total_seconds() / 3600, 1),
         "email": getattr(obj, "email", "") or "",
@@ -102,6 +112,7 @@ def _payload(request, kind, obj):
                 "text": a.text,
                 "meta": a.meta,
                 "user_name": a.user_name or (display_name(a.user) if a.user_id else ""),
+                "user_role": _role_key(a.user) if a.user_id else "",
                 "created_at": a.created_at,
             }
             for a in acts
@@ -217,6 +228,14 @@ def ticket(request, kind, pk):
             _set_status(obj, STATUS_PROGRESS)  # أول رد ⇒ الطلب «قيد المعالجة» تلقائيًا
             extra["auto_status"] = STATUS_PROGRESS
         _log(request, kind, obj, "reply", text, **extra)
+
+    elif action in ("archive", "unarchive"):
+        # الأرشفة بدل الحذف: الطلب يختفي من القائمة الافتراضية ويبقى سجلًا كاملًا
+        archive = action == "archive"
+        if bool(obj.archived_at) == archive:
+            return Response(_payload(request, kind, obj))
+        obj.archived_at = timezone.now() if archive else None
+        _log(request, kind, obj, action, text)
 
     else:
         return Response({"detail": "إجراء غير معروف."}, status=400)

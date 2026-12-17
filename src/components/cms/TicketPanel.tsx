@@ -6,9 +6,14 @@ import { useEffect, useState } from "react";
 import CustomSelect from "@/components/ui/Select";
 import { useCmsLang } from "@/lib/cms/i18n";
 import {
-  getTicket, ticketAction, statusLabel, categoryLabel, durationText, STATUS_META,
+  getTicket, ticketAction, statusLabel, categoryLabel, durationText, STATUS_META, REPLY_SLA_HOURS, roleShort,
   type Ticket, type TicketKind, type Activity,
 } from "@/lib/cms/tickets";
+import { waNumber } from "@/lib/validate";
+
+const WA_ICON = <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.5 15.3L2 22l4.8-1.5A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-1.7-.1-.4-.1-.9-.3-1.6-.6-2.7-1.2-4.5-4-4.6-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 .9-2.2c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.9c.1.1.1.3 0 .5l-.4.5-.3.3c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.6-.1l.7-.9c.2-.2.4-.2.6-.1l1.8.9c.2.1.4.2.5.3.1.2.1.7-.1 1.1z" /></svg>;
+const CLOCK_ICON = <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>;
+const LOCK_ICON = <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>;
 
 const MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -84,9 +89,8 @@ export default function TicketPanel({
       return;
     }
     // واتساب: نفتح المحادثة بالنص جاهز، ونسجّل الرد في السجل
-    if (channel === "whatsapp" && tk?.phone) {
-      const d = tk.phone.replace(/\D/g, "");
-      const wa = /^05\d{8}$/.test(d) ? `966${d.slice(1)}` : /^5\d{8}$/.test(d) ? `966${d}` : d;
+    const wa = waNumber(tk?.phone || "");
+    if (channel === "whatsapp" && wa) {
       window.open(`https://wa.me/${wa}?text=${encodeURIComponent(body)}`, "_blank", "noopener");
     }
     const okMsg = channel === "email" ? t("تم إرسال الرد بالبريد وتسجيله", "Reply emailed and logged") : t("تم تسجيل الرد", "Reply logged");
@@ -97,6 +101,9 @@ export default function TicketPanel({
   if (!tk) return <div className="rounded-xl border border-line bg-surface/40 p-4 text-center text-xs text-ink-soft">{t("جارٍ تحميل بيانات المتابعة…", "Loading follow-up…")}</div>;
 
   const finished = !!tk.closed_at;
+  // تجاوز مهلة الرد: الطلب ما زال مفتوحًا بعد 48 ساعة من استلامه
+  const overdue = !finished && tk.duration_hours >= REPLY_SLA_HOURS;
+  const waReply = tab === "reply" && channel === "whatsapp" && !!waNumber(tk.phone);
   // الحسابات المشتركة اسمها هو اسم الفريق نفسه («فريق خدمة العملاء») — نعرض الاسم مرة واحدة بدل «الاسم · الفريق»
   const core = (l: string) => l.replace(/\s*\(.*?\)\s*/g, "").trim();
   const staffOpts = [{ value: "", label: t("— غير مُسند —", "— Unassigned —") }, ...tk.staff.map((s) => {
@@ -121,11 +128,15 @@ export default function TicketPanel({
           <span dir="ltr" className="rounded-lg bg-white px-2 py-0.5 font-mono text-xs font-extrabold text-[#0F6C73] ring-1 ring-line">{tk.ref}</span>
           <StatusPill kind={kind} status={tk.status} />
         </div>
-        <span className="text-[11px] font-semibold text-ink-soft">
-          {finished
-            ? `${t("مدة الإغلاق:", "Time to close:")} ${durationText(tk.duration_hours, en)}`
-            : `${t("مفتوح منذ", "Open for")} ${durationText(tk.duration_hours, en)}`}
-        </span>
+        {finished ? (
+          <span className="text-[11px] font-semibold text-ink-soft">{t("مدة الإغلاق:", "Time to close:")} {durationText(tk.duration_hours, en)}</span>
+        ) : overdue ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-700 ring-1 ring-red-200">
+            {CLOCK_ICON}{t("مفتوح منذ", "Open for")} {durationText(tk.duration_hours, en)} · {t(`تجاوز مهلة الرد (${REPLY_SLA_HOURS} ساعة)`, `Past the ${REPLY_SLA_HOURS}-hour reply time`)}
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ink-soft">{CLOCK_ICON}{t("مفتوح منذ", "Open for")} {durationText(tk.duration_hours, en)}</span>
+        )}
       </div>
 
       {/* مؤشر «تمت المشاركة» لنتائج التقييم */}
@@ -187,11 +198,13 @@ export default function TicketPanel({
           />
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {tab === "reply" && <div className="w-[230px]"><CustomSelect value={channel} onChange={setChannel} options={channelOpts} placeholder="" /></div>}
-            <button type="button" disabled={busy || !text.trim()} onClick={submitText} className="ms-auto rounded-xl bg-[#1FA6A8] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#0F6C73] disabled:opacity-50">
-              {busy ? "…" : tab === "note" ? t("حفظ الملاحظة", "Save note") : channel === "email" ? t("إرسال الرد", "Send reply") : t("تسجيل الرد", "Log reply")}
+            <button type="button" disabled={busy || !text.trim()} onClick={submitText} className={`ms-auto inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white transition-colors disabled:opacity-50 ${waReply ? "bg-[#25D366] hover:bg-[#1da851]" : tab === "note" ? "bg-amber-500 hover:bg-amber-600" : "bg-[#1FA6A8] hover:bg-[#0F6C73]"}`}>
+              {busy ? "…" : <>{waReply && WA_ICON}{tab === "note" ? t("حفظ الملاحظة", "Save note") : channel === "email" ? t("إرسال الرد", "Send reply") : waReply ? t("فتح واتساب وتسجيل الرد", "Open WhatsApp & log reply") : t("تسجيل الرد", "Log reply")}</>}
             </button>
           </div>
-          {tab === "reply" && !tk.can_email && (
+          {waReply && <p className="mt-2 text-[11px] text-ink-soft">{t("يُفتح واتساب بنص ردك، ويُسجَّل الرد في السجل تلقائيًا باسمك.", "WhatsApp opens with your reply text, and the reply is logged under your name automatically.")}</p>}
+          {tab === "note" && <p className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700">{LOCK_ICON}{t("الملاحظة الداخلية لا تصل للعميل — تظهر للفريق فقط.", "Internal notes never reach the customer — only the team sees them.")}</p>}
+          {tab === "reply" && !tk.can_email && !waReply && (
             <p className="mt-2 text-[11px] text-ink-soft">{tk.email ? t("الرد بالبريد غير متاح حاليًا — إعدادات البريد غير مفعّلة.", "Email replies are unavailable — email settings are not enabled.") : t("العميل لم يُدخل بريدًا إلكترونيًا — استخدم واتساب أو الاتصال، ثم سجّل الرد هنا.", "No email on file — use WhatsApp or a call, then log the reply here.")}</p>
           )}
         </div>
@@ -227,14 +240,26 @@ function ActivityRow({ a, kind }: { a: Activity; kind: string }) {
     case "note": line = t("أضاف ملاحظة داخلية", "added an internal note"); break;
     case "reply": line = `${t("ردّ على العميل", "replied to the customer")} (${a.meta.channel === "email" ? t("بالبريد", "email") : a.meta.channel === "whatsapp" ? t("واتساب", "WhatsApp") : a.meta.channel === "phone" ? t("اتصال", "call") : t("أخرى", "other")})`; break;
     case "shared": line = t("شارك نتيجة التقييم عبر واتساب", "shared the assessment result on WhatsApp"); break;
+    case "archive": line = t("أرشف الطلب", "archived the request"); break;
+    case "unarchive": line = t("ألغى الأرشفة", "restored from archive"); break;
   }
-  const dot = a.action === "reply" ? "bg-[#1FA6A8]" : a.action === "note" ? "bg-amber-400" : a.action === "shared" ? "bg-emerald-500" : "bg-slate-300";
+  const isNote = a.action === "note";
+  const dot = a.action === "reply" ? "bg-[#1FA6A8]" : isNote ? "bg-amber-400" : a.action === "shared" ? "bg-emerald-500" : "bg-slate-300";
+  const who = a.user_name === "ولي الأمر" ? t("ولي الأمر", "The parent") : a.user_name || t("النظام", "System");
+  // الدور بجوار الاسم — إلا لو الاسم نفسه اسم الفريق (حساب مشترك) فلا نكرّره
+  const role = roleShort(a.user_role, en);
+  const showRole = role && !who.includes(roleShort(a.user_role, false)) && !who.toLowerCase().includes(roleShort(a.user_role, true).toLowerCase());
   return (
-    <li className="flex gap-2.5 rounded-lg bg-white px-3 py-2 ring-1 ring-line">
+    <li className={`flex gap-2.5 rounded-lg px-3 py-2 ring-1 ${isNote ? "bg-amber-50 ring-amber-200" : "bg-white ring-line"}`}>
       <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${dot}`} />
       <div className="min-w-0 flex-1">
-        <p className="text-xs text-ink"><b>{a.user_name === "ولي الأمر" ? t("ولي الأمر", "The parent") : a.user_name || t("النظام", "System")}</b> {line}</p>
-        {a.text && <p className="mt-1 whitespace-pre-wrap break-words rounded-md bg-surface/60 px-2 py-1.5 text-xs leading-relaxed text-ink">{a.text}</p>}
+        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-ink">
+          <b>{who}</b>
+          {showRole && <span className="text-[10px] text-ink-soft">· {role}</span>}
+          <span>{line}</span>
+          {isNote && <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-300">{LOCK_ICON}{t("داخلي — لا يراه العميل", "Internal — not visible to the customer")}</span>}
+        </p>
+        {a.text && <p className={`mt-1 whitespace-pre-wrap break-words rounded-md px-2 py-1.5 text-xs leading-relaxed text-ink ${isNote ? "bg-amber-100/70" : "bg-surface/60"}`}>{a.text}</p>}
         <p className="mt-0.5 text-[10px] text-ink-soft">{when(a.created_at, en)}</p>
       </div>
     </li>

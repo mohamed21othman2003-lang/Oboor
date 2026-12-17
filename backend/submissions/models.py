@@ -34,6 +34,8 @@ class TicketMixin(models.Model):
     )
     closed_at = models.DateTimeField("تاريخ الإغلاق", null=True, blank=True, editable=False)
     updated_at = models.DateTimeField("آخر تحديث", default=timezone.now, editable=False)
+    # الأرشفة (بدل الحذف): تختفي من القائمة الافتراضية وتبقى سجلًا كاملًا قابلًا للاسترجاع
+    archived_at = models.DateTimeField("تاريخ الأرشفة", null=True, blank=True, editable=False)
 
     class Meta:
         abstract = True
@@ -197,6 +199,8 @@ class RequestActivity(models.Model):
         ("note", "ملاحظة داخلية"),
         ("reply", "رد على العميل"),
         ("shared", "مشاركة النتيجة"),
+        ("archive", "أرشفة"),
+        ("unarchive", "إلغاء الأرشفة"),
     ]
 
     kind = models.CharField(max_length=20, choices=KINDS)

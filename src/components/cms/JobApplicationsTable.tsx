@@ -183,8 +183,8 @@ export default function JobApplicationsTable({
       {/* عدّادات — قابلة للضغط للفلترة السريعة */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCounter icon={I.inbox} value={counts.total} label={t("إجمالي الطلبات", "Total applications")} active={range === ""} onClick={() => onFilter(() => setRange(""))} hint={t("عرض الكل", "Show all")} />
-        <StatCounter icon={I.cal} value={counts.week} label={t("آخر ٧ أيام", "Last 7 days")} active={range === "7"} onClick={() => onFilter(() => setRange("7"))} hint={t("فلترة", "Filter")} />
-        <StatCounter icon={I.clock} value={counts.today} label={t("طلبات اليوم", "Today's applications")} active={range === "today"} onClick={() => onFilter(() => setRange("today"))} hint={t("فلترة", "Filter")} />
+        <StatCounter icon={I.cal} value={counts.week} label={t("آخر ٧ أيام", "Last 7 days")} active={range === "7"} onClick={() => onFilter(() => setRange("7"))} />
+        <StatCounter icon={I.clock} value={counts.today} label={t("طلبات اليوم", "Today's applications")} active={range === "today"} onClick={() => onFilter(() => setRange("today"))} />
       </div>
 
       {/* شريط الفلاتر والترتيب */}

@@ -7,21 +7,32 @@ CV_ALLOWED_EXT = {".pdf", ".doc", ".docx"}
 CV_MAX_BYTES = 10 * 1024 * 1024  # 10 ميجابايت
 
 
-class ContactMessageSerializer(serializers.ModelSerializer):
+_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+
+
+class PhoneNormMixin:
+    """توحيد رقم الجوال عند الحفظ: الأرقام العربية ⇒ لاتينية وحذف المسافات
+    (الأرقام العربية كانت تُخفي زر واتساب في لوحة التحكم)."""
+
+    def validate_phone(self, v):
+        return "".join((v or "").translate(_DIGITS).split())
+
+
+class ContactMessageSerializer(PhoneNormMixin, serializers.ModelSerializer):
     class Meta:
         model = ContactMessage
         fields = ["id", "ref", "name", "phone", "email", "branch", "type", "message", "created_at"]
         read_only_fields = ["id", "ref", "created_at"]
 
 
-class ComplaintSerializer(serializers.ModelSerializer):
+class ComplaintSerializer(PhoneNormMixin, serializers.ModelSerializer):
     class Meta:
         model = Complaint
         fields = ["id", "ref", "name", "phone", "email", "branch", "type", "message", "created_at"]
         read_only_fields = ["id", "ref", "created_at"]
 
 
-class AdmissionRequestSerializer(serializers.ModelSerializer):
+class AdmissionRequestSerializer(PhoneNormMixin, serializers.ModelSerializer):
     class Meta:
         model = AdmissionRequest
         fields = ["id", "ref", "child_name", "child_age", "gender", "city", "branch",
@@ -37,7 +48,7 @@ class AdmissionRequestSerializer(serializers.ModelSerializer):
         return v
 
 
-class AssessmentResultSerializer(serializers.ModelSerializer):
+class AssessmentResultSerializer(PhoneNormMixin, serializers.ModelSerializer):
     class Meta:
         model = AssessmentResult
         fields = ["id", "ref", "share_token", "assessment", "assessment_slug", "level", "score", "answers",
@@ -45,7 +56,7 @@ class AssessmentResultSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "ref", "share_token", "created_at"]
 
 
-class JobApplicationSerializer(serializers.ModelSerializer):
+class JobApplicationSerializer(PhoneNormMixin, serializers.ModelSerializer):
     # سنوات الخبرة إلزامية (الموديل يسمح بالفراغ، لكن النموذج يتطلّبها)
     experience = serializers.CharField(
         required=True, allow_blank=False,

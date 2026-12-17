@@ -6,10 +6,13 @@ import CustomSelect from "@/components/ui/Select";
 import { type CmsItem, type FieldSchema } from "@/lib/cms/api";
 import { exportSheet } from "@/lib/cms/exportSheet";
 import { useCmsLang } from "@/lib/cms/i18n";
-import { branchDisplay, branchFilterOptions, branchKey } from "@/lib/branchesData";
+import { branchDisplay, branchFilterOptions, branchKey, branchShort } from "@/lib/branchesData";
 import { submissionFieldLabel } from "@/lib/cms/fieldLabels";
 import { caseTypeFilterOptions } from "@/lib/caseTypes";
 import StatCounter from "@/components/cms/StatCounter";
+import StatChips from "@/components/cms/StatChips";
+import FilterBar from "@/components/cms/FilterBar";
+import { toLatinDigits, waNumber } from "@/lib/validate";
 import TicketPanel, { StatusPill } from "@/components/cms/TicketPanel";
 import { statusLabel, type Ticket } from "@/lib/cms/tickets";
 import { useCmsUser } from "@/lib/cms/perms";
@@ -53,6 +56,8 @@ const I = {
   user: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>,
   eye: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" /></svg>,
   x: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>,
+  hourglass: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 22h14M5 2h14M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2" /></svg>,
+  chats: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>,
 };
 
 export default function SubmissionsTable({
@@ -94,12 +99,6 @@ export default function SubmissionsTable({
   const [status, setStatus] = useState("");
   const [owner, setOwner] = useState("");
   const me = useCmsUser();
-  const statusOpts = [
-    { value: "", label: t("كل الحالات", "All statuses") },
-    { value: "new", label: t("جديد", "New") },
-    { value: "in_progress", label: t("قيد المعالجة", "In progress") },
-    { value: "closed", label: t("مغلق", "Closed") },
-  ];
   const ownerOpts = [
     { value: "", label: t("كل الموظفين", "All staff") },
     { value: "mine", label: t("المسندة لي", "Assigned to me") },
@@ -133,7 +132,8 @@ export default function SubmissionsTable({
     const q = query.trim().toLowerCase();
     const now = new Date();
     return items.filter((it) => {
-      if (q && !`${v(it, "parent_name")} ${v(it, "child_name")} ${v(it, "ref")} ${v(it, "phone")} ${v(it, "national_id")}`.toLowerCase().includes(q)) return false;
+      if (v(it, "archived_at")) return false; // المؤرشف لا يظهر في القائمة
+      if (q && !`${v(it, "parent_name")} ${v(it, "child_name")} ${v(it, "ref")} ${toLatinDigits(v(it, "phone"))} ${v(it, "national_id")}`.toLowerCase().includes(toLatinDigits(q))) return false;
       if (branch && branchKey(v(it, "branch")) !== branch) return false;
       if (status && (v(it, "status") || "new") !== status) return false;
       if (owner === "mine" && v(it, "assigned_name") !== (me?.name || "")) return false;
@@ -153,17 +153,16 @@ export default function SubmissionsTable({
     });
   }, [items, query, branch, condition, range, status, owner, me]);
 
+  // عدّادات حسب حالة المتابعة (نفس منطق رسائل التواصل)
   const counts = useMemo(() => {
-    const now = new Date();
-    const sameDay = (c: Date) => c.getFullYear() === now.getFullYear() && c.getMonth() === now.getMonth() && c.getDate() === now.getDate();
-    let today = 0, week = 0;
+    const c = { total: 0, new: 0, in_progress: 0, closed: 0 };
     for (const it of items) {
-      const c = new Date(v(it, "created_at"));
-      if (isNaN(c.getTime())) continue;
-      if (sameDay(c)) today++;
-      if ((now.getTime() - c.getTime()) / 86400000 <= 7) week++;
+      if (v(it, "archived_at")) continue;
+      c.total++;
+      const st = (v(it, "status") || "new") as "new" | "in_progress" | "closed";
+      if (st in c) c[st]++;
     }
-    return { total: items.length, today, week };
+    return c;
   }, [items]);
 
   const sorted = useMemo(() => {
@@ -187,6 +186,8 @@ export default function SubmissionsTable({
   const pageItems = sorted.slice(startIdx, startIdx + perPage);
 
   const resetFilters = () => { setQuery(""); setBranch(""); setCondition(""); setRange(""); setSort("newest"); setStatus(""); setOwner(""); setPage(1); };
+  const extraCount = [range, condition].filter(Boolean).length;
+  const activeCount = [branch, owner, sort !== "newest" ? sort : ""].filter(Boolean).length + extraCount;
   const onFilterChange = (fn: () => void) => { fn(); setPage(1); };
 
   const copyPhone = (id: number, phone: string) => {
@@ -248,40 +249,44 @@ export default function SubmissionsTable({
         <div className="mt-1 flex items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl font-extrabold text-ink">{label}</h1>
-            <p className="mt-1 text-sm text-ink-soft">{t("عرض وإدارة جميع طلبات الالتحاق الواردة", "View and manage all incoming admission requests")}</p>
+            <p className="mt-1 hidden text-sm text-ink-soft md:block">{t("عرض وإدارة جميع طلبات الالتحاق الواردة", "View and manage all incoming admission requests")}</p>
           </div>
         </div>
       </div>
 
-      {/* عدّادات — قابلة للضغط للفلترة السريعة */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatCounter icon={I.inbox} value={counts.total} label={t("إجمالي الطلبات", "Total requests")} active={range === ""} onClick={() => onFilterChange(() => setRange(""))} hint={t("عرض الكل", "Show all")} />
-        <StatCounter icon={I.cal} value={counts.week} label={t("آخر ٧ أيام", "Last 7 days")} active={range === "7"} onClick={() => onFilterChange(() => setRange("7"))} hint={t("فلترة", "Filter")} />
-        <StatCounter icon={I.clock} value={counts.today} label={t("طلبات اليوم", "Today's requests")} active={range === "today"} onClick={() => onFilterChange(() => setRange("today"))} hint={t("فلترة", "Filter")} />
+      {/* عدّادات حسب الحالة — قابلة للضغط للفلترة السريعة (الجوال: شرائح أفقية) */}
+      <div className="hidden grid-cols-2 gap-3 md:grid lg:grid-cols-4">
+        <StatCounter icon={I.inbox} value={counts.total} label={t("إجمالي الطلبات", "Total requests")} active={status === ""} onClick={() => onFilterChange(() => setStatus(""))} hint={t("عرض الكل", "Show all")} />
+        <StatCounter icon={I.hourglass} value={counts.new} label={t("جديد — بانتظار التواصل", "New — awaiting contact")} active={status === "new"} onClick={() => onFilterChange(() => setStatus("new"))} />
+        <StatCounter icon={I.chats} value={counts.in_progress} label={t("قيد المعالجة", "In progress")} active={status === "in_progress"} onClick={() => onFilterChange(() => setStatus("in_progress"))} />
+        <StatCounter icon={I.check} value={counts.closed} label={t("مغلق", "Closed")} active={status === "closed"} onClick={() => onFilterChange(() => setStatus("closed"))} />
       </div>
+      <StatChips items={[
+        { key: "all", label: t("الكل", "All"), value: counts.total, active: status === "", onClick: () => onFilterChange(() => setStatus("")) },
+        { key: "new", label: t("جديد", "New"), value: counts.new, active: status === "new", onClick: () => onFilterChange(() => setStatus("new")) },
+        { key: "in_progress", label: t("قيد المعالجة", "In progress"), value: counts.in_progress, active: status === "in_progress", onClick: () => onFilterChange(() => setStatus("in_progress")) },
+        { key: "closed", label: t("مغلق", "Closed"), value: counts.closed, active: status === "closed", onClick: () => onFilterChange(() => setStatus("closed")) },
+      ]} />
 
-      {/* شريط الفلاتر */}
-      <div className="rounded-2xl border border-line bg-white p-3 shadow-sm">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative min-w-[220px] flex-1">
-            <input
-              id="admission-search"
-              value={query}
-              onChange={(e) => onFilterChange(() => setQuery(e.target.value))}
-              placeholder={t("ابحث بالاسم أو الجوال أو الهوية أو الرقم المرجعي…", "Search by name, phone, ID or reference…")}
-              className="w-full rounded-xl border border-line bg-surface/60 py-2.5 pe-12 ps-3 text-sm text-ink outline-none transition-colors placeholder:text-ink-soft focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/20"
-            />
-            <button type="button" onClick={() => document.getElementById("admission-search")?.focus()} aria-label={t("بحث", "Search")} title={t("بحث", "Search")} className="absolute inset-y-1 end-1 flex w-10 items-center justify-center rounded-lg bg-[#1FA6A8] text-white transition-colors hover:bg-[#0F6C73]">{I.search}</button>
-          </div>
-          <div className="w-[150px]"><CustomSelect value={range} onChange={(x) => onFilterChange(() => setRange(x))} options={rangeOpts} placeholder={t("كل الوقت", "All time")} /></div>
-          <div className="w-[170px]"><CustomSelect value={branch} onChange={(x) => onFilterChange(() => setBranch(x))} options={branchOpts} placeholder={t("كل الفروع", "All branches")} /></div>
-          <div className="w-[150px]"><CustomSelect value={status} onChange={(x) => onFilterChange(() => setStatus(x))} options={statusOpts} placeholder={t("كل الحالات", "All statuses")} /></div>
-          <div className="w-[150px]"><CustomSelect value={owner} onChange={(x) => onFilterChange(() => setOwner(x))} options={ownerOpts} placeholder={t("كل الموظفين", "All staff")} /></div>
-          <div className="w-[190px]"><CustomSelect value={condition} onChange={(x) => onFilterChange(() => setCondition(x))} options={condOpts} placeholder={t("كل أنواع الحالات", "All case types")} /></div>
-          <span className="flex items-center gap-1.5 text-ink-soft">{I.sort}<div className="w-[180px]"><CustomSelect value={sort} onChange={setSort} options={sortOpts} placeholder={t("ترتيب", "Sort")} /></div></span>
-          <button onClick={resetFilters} className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3.5 py-2.5 text-xs font-bold text-ink-soft transition-colors hover:bg-surface">{I.reset} {t("إعادة تعيين", "Reset")}</button>
-        </div>
-      </div>
+      {/* شريط الفلاتر: صف واحد + «فلاتر إضافية» (الحالات تؤديها البطاقات) */}
+      <FilterBar
+        searchId="admission-search"
+        query={query}
+        onQuery={(x) => onFilterChange(() => setQuery(x))}
+        placeholder={t("ابحث بالاسم أو الجوال أو الهوية أو الرقم المرجعي…", "Search by name, phone, ID or reference…")}
+        primary={[
+          { key: "branch", label: t("الفرع", "Branch"), width: "w-[180px]", node: <CustomSelect value={branch} onChange={(x) => onFilterChange(() => setBranch(x))} options={branchOpts} placeholder={t("كل الفروع", "All branches")} searchable searchPlaceholder={t("ابحث عن فرع…", "Search branches…")} /> },
+          { key: "owner", label: t("الموظف المسؤول", "Assigned to"), width: "w-[150px]", node: <CustomSelect value={owner} onChange={(x) => onFilterChange(() => setOwner(x))} options={ownerOpts} placeholder={t("كل الموظفين", "All staff")} /> },
+          { key: "sort", label: t("الترتيب", "Sort"), width: "w-[180px]", node: <CustomSelect value={sort} onChange={setSort} options={sortOpts} placeholder={t("ترتيب", "Sort")} icon={I.sort} /> },
+        ]}
+        extra={[
+          { key: "range", label: t("الوقت", "Time"), node: <CustomSelect value={range} onChange={(x) => onFilterChange(() => setRange(x))} options={rangeOpts} placeholder={t("كل الوقت", "All time")} /> },
+          { key: "case", label: t("نوع الحالة", "Case type"), node: <CustomSelect value={condition} onChange={(x) => onFilterChange(() => setCondition(x))} options={condOpts} placeholder={t("كل أنواع الحالات", "All case types")} /> },
+        ]}
+        extraCount={extraCount}
+        activeCount={activeCount}
+        onReset={resetFilters}
+      />
 
       {/* الإجمالي (يمين) + التصدير + حذف المحدد (شمال) */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -313,9 +318,9 @@ export default function SubmissionsTable({
               {pageItems.length === 0 ? (
                 <tr><td colSpan={7} className="px-4 py-12 text-center text-ink-soft">{t("لا توجد طلبات مطابقة.", "No matching requests.")}</td></tr>
               ) : pageItems.map((it) => {
-                const phone = v(it, "phone");
+                const phone = toLatinDigits(v(it, "phone"));
                 const email = v(it, "email");
-                const wa = phone.replace(/[^\d]/g, "");
+                const wa = waNumber(phone);
                 const s = stamp(v(it, "created_at"), en);
                 const checked = selected.has(it.id);
                 return (
@@ -325,7 +330,10 @@ export default function SubmissionsTable({
                       <div className="flex items-center justify-start gap-2.5 text-start">
                         <span className="shrink-0 text-ink-soft">{I.user}</span>
                         <div className="min-w-0">
-                          <p className="font-bold text-ink">{v(it, "parent_name") || "—"}</p>
+                          <p className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-bold text-ink">{v(it, "parent_name") || "—"}</span>
+                            {v(it, "ref") && <span dir="ltr" className="whitespace-nowrap rounded-md bg-[#1FA6A8]/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#0F6C73]">{v(it, "ref")}</span>}
+                          </p>
                           {phone && <p dir="ltr" className="mt-0.5 text-end text-xs text-ink-soft">{phone}</p>}
                         </div>
                       </div>
@@ -333,7 +341,6 @@ export default function SubmissionsTable({
                     <td className="px-4 py-3.5 text-center">
                       <div className="flex flex-col items-center gap-1">
                         <StatusPill kind="admission" status={v(it, "status") || "new"} small />
-                        {v(it, "ref") && <span dir="ltr" className="font-mono text-[10px] font-bold text-[#0F6C73]">{v(it, "ref")}</span>}
                         {v(it, "assigned_name") && <span className="text-[10px] text-ink-soft">{v(it, "assigned_name")}</span>}
                       </div>
                     </td>
@@ -341,11 +348,10 @@ export default function SubmissionsTable({
                       <span className="font-semibold text-ink">{v(it, "case_type") || "—"}</span>
                     </td>
                     <td className="px-4 py-3.5 text-center">
-                      <span className="inline-flex items-center gap-1.5 text-ink"><span className="text-[#1FA6A8]">{I.pin}</span>{branchDisplay(v(it, "branch"), en) || "—"}</span>
+                      <span title={branchDisplay(v(it, "branch"), en)} className="inline-flex items-center gap-1.5 whitespace-nowrap text-ink"><span className="text-[#1FA6A8]">{I.pin}</span>{branchShort(v(it, "branch"), en) || "—"}</span>
                     </td>
                     <td className="px-4 py-3.5 text-ink-soft">
-                      <span className="flex items-center justify-center gap-1.5"><span className="text-[#1FA6A8]">{I.cal}</span>{s.date}</span>
-                      {s.time && <span className="mt-0.5 flex items-center justify-center gap-1.5 text-xs"><span className="text-[#1FA6A8]">{I.clock}</span>{s.time}</span>}
+                      <span className="flex items-center justify-center gap-1.5 whitespace-nowrap text-xs"><span className="text-[#1FA6A8]">{I.cal}</span>{s.date}{s.time ? ` · ${s.time}` : ""}</span>
                     </td>
                     <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-center gap-1.5">
@@ -379,9 +385,9 @@ export default function SubmissionsTable({
         {pageItems.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-line bg-white p-8 text-center text-ink-soft">{t("لا توجد طلبات مطابقة.", "No matching requests.")}</div>
         ) : pageItems.map((it) => {
-          const phone = v(it, "phone");
+          const phone = toLatinDigits(v(it, "phone"));
           const email = v(it, "email");
-          const wa = phone.replace(/[^\d]/g, "");
+          const wa = waNumber(phone);
           const s = stamp(v(it, "created_at"), en);
           return (
             <div key={it.id} onClick={() => setViewing(it)} className="cursor-pointer rounded-2xl border border-line bg-white p-4 shadow-sm">
@@ -389,7 +395,7 @@ export default function SubmissionsTable({
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1FA6A8]/10 text-[#0F6C73]">{I.user}</span>
                   <div>
-                    <p className="font-bold text-ink">{v(it, "parent_name") || "—"}</p>
+                    <p className="flex flex-wrap items-center gap-1.5"><span className="font-bold text-ink">{v(it, "parent_name") || "—"}</span>{v(it, "ref") && <span dir="ltr" className="rounded-md bg-[#1FA6A8]/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#0F6C73]">{v(it, "ref")}</span>}</p>
                     {phone && <p dir="ltr" className="mt-0.5 text-start text-xs text-ink-soft">{phone}</p>}
                   </div>
                 </div>
@@ -397,7 +403,7 @@ export default function SubmissionsTable({
               </div>
               <div className="mt-3 flex flex-wrap gap-2 text-xs">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1FA6A8]/10 px-3 py-1 font-bold text-[#0F6C73]"><span className="text-[#1FA6A8]">{I.tag}</span>{v(it, "case_type") || "—"}</span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-ink-soft"><span className="text-[#1FA6A8]">{I.pin}</span>{branchDisplay(v(it, "branch"), en) || "—"}</span>
+                <span title={branchDisplay(v(it, "branch"), en)} className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-ink-soft"><span className="text-[#1FA6A8]">{I.pin}</span>{branchShort(v(it, "branch"), en) || "—"}</span>
                 <StatusPill kind="admission" status={v(it, "status") || "new"} />
               </div>
               <p className="mt-2 flex items-center gap-1.5 text-xs text-ink-soft"><span className="text-[#1FA6A8]">{I.cal}</span>{s.date}{s.time ? ` · ${s.time}` : ""}</p>
@@ -433,9 +439,9 @@ export default function SubmissionsTable({
       {/* ===== نافذة تفاصيل الطلب ===== */}
       {viewing && (() => {
         const it = viewing;
-        const phone = v(it, "phone");
+        const phone = toLatinDigits(v(it, "phone"));
         const email = v(it, "email");
-        const wa = phone.replace(/[^\d]/g, "");
+        const wa = waNumber(phone);
         const s = stamp(v(it, "created_at"), en);
         const shown = fields.filter((f) => f.type !== "json" && !TICKET_FIELDS.has(f.name) && v(it, f.name).trim() !== "");
         const rows = shown.filter((f) => f.type !== "textarea");
@@ -465,7 +471,7 @@ export default function SubmissionsTable({
 
               <div className="grid gap-2.5 p-5 sm:grid-cols-2">
                 {rows.map((f) => {
-                  const val0 = f.name === "branch" ? branchDisplay(v(it, f.name), en) : v(it, f.name);
+                  const val0 = f.name === "branch" ? branchDisplay(v(it, f.name), en) : f.name.includes("phone") ? toLatinDigits(v(it, f.name)) : v(it, f.name);
                   const isEmail = f.name.includes("email") && val0.includes("@");
                   const isPhone = (f.name.includes("phone") || f.name.includes("whatsapp")) && val0.trim() !== "";
                   return (
