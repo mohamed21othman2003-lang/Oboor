@@ -8,6 +8,7 @@
 GET   /api/cms/users/        ← قائمة المستخدمين + الأدوار + الفروع
 POST  /api/cms/users/        ← إنشاء مستخدم
 PATCH /api/cms/users/<id>/   ← تعديل (الاسم/الإيميل/الدور/الفرع/التفعيل/كلمة المرور)
+DELETE /api/cms/users/<id>/  ← حذف الحساب نهائيًا (الطلبات المسندة له تصبح غير مسندة، وسجل المتابعة يحتفظ باسمه)
 """
 import re
 
@@ -161,7 +162,7 @@ def users(request):
     return Response(_row(u), status=201)
 
 
-@api_view(["PATCH"])
+@api_view(["PATCH", "DELETE"])
 @permission_classes([IsAuthenticated])
 def user_detail(request, pk):
     if not is_it(request.user):
@@ -170,6 +171,8 @@ def user_detail(request, pk):
         u = User.objects.get(pk=pk, is_staff=True)
     except User.DoesNotExist:
         return _err("المستخدم غير موجود.", 404)
+    if request.method == "DELETE":
+        return _delete(request, u)
     d = request.data
     if u.pk == request.user.pk:
         # حماية من قفل الحساب: ما تقدرش توقف حسابك أو تشيل صلاحية IT من نفسك
@@ -186,3 +189,18 @@ def user_detail(request, pk):
         if d.get("password") or ("is_active" in d and not u.is_active):
             Token.objects.filter(user=u).delete()  # يخرج من الجلسات المفتوحة
     return Response(_row(u))
+
+
+def _delete(request, u):
+    """حذف نهائي. محمي: لا تحذف نفسك، ولا حساب المدير العام، ولا آخر حساب تقنية فعّال."""
+    if u.pk == request.user.pk:
+        return _err("لا يمكنك حذف حسابك أنت.")
+    if u.is_superuser:
+        return _err("لا يمكن حذف حساب المدير العام.")
+    if role_of(u) == ROLE_IT:
+        others = [x for x in User.objects.filter(is_active=True, is_staff=True).exclude(pk=u.pk) if role_of(x) == ROLE_IT]
+        if not others:
+            return _err("لا يمكن حذف آخر حساب فعّال لفريق التقنية.")
+    with transaction.atomic():
+        u.delete()  # التوكن والملف الوظيفي يُحذفان معه؛ الإسناد يصبح فارغًا؛ السجل يحتفظ بالاسم
+    return Response(status=204)

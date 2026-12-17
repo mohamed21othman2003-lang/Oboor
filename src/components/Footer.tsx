@@ -116,7 +116,7 @@ export default function Footer({
   const email = footer?.contact.email || CONTACT.email;
 
   return (
-    <footer className="mt-auto bg-[#1f2a30] text-white">
+    <footer className="mt-auto bg-[#1f2a30] text-white print:hidden">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 text-start sm:px-6 lg:grid-cols-4 lg:px-8">
         {/* Brand */}
         <div>

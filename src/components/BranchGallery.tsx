@@ -57,13 +57,22 @@ export default function BranchGallery({ images, branchName, locale = "ar" }: { i
   };
 
   return (
-    <section className="bg-white py-16">
-      <div className="mx-auto max-w-7xl px-6 lg:px-8">
-        <h2 className="mb-8 text-start text-3xl font-extrabold text-ink">{pick(locale, "صور من ", "Photos of the ")}<span className="text-brand">{pick(locale, "الفرع", "Branch")}</span></h2>
+    <section className="bg-white py-16 print:break-inside-avoid print:py-4">
+      <div className="mx-auto max-w-7xl px-6 lg:px-8 print:px-0">
+        <h2 className="mb-8 text-start text-3xl font-extrabold text-ink print:mb-4 print:text-xl">{pick(locale, "صور من ", "Photos of the ")}<span className="text-brand">{pick(locale, "الفرع", "Branch")}</span></h2>
+
+        {/* عند الطباعة: شبكة صور ثابتة بدل العارض المتحرك (حتى 6 صور، بدون الفيديوهات) */}
+        <div className="hidden grid-cols-3 gap-2 print:grid">
+          {images.filter((src) => !isVideo(src)).slice(0, 6).map((src, i) => (
+            <div key={src + i} className="relative aspect-[4/3] overflow-hidden rounded-lg border border-line">
+              <Image src={src} alt={pick(locale, `${branchName} - صورة ${i + 1}`, `${branchName} - photo ${i + 1}`)} fill className="object-cover" sizes="240px" />
+            </div>
+          ))}
+        </div>
 
         {/* Featured */}
         <div
-          className="group relative overflow-hidden rounded-2xl border border-line bg-surface"
+          className="group relative overflow-hidden rounded-2xl border border-line bg-surface print:hidden"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
           onTouchStart={onTouchStart}
@@ -114,7 +123,7 @@ export default function BranchGallery({ images, branchName, locale = "ar" }: { i
         </div>
 
         {/* Thumbnails */}
-        <div className="mt-4 flex flex-wrap gap-2.5">
+        <div className="mt-4 flex flex-wrap gap-2.5 print:hidden">
           {images.map((src, i) => (
             <button
               key={src}

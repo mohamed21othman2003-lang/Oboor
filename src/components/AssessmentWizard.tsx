@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { validateName, validatePhone, validateEmail, stripDigits, digitsOnly } from "@/lib/validate";
+import { validateName, validatePhone, validateEmail, stripDigits, digitsOnly, phoneInput, PHONE_MAX_LENGTH } from "@/lib/validate";
 import CustomSelect, { type SelectOption } from "@/components/ui/Select";
 import { getAssessments, getQuestionsFor, getAnswerOptions, type Assessment } from "@/lib/assessmentData";
 import { pick, type Locale } from "@/i18n/config";
@@ -358,7 +358,7 @@ function Field({ label, name, required, type = "text", placeholder, filter }: { 
   return (
     <div>
       <label className="block text-start text-sm font-semibold text-ink">{label} {required && <span className="text-danger">*</span>}</label>
-      <input name={name} type={type} required={required} placeholder={placeholder} inputMode={filter === "phone" || filter === "digits" ? "numeric" : undefined} onInput={filter ? (e) => { e.currentTarget.value = filter === "name" ? stripDigits(e.currentTarget.value) : digitsOnly(e.currentTarget.value); } : undefined} className="mt-1.5 w-full rounded-xl border border-line bg-white px-3 py-2.5 text-start text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-brand/30" />
+      <input name={name} type={type} required={required} placeholder={placeholder} inputMode={filter === "phone" || filter === "digits" ? "numeric" : undefined} maxLength={filter === "phone" ? PHONE_MAX_LENGTH : undefined} onInput={filter ? (e) => { e.currentTarget.value = filter === "name" ? stripDigits(e.currentTarget.value) : filter === "phone" ? phoneInput(e.currentTarget.value) : digitsOnly(e.currentTarget.value); } : undefined} className="mt-1.5 w-full rounded-xl border border-line bg-white px-3 py-2.5 text-start text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-brand/30" />
     </div>
   );
 }

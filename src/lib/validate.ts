@@ -11,6 +11,17 @@ export const stripDigits = (v: string) => v.replace(/[0-9٠-٩۰-۹]/g, "");
 // حقول الجوال — إبقاء الأرقام وعلامات الهاتف فقط (لا حروف)
 export const digitsOnly = (v: string) => v.replace(/[^0-9٠-٩۰-۹+\s-]/g, "");
 
+// حقل الجوال السعودي وقت الكتابة: أرقام فقط (تُحوَّل الأرقام العربية)، ولا يُسمح بكتابة أكثر من طول الرقم.
+// الطول المسموح حسب البداية: 05XXXXXXXX = 10، 5XXXXXXXX = 9، 9665XXXXXXXX = 12، 009665XXXXXXXX = 14، ‎+9665XXXXXXXX = 13
+export function phoneInput(v: string): string {
+  const s = toLatinDigits(v).replace(/[^\d+]/g, "");
+  const plus = s.startsWith("+");
+  const d = s.replace(/\+/g, "");
+  const max = plus ? 12 : d.startsWith("00") ? 14 : d.startsWith("9") ? 12 : d.startsWith("5") ? 9 : 10;
+  return (plus ? "+" : "") + d.slice(0, max);
+}
+export const PHONE_MAX_LENGTH = 14;
+
 // الاسم الكامل: حروف فقط (بدون أرقام) + كلمتان على الأقل
 export function validateName(v: string, locale: Locale): string {
   const s = v.trim();

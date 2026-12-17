@@ -37,7 +37,7 @@ const defaultIcon = <svg width="20" height="20" viewBox="0 0 24 24" {...sw}><pat
 
 export default function ProgramCard({ p, locale = "ar" }: { p: Program; locale?: Locale }) {
   return (
-    <div className="flex h-full flex-col rounded-2xl border border-line border-t-4 border-t-brand bg-white p-6 text-start shadow-sm">
+    <div className="flex h-full flex-col rounded-2xl border border-line border-t-4 border-t-brand bg-white p-6 text-start shadow-sm print:break-inside-avoid print:p-4 print:shadow-none">
       {/* Header: الأيقونة يمين، وجنبها شارة «برنامج» والعنوان (مجمّعين) — مطابق للديزاين */}
       <div className="mb-3 flex items-start gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand/[0.08] text-brand">
@@ -93,7 +93,7 @@ export default function ProgramCard({ p, locale = "ar" }: { p: Program; locale?:
       {/* فاصل مرن يدفع الزر لأسفل ليتحاذى في كل الكروت */}
       <div className="grow" />
 
-      <Link href={p.href || (p.slug ? `/programs/${p.slug}` : "/programs")} className="mt-5 flex items-center justify-center gap-1 rounded-xl bg-brand py-3.5 text-sm font-semibold text-white transition-colors hover:bg-brand-dark">
+      <Link href={p.href || (p.slug ? `/programs/${p.slug}` : "/programs")} className="mt-5 flex items-center justify-center gap-1 rounded-xl bg-brand py-3.5 print:hidden text-sm font-semibold text-white transition-colors hover:bg-brand-dark">
         {pick(locale, "عرض التفاصيل", "View Details")}
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="dir-flip"><path strokeLinecap="round" strokeLinejoin="round" d="M15 18l-6-6 6-6" /></svg>
       </Link>

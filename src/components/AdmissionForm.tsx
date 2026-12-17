@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { pick, type Locale } from "@/i18n/config";
-import { validateName, validatePhone, validateRequired, validateEmail, stripDigits, digitsOnly } from "@/lib/validate";
+import { validateName, validatePhone, validateRequired, validateEmail, stripDigits, digitsOnly, phoneInput, PHONE_MAX_LENGTH } from "@/lib/validate";
 import CustomSelect, { type SelectOption } from "@/components/ui/Select";
 import LimitedTextarea from "@/components/ui/LimitedTextarea";
 import { caseOptions } from "@/lib/caseTypes";
@@ -290,14 +290,15 @@ function Field({ label, name, required, type = "text", placeholder, error, onCle
         type={type}
         required={required}
         placeholder={placeholder}
-        maxLength={maxLength}
+        maxLength={filter === "phone" ? PHONE_MAX_LENGTH : maxLength}
         dir={filter === "digits" && maxLength ? "ltr" : undefined}
         inputMode={filter === "phone" || filter === "digits" ? "numeric" : undefined}
         aria-invalid={!!error}
         aria-describedby={error ? `${name}-error` : undefined}
         onInput={(e) => {
           if (filter === "name") e.currentTarget.value = stripDigits(e.currentTarget.value);
-          else if (filter === "phone" || filter === "digits") e.currentTarget.value = digitsOnly(e.currentTarget.value);
+          else if (filter === "phone") e.currentTarget.value = phoneInput(e.currentTarget.value);
+          else if (filter === "digits") e.currentTarget.value = digitsOnly(e.currentTarget.value);
           onClear?.(name);
         }}
         className={`mt-1.5 w-full rounded-xl border bg-white px-3 py-2.5 text-start text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 ${error ? "border-red-400 ring-2 ring-red-100 focus:ring-red-200" : "border-line focus:ring-brand/30"}`}

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { pick, type Locale } from "@/i18n/config";
-import { validateName, validatePhone, stripDigits, digitsOnly } from "@/lib/validate";
+import { validateName, validatePhone, stripDigits, phoneInput, PHONE_MAX_LENGTH } from "@/lib/validate";
 import CustomSelect, { type SelectOption } from "@/components/ui/Select";
 import RefNumber from "@/components/ui/RefNumber";
 import LimitedTextarea from "@/components/ui/LimitedTextarea";
@@ -91,7 +91,7 @@ export default function ContactForm({ locale, branches }: { locale: Locale; bran
         </div>
         <div>
           <label htmlFor="phone" className={labelCls}>{pick(locale, "رقم الجوال", "Mobile Number")} <span className="text-red-500">*</span></label>
-          <input id="phone" name="phone" required dir="ltr" inputMode="numeric" placeholder="05XXXXXXXX" onInput={(e) => { e.currentTarget.value = digitsOnly(e.currentTarget.value); }} className={`${field} text-start`} />
+          <input id="phone" name="phone" required dir="ltr" inputMode="numeric" maxLength={PHONE_MAX_LENGTH} placeholder="05XXXXXXXX" onInput={(e) => { e.currentTarget.value = phoneInput(e.currentTarget.value); }} className={`${field} text-start`} />
         </div>
         <div>
           <label htmlFor="branch" className={labelCls}>{pick(locale, "اختر الفرع", "Choose Branch")} <span className="text-red-500">*</span></label>

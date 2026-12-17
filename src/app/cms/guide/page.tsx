@@ -207,7 +207,7 @@ export default function GuidePage() {
   }
 
   return (
-    <div dir={dir} className="min-h-screen bg-[#f4f9fa] text-ink">
+    <div dir={dir} className="min-h-screen bg-[#f4f9fa] text-ink print:bg-white">
       {/* غلاف الطباعة (يظهر عند PDF فقط) */}
       <div className="guide-cover hidden">
         <Image src="/logo.png" alt="عبور" width={160} height={104} className="mx-auto h-16 w-auto object-contain" />
@@ -357,7 +357,7 @@ export default function GuidePage() {
                             const raw = en ? step.en : step.ar;
                             const tc = toneOf(raw) ? TONE[toneOf(raw)!] : null;
                             return (
-                            <li key={i} className={`group rounded-2xl p-4 shadow-sm ring-1 transition-all hover:shadow-md sm:p-5 ${tc ? tc.box : "bg-white ring-[#e6eff0] hover:ring-[#1FA6A8]/30"}`}>
+                            <li key={i} className={`guide-step group rounded-2xl p-4 shadow-sm ring-1 transition-all hover:shadow-md sm:p-5 print:p-3 print:shadow-none ${tc ? tc.box : "bg-white ring-[#e6eff0] hover:ring-[#1FA6A8]/30"}`}>
                               <div className="flex gap-3">
                                 <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${tc ? tc.badge : "bg-[#1FA6A8]/12 text-[#0F6C73]"}`}>{tc ? tc.icon : i + 1}</span>
                                 <div className="min-w-0 flex-1">
@@ -375,14 +375,14 @@ export default function GuidePage() {
                                 </div>
                               </div>
                               {step.shot && (
-                                <figure className="mt-4 overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-[#e6eff0]">
+                                <figure className="mt-4 overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-[#e6eff0] print:mt-3 print:shadow-none">
                                   <div className="flex items-center gap-2 border-b border-[#eef4f5] bg-[#f7fafa] px-3 py-2">
                                     <span className="flex gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" /><span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" /><span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" /></span>
                                     <span className="ms-2 truncate rounded-md bg-white px-2 py-0.5 text-[10px] font-medium text-ink-soft ring-1 ring-[#e6eff0]">{step.shot.area === "cms" ? "/cms" : t("الموقع", "site")}</span>
                                     <span className="no-print ms-auto text-[10px] text-ink-soft">{t("اضغط للتكبير", "click to zoom")}</span>
                                   </div>
                                   <button type="button" onClick={() => setZoom(shotSrc(step.shot!))} className="block w-full cursor-zoom-in">
-                                    <Image src={shotSrc(step.shot)} alt={(en ? step.en : step.ar).slice(0, 80)} width={1440} height={960} className="h-auto w-full" />
+                                    <Image src={shotSrc(step.shot)} alt={(en ? step.en : step.ar).slice(0, 80)} width={1440} height={960} className="h-auto w-full print:mx-auto print:max-h-[95mm] print:w-auto" />
                                   </button>
                                   {(step.shot.caption_ar || step.shot.caption_en) && (
                                     <figcaption className="bg-[#f7fafa] px-3 py-2 text-xs text-ink-soft">{en ? step.shot.caption_en : step.shot.caption_ar}</figcaption>
@@ -390,7 +390,13 @@ export default function GuidePage() {
                                 </figure>
                               )}
                               {step.video && (
-                                <figure className="mt-4 overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-[#e6eff0]">
+                                <p className="mt-3 hidden items-center gap-2 rounded-lg bg-[#1FA6A8]/10 px-3 py-2 text-xs font-semibold text-[#0F6C73] print:flex">
+                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+                                  {t("لهذه الخطوة فيديو تعليمي في الدليل الإلكتروني داخل لوحة التحكّم (دليل الاستخدام).", "This step has a tutorial video in the online guide inside the control panel (User Guide).")}
+                                </p>
+                              )}
+                              {step.video && (
+                                <figure className="mt-4 overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-[#e6eff0] print:hidden">
                                   <div className="flex items-center gap-2 border-b border-[#eef4f5] bg-[#f7fafa] px-3 py-2">
                                     <span className="flex items-center gap-1.5 rounded-md bg-[#1FA6A8]/12 px-2 py-0.5 text-[10px] font-bold text-[#0F6C73]">
                                       <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
@@ -469,7 +475,7 @@ export default function GuidePage() {
             ))}
 
             {!query && (
-              <div className="rounded-2xl bg-gradient-to-br from-[#0F6C73] to-[#1FA6A8] px-6 py-8 text-center text-white shadow-sm">
+              <div className="no-print rounded-2xl bg-gradient-to-br from-[#0F6C73] to-[#1FA6A8] px-6 py-8 text-center text-white shadow-sm">
                 <p className="text-base font-extrabold">{t("جاهز للبدء؟", "Ready to start?")}</p>
                 <p className="mt-1 text-sm text-white/85">{t("افتح لوحة التحكّم بجانب هذا الدليل وابدأ إدارة موقعك بثقة.", "Open the control panel beside this guide and start managing your site with confidence.")}</p>
                 <Link href="/cms" target="_blank" rel="noopener" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-[#0F6C73] transition-transform hover:scale-[1.02]">

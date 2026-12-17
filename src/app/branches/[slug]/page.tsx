@@ -109,9 +109,9 @@ export default async function BranchDetailPage({ params }: { params: Promise<{ s
   return (
     <>
       {/* Hero */}
-      <section className="bg-gradient-to-b from-[#ebf7f9] to-white">
-        <div className="mx-auto max-w-7xl px-6 py-10 lg:px-8">
-          <nav className="mb-8 flex items-center justify-start gap-2 text-sm text-ink-soft">
+      <section className="bg-gradient-to-b from-[#ebf7f9] to-white print:bg-none">
+        <div className="mx-auto max-w-7xl px-6 py-10 lg:px-8 print:px-0 print:py-2">
+          <nav className="mb-8 print:hidden flex items-center justify-start gap-2 text-sm text-ink-soft">
             <span className="text-brand">{b.name}</span>
             <Chev />
             <Link href="/branches" className="hover:text-brand">{pick(locale, "مراكزنا", "Branches")}</Link>
@@ -121,7 +121,7 @@ export default async function BranchDetailPage({ params }: { params: Promise<{ s
 
           <div className="flex flex-col items-stretch justify-between gap-8 lg:flex-row lg:items-center">
             {/* Buttons (end / left in RTL) */}
-            <div className="order-3 flex flex-col gap-3 lg:w-64">
+            <div className="order-3 flex flex-col gap-3 lg:w-64 print:hidden">
               <a
                 href={`/branches/${slug}/profile`}
                 target="_blank"
@@ -143,7 +143,7 @@ export default async function BranchDetailPage({ params }: { params: Promise<{ s
             </div>
 
             {/* Info (middle) */}
-            <div className="order-2 flex flex-col gap-4">
+            <div className="order-2 flex flex-col gap-4 print:grid print:grid-cols-2 print:gap-3">
               {info.map((it) => (
                 <div key={it.label} className="flex items-center justify-start gap-3">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">{it.icon}</span>
@@ -178,22 +178,22 @@ export default async function BranchDetailPage({ params }: { params: Promise<{ s
       </section>
 
       {/* Services */}
-      <section className="bg-white py-16">
-        <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <h2 className="mb-10 text-start text-3xl font-extrabold text-ink">{pick(locale, "الخدمات المقدمة في ", "Services Offered at the ")}<span className="text-brand">{pick(locale, "الفرع", "Branch")}</span></h2>
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <section className="bg-white py-16 print:py-4">
+        <div className="mx-auto max-w-7xl px-6 lg:px-8 print:px-0">
+          <h2 className="mb-10 print:mb-4 print:text-xl text-start text-3xl font-extrabold text-ink">{pick(locale, "الخدمات المقدمة في ", "Services Offered at the ")}<span className="text-brand">{pick(locale, "الفرع", "Branch")}</span></h2>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 print:grid-cols-2 print:gap-3">
             {BRANCH_SERVICES.map((s) => <ProgramCard key={s.title} p={s} locale={locale} />)}
           </div>
         </div>
       </section>
 
       {/* Features */}
-      <section className="bg-surface py-16">
-        <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <h2 className="mb-10 text-center text-3xl font-extrabold text-ink">{pick(locale, "ما يميّز ", "What Sets ")}<span className="text-brand">{b.name}</span>{pick(locale, "", " Apart")}</h2>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="bg-surface py-16 print:break-inside-avoid print:bg-white print:py-4">
+        <div className="mx-auto max-w-7xl px-6 lg:px-8 print:px-0">
+          <h2 className="mb-10 print:mb-4 print:text-xl text-center text-3xl font-extrabold text-ink">{pick(locale, "ما يميّز ", "What Sets ")}<span className="text-brand">{b.name}</span>{pick(locale, "", " Apart")}</h2>
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-2 print:gap-3">
             {branchFeatures.map((f) => (
-              <div key={f.title} className="rounded-2xl border border-line bg-white p-6 text-center shadow-sm">
+              <div key={f.title} className="rounded-2xl border border-line bg-white p-6 text-center shadow-sm print:break-inside-avoid print:p-4 print:shadow-none">
                 <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand/10 text-brand">{CMS_ICONS[f.icon] ?? CMS_ICONS.building}</span>
                 <h3 className="mt-4 text-base font-bold text-ink">{f.title}</h3>
                 <p className="mt-2 text-sm leading-7 text-ink-muted">{f.desc}</p>

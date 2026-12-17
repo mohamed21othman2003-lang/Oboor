@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { CITIES, CITIES_EN } from "@/lib/careersData";
 import { pick, type Locale } from "@/i18n/config";
-import { validateName, validatePhone, stripDigits, digitsOnly } from "@/lib/validate";
+import { validateName, validatePhone, stripDigits, phoneInput, PHONE_MAX_LENGTH } from "@/lib/validate";
 import CustomSelect, { type SelectOption } from "@/components/ui/Select";
 import LimitedTextarea from "@/components/ui/LimitedTextarea";
 import { sendGAEvent } from "@next/third-parties/google";
@@ -284,7 +284,8 @@ function Field({ label, name, required, type = "text", placeholder, filter }: { 
         required={required}
         placeholder={placeholder}
         inputMode={filter === "phone" ? "numeric" : undefined}
-        onInput={filter ? (e) => { e.currentTarget.value = filter === "name" ? stripDigits(e.currentTarget.value) : digitsOnly(e.currentTarget.value); } : undefined}
+        maxLength={filter === "phone" ? PHONE_MAX_LENGTH : undefined}
+        onInput={filter ? (e) => { e.currentTarget.value = filter === "name" ? stripDigits(e.currentTarget.value) : phoneInput(e.currentTarget.value); } : undefined}
         className="mt-1.5 w-full rounded-xl border border-line bg-white px-3 py-2.5 text-start text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-brand/30"
       />
     </div>

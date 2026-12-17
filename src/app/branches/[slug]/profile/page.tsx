@@ -91,7 +91,7 @@ export default async function BranchProfilePage({ params }: { params: Promise<{ 
         </header>
 
         {/* Title */}
-        <section className="mt-8">
+        <section className="mt-8 break-inside-avoid">
           <h1 className="text-3xl font-extrabold text-ink">{b.name}</h1>
           <p className="mt-1 text-lg text-brand">{pick(locale, `${b.city} ، السعودية`, `${b.city}, Saudi Arabia`)}</p>
           <p className="mt-4 text-sm leading-7 text-ink-muted">{intro}</p>
@@ -108,7 +108,7 @@ export default async function BranchProfilePage({ params }: { params: Promise<{ 
         </section>
 
         {/* Info table */}
-        <section className="mt-8 overflow-hidden rounded-xl border border-line">
+        <section className="mt-8 break-inside-avoid overflow-hidden rounded-xl border border-line">
           {rows.map((r, i) => (
             <div key={r.label} className={`flex gap-4 px-5 py-3 ${i % 2 ? "bg-surface" : "bg-white"}`}>
               <span className="w-32 shrink-0 text-sm font-semibold text-ink-soft">{r.label}</span>
@@ -118,7 +118,7 @@ export default async function BranchProfilePage({ params }: { params: Promise<{ 
         </section>
 
         {/* Services */}
-        <section className="mt-8">
+        <section className="mt-8 break-inside-avoid">
           <h2 className="mb-3 text-lg font-bold text-brand-deep">{pick(locale, "الخدمات المقدّمة", "Services Offered")}</h2>
           <ul className="grid grid-cols-2 gap-2">
             {b.services.map((s) => (
@@ -133,7 +133,7 @@ export default async function BranchProfilePage({ params }: { params: Promise<{ 
         </section>
 
         {/* Features */}
-        <section className="mt-8">
+        <section className="mt-8 break-inside-avoid">
           <h2 className="mb-3 text-lg font-bold text-brand-deep">{pick(locale, "ما يميّز الفرع", "What Sets the Branch Apart")}</h2>
           <div className="grid grid-cols-2 gap-3">
             {features.map((f) => (
@@ -146,7 +146,7 @@ export default async function BranchProfilePage({ params }: { params: Promise<{ 
         </section>
 
         {/* Rehabilitation journey */}
-        <section className="mt-8">
+        <section className="mt-8 break-inside-avoid">
           <h2 className="mb-3 text-lg font-bold text-brand-deep">{pick(locale, "رحلة التأهيل في الفرع", "The Rehabilitation Journey")}</h2>
           <div className="grid grid-cols-2 gap-3">
             {journey.map((j) => (
@@ -162,7 +162,7 @@ export default async function BranchProfilePage({ params }: { params: Promise<{ 
         </section>
 
         {/* Accreditations */}
-        <section className="mt-8">
+        <section className="mt-8 break-inside-avoid">
           <h2 className="mb-3 text-lg font-bold text-brand-deep">{pick(locale, "الاعتمادات والجودة", "Accreditations & Quality")}</h2>
           <div className="flex flex-wrap gap-2">
             {accreditations.map((a) => (
@@ -172,7 +172,7 @@ export default async function BranchProfilePage({ params }: { params: Promise<{ 
         </section>
 
         {/* Contact */}
-        <section className="mt-8 rounded-xl bg-surface p-5">
+        <section className="mt-8 break-inside-avoid rounded-xl bg-surface p-5">
           <h2 className="mb-3 text-lg font-bold text-brand-deep">{pick(locale, "خذ الخطوة لعبور", "Take the First Step to Oboor")}</h2>
           <div className="grid grid-cols-2 gap-y-2 text-sm text-ink">
             <p><span className="font-semibold text-ink-soft">{pick(locale, "الهاتف الموحّد: ", "Unified line: ")}</span>{CONTACT.unified}</p>

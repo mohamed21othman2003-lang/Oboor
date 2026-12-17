@@ -7,6 +7,7 @@ import Link from "next/link";
 import CustomSelect from "@/components/ui/Select";
 import { cmsFetch } from "@/lib/cms/api";
 import { useCmsLang } from "@/lib/cms/i18n";
+import { useCmsUser } from "@/lib/cms/perms";
 
 type Row = {
   id: number; username: string; name: string; display_name: string; email: string;
@@ -62,6 +63,11 @@ export default function UsersPage() {
   const [formErr, setFormErr] = useState("");
   const [shownPw, setShownPw] = useState<{ username: string; password: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const me = useCmsUser();
+  const [delOpen, setDelOpen] = useState(false);
+  const [delConfirm, setDelConfirm] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [deletedName, setDeletedName] = useState("");
   const [q, setQ] = useState("");
 
   const load = () => cmsFetch<Payload>("/cms/users/").then(setData).catch((e) => setErr(e.message));
@@ -85,8 +91,26 @@ export default function UsersPage() {
     return (data?.users || []).filter((u) => !term || `${u.display_name} ${u.username} ${u.email} ${u.branch_name}`.toLowerCase().includes(term));
   }, [data, q]);
 
-  const openNew = () => { setFormErr(""); setForm({ name: "", username: "", email: "", role: "customer_service", branch_id: "", password: genPassword(), is_active: true }); };
-  const openEdit = (u: Row) => { setFormErr(""); setForm({ id: u.id, name: u.name, username: u.username, email: u.email, role: u.role || "", branch_id: u.branch_id ? String(u.branch_id) : "", password: "", is_active: u.is_active, is_superuser: u.is_superuser }); };
+  const resetDel = () => { setDelOpen(false); setDelConfirm(""); };
+  const openNew = () => { setFormErr(""); resetDel(); setForm({ name: "", username: "", email: "", role: "customer_service", branch_id: "", password: genPassword(), is_active: true }); };
+  const openEdit = (u: Row) => { setFormErr(""); resetDel(); setForm({ id: u.id, name: u.name, username: u.username, email: u.email, role: u.role || "", branch_id: u.branch_id ? String(u.branch_id) : "", password: "", is_active: u.is_active, is_superuser: u.is_superuser }); };
+
+  async function removeUser() {
+    if (!form?.id) return;
+    setDeleting(true); setFormErr("");
+    try {
+      await cmsFetch(`/cms/users/${form.id}/`, { method: "DELETE" });
+      setDeletedName(form.name || form.username);
+      setShownPw(null);
+      setForm(null);
+      resetDel();
+      load();
+    } catch (e) {
+      setFormErr(e instanceof Error ? e.message : t("تعذّر حذف الحساب.", "Could not delete the account."));
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   async function save() {
     if (!form) return;
@@ -138,6 +162,12 @@ export default function UsersPage() {
         <button onClick={openNew} className="inline-flex items-center gap-1.5 rounded-xl bg-[#1FA6A8] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#0F6C73]">+ {t("إضافة مستخدم", "Add user")}</button>
       </div>
 
+      {deletedName && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-700 ring-1 ring-slate-200">
+          <span>{t("تم حذف الحساب نهائيًا:", "The account was permanently deleted:")} <b>{deletedName}</b></span>
+          <button onClick={() => setDeletedName("")} className="rounded-lg bg-white px-3 py-1 text-xs font-bold ring-1 ring-slate-200">{t("تم", "Done")}</button>
+        </div>
+      )}
       {shownPw && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-emerald-200">
           <span>{t("تم الحفظ. بلّغ الموظف ببيانات دخوله (تظهر مرة واحدة):", "Saved. Share these sign-in details with the employee (shown once):")} <b dir="ltr">{shownPw.username}</b> · <b dir="ltr" className="font-mono">{shownPw.password}</b></span>
@@ -305,6 +335,34 @@ export default function UsersPage() {
                   </label>
                 )}
               </section>
+
+              {/* حذف نهائي — لا يظهر لحساب المدير العام ولا لحسابك أنت */}
+              {form.id && !form.is_superuser && me?.username !== form.username && (
+                <section id="user-del-zone" className="rounded-2xl border border-red-200 bg-red-50/40 px-4 py-3">
+                  {!delOpen ? (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <span>
+                        <span className="block text-sm font-bold text-red-700">{t("حذف الحساب نهائيًا", "Delete account permanently")}</span>
+                        <span className="block text-[11.5px] text-ink-soft">{t("لإيقاف الدخول مؤقتًا استخدم «الحساب فعّال» بدلًا من الحذف.", "To block sign-in temporarily, turn off “Account active” instead.")}</span>
+                      </span>
+                      <button type="button" onClick={() => { setDelOpen(true); requestAnimationFrame(() => document.getElementById("user-del-zone")?.scrollIntoView({ block: "end", behavior: "smooth" })); }} className="shrink-0 rounded-xl border border-red-300 bg-white px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50">{t("حذف الحساب", "Delete account")}</button>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      <p className="text-sm font-bold text-red-700">{t("هل أنت متأكد؟ لا يمكن التراجع عن الحذف.", "Are you sure? This can't be undone.")}</p>
+                      <p className="text-[12px] leading-relaxed text-ink-soft">{t("سيُحذف الحساب ولن يتمكن صاحبه من الدخول. الطلبات المسندة إليه تصبح غير مسندة، ويبقى اسمه في سجل المتابعة.", "The account is removed and can no longer sign in. Requests assigned to it become unassigned; its name stays in the activity log.")}</p>
+                      <label className="block">
+                        <span className="mb-1 block text-xs font-bold text-ink">{t("للتأكيد اكتب اسم المستخدم:", "To confirm, type the username:")} <b dir="ltr" className="font-mono">{form.username}</b></span>
+                        <input dir="ltr" value={delConfirm} onChange={(e) => setDelConfirm(e.target.value)} className={`${input} font-mono`} autoComplete="off" />
+                      </label>
+                      <div className="flex justify-end gap-2">
+                        <button type="button" onClick={resetDel} className="rounded-xl border border-line bg-white px-3 py-2 text-xs font-bold text-ink-soft hover:bg-surface">{t("تراجع", "Cancel")}</button>
+                        <button type="button" onClick={removeUser} disabled={deleting || delConfirm.trim().toLowerCase() !== form.username} className="rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-40">{deleting ? t("جارٍ الحذف…", "Deleting…") : t("حذف نهائي", "Delete permanently")}</button>
+                      </div>
+                    </div>
+                  )}
+                </section>
+              )}
             </div>
 
             {/* الأزرار */}
