@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, TileLayer, CircleMarker, Popup, AttributionControl, Pane, Polygon, useMap } from "react-leaflet";
-import { latLngBounds, point, type Map as LeafletMapType, type CircleMarker as LeafletCircleMarker, type LatLngTuple } from "leaflet";
+import { latLngBounds, point, svg, type Map as LeafletMapType, type CircleMarker as LeafletCircleMarker, type LatLngTuple } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useRouter } from "next/navigation";
 import { pick, type Locale } from "@/i18n/config";
 import type { Branch } from "@/lib/branchesData";
+import SA_BOUNDARY from "@/lib/geo/sa-boundary.json";
 
 type Region = { name: string; count: number; color: string };
 
@@ -26,9 +27,9 @@ const COORDS: Record<string, [number, number]> = {
 const norm = (s: string) => (s || "").replace(/جده/g, "جدة").replace(/المنطقة|المكرمة|المنورة/g, "").trim();
 const BRAND = "#2cbcc8";
 
-// حدود المملكة (من OpenStreetMap: public/geo/sa-boundary.json) — الخريطة تُعرض على المملكة فقط
+// حدود المملكة (من OpenStreetMap: src/lib/geo/sa-boundary.json) — الخريطة تُعرض على المملكة فقط وما حولها فارغ
 const KSA_BOUNDS = latLngBounds([16.29, 34.45], [32.16, 55.67]);
-const KSA_MAX_BOUNDS = KSA_BOUNDS.pad(0.15);
+const KSA_MAX_BOUNDS = KSA_BOUNDS.pad(0.03);
 const WORLD: LatLngTuple[] = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
 
 // هامش الضبط: مفتاح المناطق يظهر يمينًا من sm (640px) فأعلى
@@ -73,22 +74,48 @@ function FitSaudi() {
   return null;
 }
 
-/** يُخفِّت كل ما هو خارج حدود المملكة ويرسم إطارها. */
-function SaudiMask() {
-  const [ring, setRing] = useState<LatLngTuple[] | null>(null);
+const KSA_RING = (SA_BOUNDARY as number[][][])[0] as LatLngTuple[];
+const OUTSIDE_BG = "#f5f9fa"; // = --color-surface
+// هامش رسم واسع حتى لا تظهر أطراف الدول المجاورة أثناء السحب قبل إعادة الرسم
+const maskRenderer = typeof window === "undefined" ? undefined : svg({ padding: 1.5, pane: "ksa-mask" });
+
+/** هل النقطة داخل حدود المملكة؟ (ray casting) */
+function insideKsa(lat: number, lng: number) {
+  let inside = false;
+  for (let i = 0, j = KSA_RING.length - 1; i < KSA_RING.length; j = i++) {
+    const [yi, xi] = KSA_RING[i];
+    const [yj, xj] = KSA_RING[j];
+    if ((yi > lat) !== (yj > lat) && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/**
+ * عجلة الماوس فوق المساحة الفارغة خارج المملكة لا تكبّر/تصغّر الخريطة،
+ * بل تُترك للصفحة لتتمرّر طبيعيًّا. التكبير بالعجلة يعمل فوق أرض المملكة فقط.
+ */
+function WheelOnlyInsideKsa() {
+  const map = useMap();
   useEffect(() => {
-    let live = true;
-    fetch("/geo/sa-boundary.json")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: LatLngTuple[][] | null) => { if (live && d?.[0]) setRing(d[0]); })
-      .catch(() => {});
-    return () => { live = false; };
-  }, []);
-  if (!ring) return null;
+    const host = map.getContainer().parentElement;
+    if (!host) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!map.getContainer().contains(e.target as Node)) return; // مفتاح المناطق وغيره
+      const ll = map.mouseEventToLatLng(e);
+      if (!insideKsa(ll.lat, ll.lng)) e.stopPropagation(); // يمنع Leaflet فقط؛ الصفحة تتمرّر
+    };
+    host.addEventListener("wheel", onWheel, { capture: true });
+    return () => host.removeEventListener("wheel", onWheel, { capture: true });
+  }, [map]);
+  return null;
+}
+
+/** يغطّي كل ما هو خارج حدود المملكة بلون الخلفية (لا تظهر الدول المجاورة) ويرسم إطارها. */
+function SaudiMask() {
   return (
     <Pane name="ksa-mask" style={{ zIndex: 350 }}>
-      <Polygon positions={[WORLD, ring]} interactive={false} pathOptions={{ stroke: false, fillColor: "#f5f8f9", fillOpacity: 0.78 }} />
-      <Polygon positions={ring} interactive={false} pathOptions={{ fill: false, color: BRAND, weight: 1.5, opacity: 0.6 }} />
+      <Polygon positions={[WORLD, KSA_RING]} interactive={false} pathOptions={{ stroke: false, fillColor: OUTSIDE_BG, fillOpacity: 1, renderer: maskRenderer }} />
+      <Polygon positions={KSA_RING} interactive={false} pathOptions={{ fill: false, color: BRAND, weight: 2, opacity: 0.7, renderer: maskRenderer }} />
     </Pane>
   );
 }
@@ -162,6 +189,7 @@ export default function LeafletMap({ locale, branches, regions }: { locale: Loca
         scrollWheelZoom
         attributionControl={false}
         className="z-0 h-[520px] w-full"
+        style={{ background: OUTSIDE_BG }}
       >
         <SaudiMask />
         {/* حقوق الخريطة (إلزامية) — بدون شعار Leaflet وعلمه */}
@@ -222,6 +250,7 @@ export default function LeafletMap({ locale, branches, regions }: { locale: Loca
           );
         })}
         <FitSaudi />
+        <WheelOnlyInsideKsa />
       </MapContainer>
 
       {/* Legend overlay */}
