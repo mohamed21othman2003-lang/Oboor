@@ -28,37 +28,47 @@ const BRAND = "#2cbcc8";
 
 // حدود المملكة (من OpenStreetMap: public/geo/sa-boundary.json) — الخريطة تُعرض على المملكة فقط
 const KSA_BOUNDS = latLngBounds([16.29, 34.45], [32.16, 55.67]);
+const KSA_MAX_BOUNDS = KSA_BOUNDS.pad(0.15);
 const WORLD: LatLngTuple[] = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
 
-/** يضبط العرض على حدود المملكة، ويمنع التصغير/السحب خارجها. */
+// هامش الضبط: مفتاح المناطق يظهر يمينًا من sm (640px) فأعلى
+const fitPad = (width: number) => ({
+  paddingTopLeft: point(16, 16),
+  paddingBottomRight: point(width >= 640 ? 220 : 16, 16),
+});
+
+/**
+ * يمنع التصغير خارج حدود المملكة، ويعيد ضبط العرض إذا تغيّر مقاس الخريطة
+ * ما دام الزائر لم يحرّكها بنفسه. العرض الأوّلي يُضبط من خصائص MapContainer.
+ */
 function FitSaudi() {
   const map = useMap();
   useEffect(() => {
-    const opts = () => {
-      const wide = map.getContainer().clientWidth >= 640; // مفتاح المناطق ظاهر يمينًا من sm فأعلى
-      return { paddingTopLeft: [16, 16] as [number, number], paddingBottomRight: [wide ? 220 : 16, 16] as [number, number] };
-    };
-    // يُعاد الضبط عند تغيّر مقاس الحاوية ما دام الزائر لم يحرّك الخريطة بنفسه
     let touched = false;
     let fitting = false;
-    const fit = () => {
-      map.invalidateSize();
-      const o = opts();
-      const z = map.getBoundsZoom(KSA_BOUNDS, false, point(o.paddingTopLeft[0] + o.paddingBottomRight[0], o.paddingTopLeft[1] + o.paddingBottomRight[1]));
-      map.setMinZoom(z);
+    let lastW = map.getSize().x;
+    let lastH = map.getSize().y;
+    const minZoomFor = (w: number) => {
+      const o = fitPad(w);
+      return map.getBoundsZoom(KSA_BOUNDS, false, o.paddingTopLeft.add(o.paddingBottomRight));
+    };
+    map.setMinZoom(minZoomFor(lastW));
+    const onResize = () => {
+      const el = map.getContainer();
+      if (el.clientWidth === lastW && el.clientHeight === lastH) return;
+      lastW = el.clientWidth; lastH = el.clientHeight;
+      map.invalidateSize({ pan: false });
+      map.setMinZoom(minZoomFor(lastW));
       if (touched) return;
       fitting = true;
-      map.fitBounds(KSA_BOUNDS, { ...o, animate: false });
+      map.fitBounds(KSA_BOUNDS, { ...fitPad(lastW), animate: false });
       fitting = false;
     };
     const markTouched = () => { if (!fitting) touched = true; };
-    fit();
-    map.setMaxBounds(KSA_BOUNDS.pad(0.15));
-    const raf = requestAnimationFrame(fit);
-    const ro = new ResizeObserver(() => fit());
+    const ro = new ResizeObserver(onResize);
     ro.observe(map.getContainer());
     map.on("dragstart zoomstart", markTouched);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); map.off("dragstart zoomstart", markTouched); };
+    return () => { ro.disconnect(); map.off("dragstart zoomstart", markTouched); };
   }, [map]);
   return null;
 }
@@ -141,8 +151,18 @@ export default function LeafletMap({ locale, branches, regions }: { locale: Loca
   // داخل سياق تكديس خاص، فلا تظهر فوق الهيدر الثابت (z-50) عند التمرير.
   return (
     <div className="relative isolate overflow-hidden rounded-3xl border border-line shadow-sm">
-      <MapContainer ref={setMap} center={[24.2, 45]} zoom={5} zoomSnap={0.25} zoomDelta={1} maxBoundsViscosity={1} scrollWheelZoom attributionControl={false} className="z-0 h-[520px] w-full">
-        <FitSaudi />
+      <MapContainer
+        ref={setMap}
+        bounds={KSA_BOUNDS}
+        boundsOptions={fitPad(typeof window === "undefined" ? 1024 : window.innerWidth)}
+        maxBounds={KSA_MAX_BOUNDS}
+        maxBoundsViscosity={1}
+        zoomSnap={0.25}
+        zoomDelta={1}
+        scrollWheelZoom
+        attributionControl={false}
+        className="z-0 h-[520px] w-full"
+      >
         <SaudiMask />
         {/* حقوق الخريطة (إلزامية) — بدون شعار Leaflet وعلمه */}
         <AttributionControl prefix={false} position="bottomright" />
@@ -201,6 +221,7 @@ export default function LeafletMap({ locale, branches, regions }: { locale: Loca
             </CircleMarker>
           );
         })}
+        <FitSaudi />
       </MapContainer>
 
       {/* Legend overlay */}
