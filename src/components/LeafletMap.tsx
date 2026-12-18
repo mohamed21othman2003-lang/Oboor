@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { MapContainer, TileLayer, CircleMarker, Popup, AttributionControl } from "react-leaflet";
-import type { Map as LeafletMapType, CircleMarker as LeafletCircleMarker } from "leaflet";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { MapContainer, TileLayer, CircleMarker, Popup, AttributionControl, Pane, Polygon, useMap } from "react-leaflet";
+import { latLngBounds, point, type Map as LeafletMapType, type CircleMarker as LeafletCircleMarker, type LatLngTuple } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useRouter } from "next/navigation";
 import { pick, type Locale } from "@/i18n/config";
@@ -25,6 +25,63 @@ const COORDS: Record<string, [number, number]> = {
 
 const norm = (s: string) => (s || "").replace(/جده/g, "جدة").replace(/المنطقة|المكرمة|المنورة/g, "").trim();
 const BRAND = "#2cbcc8";
+
+// حدود المملكة (من OpenStreetMap: public/geo/sa-boundary.json) — الخريطة تُعرض على المملكة فقط
+const KSA_BOUNDS = latLngBounds([16.29, 34.45], [32.16, 55.67]);
+const WORLD: LatLngTuple[] = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
+
+/** يضبط العرض على حدود المملكة، ويمنع التصغير/السحب خارجها. */
+function FitSaudi() {
+  const map = useMap();
+  useEffect(() => {
+    const opts = () => {
+      const wide = map.getContainer().clientWidth >= 640; // مفتاح المناطق ظاهر يمينًا من sm فأعلى
+      return { paddingTopLeft: [16, 16] as [number, number], paddingBottomRight: [wide ? 220 : 16, 16] as [number, number] };
+    };
+    // يُعاد الضبط عند تغيّر مقاس الحاوية ما دام الزائر لم يحرّك الخريطة بنفسه
+    let touched = false;
+    let fitting = false;
+    const fit = () => {
+      map.invalidateSize();
+      const o = opts();
+      const z = map.getBoundsZoom(KSA_BOUNDS, false, point(o.paddingTopLeft[0] + o.paddingBottomRight[0], o.paddingTopLeft[1] + o.paddingBottomRight[1]));
+      map.setMinZoom(z);
+      if (touched) return;
+      fitting = true;
+      map.fitBounds(KSA_BOUNDS, { ...o, animate: false });
+      fitting = false;
+    };
+    const markTouched = () => { if (!fitting) touched = true; };
+    fit();
+    map.setMaxBounds(KSA_BOUNDS.pad(0.15));
+    const raf = requestAnimationFrame(fit);
+    const ro = new ResizeObserver(() => fit());
+    ro.observe(map.getContainer());
+    map.on("dragstart zoomstart", markTouched);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); map.off("dragstart zoomstart", markTouched); };
+  }, [map]);
+  return null;
+}
+
+/** يُخفِّت كل ما هو خارج حدود المملكة ويرسم إطارها. */
+function SaudiMask() {
+  const [ring, setRing] = useState<LatLngTuple[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch("/geo/sa-boundary.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: LatLngTuple[][] | null) => { if (live && d?.[0]) setRing(d[0]); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, []);
+  if (!ring) return null;
+  return (
+    <Pane name="ksa-mask" style={{ zIndex: 350 }}>
+      <Polygon positions={[WORLD, ring]} interactive={false} pathOptions={{ stroke: false, fillColor: "#f5f8f9", fillOpacity: 0.78 }} />
+      <Polygon positions={ring} interactive={false} pathOptions={{ fill: false, color: BRAND, weight: 1.5, opacity: 0.6 }} />
+    </Pane>
+  );
+}
 
 export default function LeafletMap({ locale, branches, regions }: { locale: Locale; branches: Branch[]; regions: Region[] }) {
   const router = useRouter();
@@ -84,7 +141,9 @@ export default function LeafletMap({ locale, branches, regions }: { locale: Loca
   // داخل سياق تكديس خاص، فلا تظهر فوق الهيدر الثابت (z-50) عند التمرير.
   return (
     <div className="relative isolate overflow-hidden rounded-3xl border border-line shadow-sm">
-      <MapContainer ref={setMap} center={[24.5, 45]} zoom={5} scrollWheelZoom attributionControl={false} className="z-0 h-[520px] w-full">
+      <MapContainer ref={setMap} center={[24.2, 45]} zoom={5} zoomSnap={0.25} zoomDelta={1} maxBoundsViscosity={1} scrollWheelZoom attributionControl={false} className="z-0 h-[520px] w-full">
+        <FitSaudi />
+        <SaudiMask />
         {/* حقوق الخريطة (إلزامية) — بدون شعار Leaflet وعلمه */}
         <AttributionControl prefix={false} position="bottomright" />
         {locale === "en" ? (
