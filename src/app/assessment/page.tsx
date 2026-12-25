@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMetaFor } from "@/lib/seo";
 import { getAssessStats, getAssessFeatures, getAssessSteps, getAssessments, getQuestionsFor, PRELIM_QUESTIONS, PRELIM_QUESTIONS_EN, ANSWER_OPTIONS, ANSWER_OPTIONS_EN, type Assessment } from "@/lib/assessmentData";
 import AssessmentWizard from "@/components/AssessmentWizard";
 import AnimatedNumber from "@/components/home/AnimatedNumber";
@@ -11,6 +11,7 @@ import { fetchContent, fetchSections, getWhatsAppUrl } from "@/lib/server/django
 import { loadBranches } from "@/lib/server/branches";
 import { branchSelectOptions } from "@/lib/branchesData";
 import { hl } from "@/lib/highlight";
+import { packLabels, packLists } from "@/lib/labels";
 // أي أيقونة يختارها العميل من منتقي الـCMS تترسم (مش الأربعة بتوع الصفحة بس)
 import { CMS_ICONS } from "@/lib/cms/icons";
 
@@ -67,11 +68,11 @@ function staticData(locale: Locale): WizardData {
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
-  return pageMeta(
+  return pageMetaFor("assessment", 
     pick(
       locale,
-      "قيّم ابنك | مركز عبور للرعاية والتأهيل",
-      "Assess Your Child | Oboor Center for Care & Rehabilitation"
+      "التقييم | مركز عبور للرعاية والتأهيل",
+      "Assessment | Oboor Center for Care & Rehabilitation"
     ),
     pick(
       locale,
@@ -221,7 +222,7 @@ export default async function AssessmentPage() {
       <section className="bg-gradient-to-bl from-brand-deep to-[#0a2329] py-16 text-white">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <div className="mx-auto mb-12 max-w-2xl text-center">
-            <span className="text-sm font-bold text-brand">{pick(locale, "كيف يعمل التقييم؟", "How does the assessment work?")}</span>
+            <span className="text-sm font-bold text-brand">{(en ? hF("steps_heading")?.tagline_en : hF("steps_heading")?.tagline_ar)?.trim() || pick(locale, "كيف يعمل التقييم؟", "How does the assessment work?")}</span>
             <h2 className="mt-2 text-3xl font-extrabold sm:text-4xl">{hF("steps_heading") ? hl(hT(hF("steps_heading"))) : pick(locale, "رحلة بسيطة من ٥ خطوات", "A simple 5-step journey")}</h2>
             <p className="mt-3 text-sm text-white/70">{hB(hF("steps_heading")) || pick(locale, "نأخذ بيدك خطوة بخطوة نحو فهم احتياجات طفلك.", "We guide you step by step toward understanding your child's needs.")}</p>
           </div>
@@ -249,7 +250,7 @@ export default async function AssessmentPage() {
             <h2 className="text-3xl font-extrabold text-ink sm:text-4xl">{hF("wizard_heading") ? hl(hT(hF("wizard_heading"))) : pick(locale, "ابدأ التقييم الآن", "Start the Assessment Now")}</h2>
             <p className="mt-2 text-sm text-ink-muted">{hB(hF("wizard_heading")) || pick(locale, "يستغرق التقييم أقل من ٣ دقائق ونتيجته فورية.", "The assessment takes less than 3 minutes and the result is instant.")}</p>
           </div>
-          <AssessmentWizard locale={locale} assessments={assessments} questions={questions} prelimQuestions={prelimQuestions} answerOptions={answerOptions} whatsapp={whatsapp} branchOptions={branchSelectOptions(branches)} branchWhatsapp={branchWhatsapp} />
+          <AssessmentWizard locale={locale} assessments={assessments} questions={questions} prelimQuestions={prelimQuestions} answerOptions={answerOptions} whatsapp={whatsapp} branchOptions={branchSelectOptions(branches)} branchWhatsapp={branchWhatsapp} labels={packLabels(sections, en)} lists={packLists(sections, en)} />
         </div>
       </section>
     </>

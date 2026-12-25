@@ -7,7 +7,8 @@ import { PROGRAM_DETAILS, getProgram, type ProgramDetail } from "@/lib/programsD
 import { distinctIcons, iconByKey } from "@/lib/areaIcon";
 import { getLocale } from "@/i18n/locale";
 import { pick, type Locale } from "@/i18n/config";
-import { fetchContent } from "@/lib/server/django";
+import { fetchContent, fetchSections } from "@/lib/server/django";
+import { packLabels, labeler } from "@/lib/labels";
 import { hl } from "@/lib/highlight";
 import CtaSection from "@/components/CtaSection";
 import { loadSharedCta } from "@/lib/server/detailCta";
@@ -108,7 +109,10 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
 
   // قسم التواصل السفلي (CTA) الخاص بهذا البرنامج — يُدار من محرّر البرنامج نفسه (مستقل لكل برنامج)
   // الأولوية: CTA العنصر نفسه ← صف «program-detail» المشترك في الـCMS ({name} = اسم العنصر) ← النص الثابت
-  const sharedCta = await loadSharedCta("program-detail", locale, p.title);
+  const [sharedCta, detailSec] = await Promise.all([loadSharedCta("program-detail", locale, p.title), fetchSections("program-detail")]);
+  // عناوين أقسام صفحة البرنامج (مشتركة لكل البرامج) من لوحة التحكم — {name} = اسم البرنامج، و**…** = الجزء الملوّن
+  const L = labeler(packLabels(detailSec, locale === "en"), locale === "en");
+  const H = (key: string, ar: string, en: string) => hl(L(`labels.${key}`, ar, en, { name: p.title }));
   const ctaTitleRaw = p.ctaTitle || sharedCta.title;
   const ctaTitle = ctaTitleRaw ? hl(ctaTitleRaw) : undefined;
   const ctaSub = p.ctaText || sharedCta.text || undefined;
@@ -129,7 +133,7 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
             <Link href="/" className="hover:text-brand">{pick(locale, "الرئيسية", "Home")}</Link>
           </nav>
           <div className="text-center">
-            <span className="rounded-full bg-white px-4 py-1.5 text-sm font-medium text-brand-dark shadow-sm ring-1 ring-line">{pick(locale, "برامجنا التمكينية في المملكة", "Our Empowerment Programs in Saudi Arabia")}</span>
+            <span className="rounded-full bg-white px-4 py-1.5 text-sm font-medium text-brand-dark shadow-sm ring-1 ring-line">{L("labels.badge", "برامجنا التمكينية في المملكة", "Our Empowerment Programs in Saudi Arabia")}</span>
             <h1 className="mt-5 text-3xl font-extrabold text-ink sm:text-4xl">{p.title}</h1>
             <p className="mx-auto mt-4 max-w-3xl text-base leading-8 text-ink-muted">{p.subtitle}</p>
           </div>
@@ -147,7 +151,7 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
             </div>
           </div>
           <div className="order-2 text-start">
-            <h2 className="text-3xl font-extrabold text-ink">{pick(locale, "عن ", "About ")}{p.title}</h2>
+            <h2 className="text-3xl font-extrabold text-ink">{H("about", "عن {name}", "About {name}")}</h2>
             <div className="mt-6 space-y-4">
               {p.about.map((para, i) => (
                 <p key={i} className="text-sm leading-8 text-ink-muted">{para}</p>
@@ -163,7 +167,7 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
         <section className="bg-gradient-to-bl from-[#003333] via-[#0f4a54] to-[#174646] py-16 text-white">
           <div className="mx-auto max-w-7xl px-6 lg:px-8">
             <div className="mb-10 text-start">
-              <h2 className="text-3xl font-extrabold">{pick(locale, "فلسفة ", "Program ")}<span className="text-brand">{pick(locale, "البرنامج", "Philosophy")}</span></h2>
+              <h2 className="text-3xl font-extrabold">{H("philosophy", "فلسفة **البرنامج**", "Program **Philosophy**")}</h2>
               {p.philosophyIntro && <p className="mt-4 max-w-5xl text-sm leading-8 text-white/75">{p.philosophyIntro}</p>}
             </div>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -180,11 +184,11 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
       {/* Info */}
       <section className="bg-surface py-16">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <h2 className="mb-10 text-start text-3xl font-extrabold text-ink">{pick(locale, "معلومات ", "Program ")}<span className="text-brand">{pick(locale, "البرنامج", "Information")}</span></h2>
+          <h2 className="mb-10 text-start text-3xl font-extrabold text-ink">{H("info", "معلومات **البرنامج**", "Program **Information**")}</h2>
           <div className="grid gap-6 md:grid-cols-3">
             {/* Methods */}
             {p.methods.length > 0 && (
-              <InfoCard title={pick(locale, "المنهج العلمي", "Scientific Methodology")} icon={bookIcon}>
+              <InfoCard title={L("labels.method", "المنهج العلمي", "Scientific Methodology")} icon={bookIcon}>
                 <ul className="space-y-3">
                   {p.methods.map((m, i) => (
                     <li key={i} className="border-r-2 border-brand pr-3 text-start">
@@ -197,13 +201,13 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
             )}
             {/* Duration */}
             {p.duration && (
-              <InfoCard title={pick(locale, "مدة البرنامج", "Program Duration")} icon={clockIcon}>
+              <InfoCard title={L("labels.duration", "مدة البرنامج", "Program Duration")} icon={clockIcon}>
                 <p className="text-start text-sm leading-7 text-ink-muted">{p.duration}</p>
               </InfoCard>
             )}
             {/* Target */}
             {(p.target || p.targetTags.length > 0 || (p.targetList && p.targetList.length > 0)) && (
-              <InfoCard title={pick(locale, "الفئة المستهدفة", "Target Group")} icon={usersIcon}>
+              <InfoCard title={L("labels.target", "الفئة المستهدفة", "Target Group")} icon={usersIcon}>
                 {p.target && <p className="text-start text-sm leading-7 text-ink-muted">{p.target}</p>}
                 {p.targetTags.length > 0 && (
                   <div className="mt-4 flex flex-wrap justify-start gap-2">
@@ -233,7 +237,7 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
         <section className="bg-white py-16">
           <div className="mx-auto max-w-7xl px-6 lg:px-8">
             <div className="mb-10 text-start">
-              <h2 className="text-3xl font-extrabold text-ink">{pick(locale, "مجالات ", "Training ")}<span className="text-brand">{pick(locale, "التدريب", "Areas")}</span></h2>
+              <h2 className="text-3xl font-extrabold text-ink">{H("areas", "مجالات **التدريب**", "Training **Areas**")}</h2>
               {p.trainingIntro && <p className="mt-3 max-w-4xl text-sm text-ink-muted">{p.trainingIntro}</p>}
             </div>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -259,7 +263,7 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
         <section className="bg-surface py-16">
           <div className="mx-auto max-w-7xl px-6 lg:px-8">
             <div className="mb-10 text-center">
-              <h2 className="text-3xl font-extrabold text-ink">{pick(locale, "المحطات التطبيقية", "Applied Stations")}</h2>
+              <h2 className="text-3xl font-extrabold text-ink">{H("stations", "المحطات التطبيقية", "Applied Stations")}</h2>
               {p.stationsIntro && <p className="mx-auto mt-3 max-w-3xl text-sm text-ink-muted">{p.stationsIntro}</p>}
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

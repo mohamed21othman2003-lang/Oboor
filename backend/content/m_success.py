@@ -25,6 +25,7 @@ class SuccessStory(models.Model):
     meta_age_en = models.CharField("الفئة العمرية (إنجليزي)", max_length=300, blank=True)
     author_ar = models.CharField("راوي القصة (عربي)", max_length=300)
     author_en = models.CharField("راوي القصة (إنجليزي)", max_length=300, blank=True)
+    rating = models.PositiveSmallIntegerField("عدد النجوم في اقتباس ولي الأمر", default=5, help_text="من 0 إلى 5. اختر 0 لإخفاء النجوم.")
 
     # تفاصيل نافذة «عرض التفاصيل» — خاصة بكل قصة (كانت مشتركة سابقاً)
     badge_ar = models.CharField("الوسم (عربي)", max_length=300, blank=True)

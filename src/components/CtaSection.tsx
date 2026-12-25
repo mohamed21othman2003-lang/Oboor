@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { pick, type Locale } from "@/i18n/config";
-import { getWhatsAppUrl } from "@/lib/server/django";
+import { type Locale } from "@/i18n/config";
+import { getWhatsAppUrl, fetchSections } from "@/lib/server/django";
+import { packLabels, labeler } from "@/lib/labels";
 
 /**
  * قسم «التواصل» الموحّد (CTA) المستخدم في نهاية الصفحات.
@@ -36,13 +37,15 @@ export default async function CtaSection({
   whatsappLabel?: string;
   branchesLabel?: string;
 }) {
-  const whatsapp = await getWhatsAppUrl();
+  const [whatsapp, site] = await Promise.all([getWhatsAppUrl(), fetchSections("site")]);
+  // نصوص الأزرار الثلاثة والشارة الافتراضية — مشتركة لكل الصفحات وتُعدَّل من «إعدادات الموقع ← أزرار شريط التواصل»
+  const L = labeler(packLabels(site, locale === "en"), locale === "en");
   return (
     <section className="relative overflow-hidden bg-gradient-to-br from-[#0e4048] via-[#1a6c75] to-[#0e4048]">
       <div className="relative mx-auto max-w-7xl px-6 py-14 text-center lg:px-8">
         <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium text-white/90">
           {starBadge ? <StarIcon /> : <span className="h-2 w-2 rounded-full bg-success" />}
-          {badge ?? pick(locale, "خدمة العملاء متاحة على مدار الساعة", "Customer service available around the clock")}
+          {badge ?? L("cta_buttons.badge", "خدمة العملاء متاحة على مدار الساعة", "Customer service available around the clock")}
         </span>
         <h2 className="mt-5 text-3xl font-extrabold leading-snug text-white sm:text-4xl sm:leading-snug">{title}</h2>
         <p className="mx-auto mt-3 max-w-2xl text-sm text-white/75">{subtitle}</p>
@@ -68,17 +71,17 @@ export default async function CtaSection({
           {showApply && (
             <Link href="/admission" className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-dark sm:w-auto sm:min-w-[190px]">
               <FormIcon />
-              {pick(locale, "طلب التحاق", "Apply Now")}
+              {L("cta_buttons.apply", "طلب التحاق", "Apply Now")}
             </Link>
           )}
           <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#2ba73e] px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:w-auto sm:min-w-[190px]">
             <WhatsappIcon />
-            {whatsappLabel ?? pick(locale, "تواصل عبر الواتساب", "Contact via WhatsApp")}
+            {whatsappLabel ?? L("cta_buttons.whatsapp", "تواصل عبر الواتساب", "Contact via WhatsApp")}
           </a>
           {showBranches && (
             <Link href="/branches" className="flex w-full items-center justify-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-ink transition-colors hover:bg-surface sm:w-auto sm:min-w-[190px]">
               <PinIcon />
-              {branchesLabel ?? pick(locale, "اعثر على أقرب فرع", "Find Nearest Branch")}
+              {branchesLabel ?? L("cta_buttons.branches", "اعثر على أقرب فرع", "Find Nearest Branch")}
             </Link>
           )}
         </div>

@@ -5,8 +5,9 @@ import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { ALL_NEWS, getNewsItem } from "@/lib/newsData";
-import { fetchContent, getWhatsAppUrl } from "@/lib/server/django";
+import { fetchContent, getWhatsAppUrl, fetchSections } from "@/lib/server/django";
 import { getLocale } from "@/i18n/locale";
+import { labeler, packLabels } from "@/lib/labels";
 import { pick, type Locale } from "@/i18n/config";
 import { formatDate, formatTime } from "@/lib/dateFormat";
 
@@ -116,16 +117,18 @@ function Chev() {
 export default async function NewsDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const locale = await getLocale();
-  const [n, whatsapp] = await Promise.all([loadNews(slug, locale), getWhatsAppUrl()]);
+  const [n, whatsapp, sections] = await Promise.all([loadNews(slug, locale), getWhatsAppUrl(), fetchSections("news")]);
   if (!n) notFound();
+  // عناوين صفحة الخبر/الفعالية من اللوحة (صفحة «إعلامنا» ← عناوين صفحة الخبر) مع النص الافتراضي
+  const L = labeler(packLabels(sections, locale === "en"), locale === "en");
 
   // صفوف كارت التفاصيل — تظهر فقط لو الحقل مُعبّأ
   const info: { icon: ReactNode; label: string; value: string; href?: string }[] = [
-    { icon: <CalIcon />, label: pick(locale, "التاريخ", "Date"), value: n.date },
-    { icon: <ClockIcon />, label: pick(locale, "الوقت", "Time"), value: n.time },
-    { icon: <PinIcon />, label: pick(locale, "المكان", "Location"), value: n.location, href: n.mapUrl || undefined },
-    { icon: <UsersIcon />, label: pick(locale, "الفئة المستهدفة", "Target Audience"), value: n.audience },
-    { icon: <SeatIcon />, label: pick(locale, "عدد المقاعد", "Seats Available"), value: n.seats },
+    { icon: <CalIcon />, label: L("detail_labels.date", "التاريخ", "Date"), value: n.date },
+    { icon: <ClockIcon />, label: L("detail_labels.time", "الوقت", "Time"), value: n.time },
+    { icon: <PinIcon />, label: L("detail_labels.location", "المكان", "Location"), value: n.location, href: n.mapUrl || undefined },
+    { icon: <UsersIcon />, label: L("detail_labels.audience", "الفئة المستهدفة", "Target Audience"), value: n.audience },
+    { icon: <SeatIcon />, label: L("detail_labels.seats", "عدد المقاعد", "Seats Available"), value: n.seats },
   ].filter((it) => it.value);
   // كارت الفعالية يظهر للفعاليات والورش (أو لأي عنصر عُبّئت له بيانات فعالية)
   const hasEvent = n.isEvent || Boolean(n.time || n.location || n.audience || n.seats || n.regStatus);
@@ -169,7 +172,7 @@ export default async function NewsDetailPage({ params }: { params: Promise<{ slu
 
               {hasEvent && n.learn.length > 0 && (
                 <div className="rounded-2xl border border-line bg-surface/50 p-6">
-                  <h2 className="text-lg font-extrabold text-ink">{pick(locale, "ما الذي ستتعلمه في هذه الفعالية؟", "What will you learn at this event?")}</h2>
+                  <h2 className="text-lg font-extrabold text-ink">{L("detail_labels.learn", "ما الذي ستتعلمه في هذه الفعالية؟", "What will you learn at this event?")}</h2>
                   <ul className="mt-4 space-y-3">
                     {n.learn.map((l) => (
                       <li key={l} className="flex items-start justify-start gap-2.5 text-sm leading-6 text-ink-muted">
@@ -186,7 +189,7 @@ export default async function NewsDetailPage({ params }: { params: Promise<{ slu
             {hasEvent && (
             <aside className="order-1 lg:order-2">
               <div className="sticky top-6 overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
-                <h3 className="bg-gradient-to-bl from-brand to-brand-dark px-5 py-4 text-center text-base font-bold text-white">{pick(locale, "تفاصيل الفعالية", "Event Details")}</h3>
+                <h3 className="bg-gradient-to-bl from-brand to-brand-dark px-5 py-4 text-center text-base font-bold text-white">{L("detail_labels.box", "تفاصيل الفعالية", "Event Details")}</h3>
                 <div className="space-y-4 p-5">
                   {info.map((it) => (
                     <div key={it.label} className="flex items-start justify-start gap-3 text-start">
@@ -213,7 +216,7 @@ export default async function NewsDetailPage({ params }: { params: Promise<{ slu
                   )}
                   <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-dark">
                     <PhoneIcon />
-                    {pick(locale, "تواصل معنا للتسجيل", "Contact us to register")}
+                    {L("detail_labels.register", "تواصل معنا للتسجيل", "Contact us to register")}
                   </a>
                 </div>
               </div>

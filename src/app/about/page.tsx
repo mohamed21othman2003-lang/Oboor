@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMetaFor } from "@/lib/seo";
 import { getSpecialists } from "@/lib/specialistsData";
 import { ALL_BRANCHES, ALL_BRANCHES_EN, type Branch } from "@/lib/branchesData";
 import { loadBranches } from "@/lib/server/branches";
@@ -10,14 +10,15 @@ import { CMS_ICONS } from "@/lib/cms/icons";
 import { getLocale } from "@/i18n/locale";
 import { pick, type Locale } from "@/i18n/config";
 import { CONTACT } from "@/lib/site";
+import { hl } from "@/lib/highlight";
 
 // الأخصائيون كما يرجع من Django
 type ApiSpec = { slug: string; name_ar: string; name_en: string; specialty_ar: string; specialty_en: string; desc_ar: string; desc_en: string; image: string };
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
-  return pageMeta(
-    pick(locale, "عن عبور | مركز عبور للرعاية والتأهيل", "About Us | Oboor Center for Care & Rehabilitation"),
+  return pageMetaFor("about", 
+    pick(locale, "عن عبور | مركز عبور للرعاية والتأهيل", "About Oboor | Oboor Center for Care & Rehabilitation"),
     pick(
       locale,
       "تأسست مراكز عبور عام ٢٠٠٧ كأكبر سلسلة مراكز متخصصة في التشخيص والتقييم والتأهيل لذوي الإعاقة — تعرّف على رؤيتنا ورسالتنا وقيمنا وفريق قيادتنا.",
@@ -46,7 +47,8 @@ const PROGRAMS = [
   { title: "العلاج الاجتماعي", title_en: "Social Services", desc: "برامج تُعزز مهارات التواصل الاجتماعي والاندماج المجتمعي، وتُسهم في بناء شبكة دعم متينة للفرد وأسرته.", desc_en: "Programs that strengthen social communication skills and community integration, helping build a strong support network for the individual and their family.", icon: "users" },
 ];
 
-// فروع حقيقية ممثِّلة للمناطق (سلاجات الفروع الفعلية — تُحلّ فعليًا في /branches/<slug>)
+// الفروع الافتراضية في «نبذة عن الفروع» — تُستخدم فقط إن لم يُفعَّل خيار «يظهر في نبذة عن الفروع»
+// لأي فرع في لوحة التحكم (محرّر الفرع).
 const SMALL_BRANCH_SLUGS = ["branch-14", "branch-11", "branch-20", "branch-31", "branch-25", "branch-10", "branch-19", "branch-28", "branch-30"];
 
 export default async function AboutPage() {
@@ -60,9 +62,12 @@ export default async function AboutPage() {
     fetchContent<ApiSpec[]>("specialists"),
     fetchSections("about"),
   ]);
-  const SMALL_BRANCHES = SMALL_BRANCH_SLUGS
-    .map((s) => cmsBranches.find((b) => b.slug === s) ?? staticBranches.find((b) => b.slug === s))
-    .filter(Boolean) as Branch[];
+  const chosen = cmsBranches.filter((b) => b.showOnAbout);
+  const SMALL_BRANCHES = chosen.length
+    ? chosen
+    : (SMALL_BRANCH_SLUGS
+      .map((s) => cmsBranches.find((b) => b.slug === s) ?? staticBranches.find((b) => b.slug === s))
+      .filter(Boolean) as Branch[]);
   const specialists = specRows?.length
     ? specRows.map((r) => ({ slug: r.slug, name: en ? r.name_en || r.name_ar : r.name_ar, specialty: en ? r.specialty_en || r.specialty_ar : r.specialty_ar, desc: en ? r.desc_en || r.desc_ar : r.desc_ar, image: r.image }))
     : getSpecialists(locale);
@@ -78,6 +83,12 @@ export default async function AboutPage() {
   const aImage = (b: string, fallback: string) => { const r = blk(b); const v = String(r?.image ?? "").trim(); return v || fallback; };
   // الترويسة الصغيرة (eyebrow) فوق العنوان — من حقل tagline بالـCMS مع fallback ثابت
   const aTag = (b: string, ar: string, e: string) => { const r = blk(b) as Record<string, unknown> | undefined; const v = r ? String((en ? (r.tagline_en || r.tagline_ar) : r.tagline_ar) ?? "").trim() : ""; return v || pick(locale, ar, e); };
+
+  // رأس قسم الرسالة والرؤية (قسم «توجهاتنا الاستراتيجية» في اللوحة)
+  const stRow = about?.strategy?.find((r) => r.key === "heading") as Record<string, unknown> | undefined;
+  const stF = (f: string) => (stRow ? String((en ? stRow[`${f}_en`] : stRow[`${f}_ar`]) ?? "").trim() : "");
+  const sTag = stF("tagline") || pick(locale, "توجهاتنا الاستراتيجية", "Strategic Directions");
+  const sTitle = stF("title") || pick(locale, "رسالتنا ورؤيتنا", "Mission and Vision");
 
   // كارت الفرع الرئيسي في قسم «نبذة عن الفروع» (من الـCMS مع fallback)
   const mainCard = (about?.branches ?? []).find((r) => r.key === "main_card");
@@ -140,7 +151,7 @@ export default async function AboutPage() {
             {/* Text (left) */}
             <div className="order-2 text-start">
               <TagLine>{aTitle("hero", "منذ عام ٢٠٠٧ — رائدون في التأهيل والرعاية", "Since 2007 — pioneers in rehabilitation and care")}</TagLine>
-              <h1 className="mt-4 text-4xl font-extrabold text-ink sm:text-5xl">{pick(locale, <>عن <span className="text-brand">عبور</span></>, <>About <span className="text-brand">Oboor</span></>)}</h1>
+              <h1 className="mt-4 text-4xl font-extrabold text-ink sm:text-5xl">{hl(aTag("hero", "عن **عبور**", "About **Oboor**"))}</h1>
               <p className="mt-5 text-base leading-8 text-ink-muted">
                 {aText("hero", "تأسست مراكز عبور عام ٢٠٠٧، وأصبحت اليوم من أكبر سلاسل المراكز المتخصصة في التشخيص والتقييم والتأهيل والتعليم للأشخاص ذوي الإعاقة في المملكة العربية السعودية، عبر شبكة فروع ممتدة وكوادر متخصصة رفيعة المستوى.", "Founded in 2007, Oboor Centers have grown into one of the largest chains specialized in the diagnosis, assessment, rehabilitation and education of people with disabilities in Saudi Arabia, through an extensive network of branches and highly qualified specialists.")}
               </p>
@@ -178,16 +189,16 @@ export default async function AboutPage() {
           <div className="mb-12 text-center">
             <span className="inline-flex items-center gap-2 text-sm font-bold text-brand">
               <span className="inline-block h-0.5 w-6 rounded-full bg-brand" />
-              {pick(locale, "توجهاتنا الاستراتيجية", "Strategic Directions")}
+              {sTag}
               <span className="inline-block h-0.5 w-6 rounded-full bg-brand" />
             </span>
-            <h2 className="mt-3 text-3xl font-extrabold text-ink sm:text-4xl">{pick(locale, "رسالتنا ورؤيتنا", "Mission and Vision")}</h2>
+            <h2 className="mt-3 text-3xl font-extrabold text-ink sm:text-4xl">{hl(sTitle)}</h2>
           </div>
           <div className="grid gap-6 lg:grid-cols-2">
             {/* رسالتنا (dark, right) */}
             <div className="relative overflow-hidden rounded-3xl bg-gradient-to-bl from-brand-deep to-[#0a2329] p-8 text-start text-white">
               <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand/20 text-brand"><TargetIcon /></span>
-              <p className="mt-4 text-sm text-brand">{pick(locale, "رسالتنا", "Mission")}</p>
+              <p className="mt-4 text-sm text-brand">{aTag("mission", "رسالتنا", "Mission")}</p>
               <h3 className="mt-1 text-xl font-extrabold">{aTitle("mission", "تحسين نوعية الحياة والاندماج الفعّال", "Improving quality of life and meaningful integration")}</h3>
               <p className="mt-3 text-sm leading-8 text-white/75">{aText("mission", "تحسين نوعية حياة الأشخاص من ذوي الإعاقة وأسرهم، ودمجهم الفعّال في المجتمع، من خلال برامج تأهيلية وتعليمية مبنية على أسس علمية وممارسات مهنية عالية الجودة.", "Improving the quality of life of people with disabilities and their families and integrating them meaningfully into society, through rehabilitation and educational programs built on scientific foundations and high-quality professional practices.")}</p>
               <Link href="/programs" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-dark">{pick(locale, "عرض الخدمات", "View Services")}<Chev /></Link>
@@ -195,7 +206,7 @@ export default async function AboutPage() {
             {/* رؤيتنا (light, left) */}
             <div className="relative overflow-hidden rounded-3xl bg-[#e8f7f9] p-8 text-start">
               <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-brand shadow-sm"><EyeIcon /></span>
-              <p className="mt-4 text-sm text-brand-dark">{pick(locale, "رؤيتنا", "Vision")}</p>
+              <p className="mt-4 text-sm text-brand-dark">{aTag("vision", "رؤيتنا", "Vision")}</p>
               <h3 className="mt-1 text-xl font-extrabold text-ink">{aTitle("vision", "الكيان الرائد والمرجعي", "The leading, reference entity")}</h3>
               <p className="mt-3 text-sm leading-8 text-ink-muted">{aText("vision", "أن نكون الكيان الرائد والمرجعي في تقديم الخدمات المتكاملة والمستدامة للأشخاص ذوي الإعاقة وأسرهم على مستوى المملكة والمنطقة.", "To be the leading, reference entity in providing integrated and sustainable services for people with disabilities and their families across the Kingdom and the region.")}</p>
             </div>
@@ -314,7 +325,7 @@ export default async function AboutPage() {
                 <p className="mt-0.5 text-sm text-ink-muted">{aText("cta", "هل تبحث عن فرع قريب منك؟ تواصل معنا لمعرفة أقرب مركز إلى موقعك.", "Looking for a branch near you? Contact us to find the nearest center to your location.")}</p>
               </div>
             </div>
-            <Link href="/contact" className="flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-dark">{pick(locale, "خذ الخطوة لعبور", "Take the First Step to Oboor")}<Chev /></Link>
+            <Link href="/contact" className="flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-dark">{aTag("cta", "خذ الخطوة لعبور", "Take the First Step to Oboor")}<Chev /></Link>
           </div>
         </div>
       </section>

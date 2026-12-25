@@ -9,6 +9,8 @@ import { branchSelectOptions } from "@/lib/branchesData";
 import { getLocale } from "@/i18n/locale";
 import { pick, type Locale } from "@/i18n/config";
 import { fetchJobs } from "../page";
+import { fetchSections } from "@/lib/server/django";
+import { packLabels, packLists } from "@/lib/labels";
 
 // يجلب الوظيفة من Django حسب الـ slug؛ يرجّع fallback من البيانات الثابتة
 async function loadJob(slug: string, locale: Locale) {
@@ -23,7 +25,8 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const locale = await getLocale();
-  const j = getJob(slug, locale);
+  // من اللوحة أولًا (الوظائف المضافة حديثًا) ثم البيانات الثابتة
+  const j = await loadJob(slug, locale);
   return pageMeta(
     j
       ? `${j.title} | ${pick(locale, "وظائف مركز عبور", "Oboor Center Careers")}`
@@ -40,7 +43,12 @@ export default async function JobDetailPage({ params }: { params: Promise<{ slug
   const locale = await getLocale();
   const job = await loadJob(slug, locale);
   if (!job) notFound();
-  const branches = await loadBranches(locale);
+  const en = locale === "en";
+  const [branches, sections] = await Promise.all([loadBranches(locale), fetchSections("careers")]);
+  // مدن نموذج التقديم = نفس مدن فلتر صفحة الوظائف في اللوحة (بدون «الكل»)
+  const formCities = (sections?.cities ?? [])
+    .map((r) => (en ? r.title_en || r.title_ar : r.title_ar)?.trim())
+    .filter((c): c is string => !!c && c !== "الكل" && c !== "All");
 
   const details = [
     { icon: <CalendarIcon />, label: pick(locale, "تاريخ طرح الوظيفة", "Posted date"), value: job.date },
@@ -154,7 +162,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ slug
 
       {/* Apply form */}
       <div id="apply">
-        <CareerApplyForm jobTitle={job.title} locale={locale} branchOptions={branchSelectOptions(branches)} />
+        <CareerApplyForm jobTitle={job.title} locale={locale} branchOptions={branchSelectOptions(branches)} cities={formCities} labels={packLabels(sections, en)} lists={packLists(sections, en)} />
       </div>
     </>
   );

@@ -201,11 +201,13 @@ function StoryModal({ story, locale, highlights, onClose }: { story: SuccessStor
                 <UserIcon />{story.author}
                 {story.metaDuration && <span className="text-ink-soft">· {story.metaDuration}</span>}
               </span>
-              <div className="flex gap-0.5">
-                {Array.from({ length: 5 }).map((_, i) => (
+              {(story.rating ?? 5) > 0 && (
+              <div className="flex gap-0.5" aria-label={`${Math.min(story.rating ?? 5, 5)}/5`}>
+                {Array.from({ length: Math.min(story.rating ?? 5, 5) }).map((_, i) => (
                   <svg key={i} width="13" height="13" viewBox="0 0 24 24" fill="currentColor" className="text-[#f5b50a]"><polygon points="12 2 15 8.9 22.5 9.3 16.7 14 18.6 21.2 12 17.2 5.4 21.2 7.3 14 1.5 9.3 9 8.9" /></svg>
                 ))}
               </div>
+              )}
             </div>
           </div>
           )}

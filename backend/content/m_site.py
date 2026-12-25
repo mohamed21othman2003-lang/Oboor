@@ -34,6 +34,7 @@ class SiteSettings(models.Model):
     whatsapp_url = models.CharField("رابط واتساب", max_length=200, blank=True)
     youtube_url = models.CharField("رابط يوتيوب", max_length=200, blank=True)
     snapchat_url = models.CharField("رابط سناب شات", max_length=200, blank=True)
+    linkedin_url = models.CharField("رابط لينكدإن", max_length=200, blank=True)
 
     # أزرار الهيدر
     cta_admission_ar = models.CharField("زر الالتحاق (عربي)", max_length=80, blank=True)

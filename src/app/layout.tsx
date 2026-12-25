@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cmsSeo } from "@/lib/seo";
 import { headers } from "next/headers";
 import { Cairo } from "next/font/google";
 import "./globals.css";
@@ -50,13 +51,23 @@ const SITE_DESC =
   "مركز عبور للرعاية اليومية والتأهيل — برامج وخدمات عيادية متخصصة لذوي الإعاقة: التدخل المبكر، النطق والتخاطب، العلاج الوظيفي والطبيعي في فروعنا بالمملكة.";
 const OG_IMAGE = "/figma/home/imgImageWithFallback.jpg";
 
+const SITE_TITLE = "مركز عبور للرعاية اليومية والتأهيل | Oboor";
+const SITE_TITLE_EN = "Oboor Center for Daily Care & Rehabilitation | Oboor";
+const SITE_DESC_EN =
+  "Oboor Center for Daily Care & Rehabilitation — specialized programs and clinical services for people with disabilities: early intervention, speech and language, occupational and physical therapy across our branches in the Kingdom.";
+
 export async function generateMetadata(): Promise<Metadata> {
   // مسار الصفحة الحالي (يمرّره proxy.ts) لضبط canonical و og:url ذاتيًا لكل صفحة.
   const path = (await headers()).get("x-pathname") || "/";
+  const [locale, seo] = await Promise.all([getLocale(), cmsSeo("home")]);
+  const en = locale === "en";
+  // عنوان الرئيسية ووصفها من لوحة التحكم (الصفحة الرئيسية ← عنوان الصفحة في المتصفح) مع النص الافتراضي حسب اللغة
+  const homeTitle = seo?.title || (en ? SITE_TITLE_EN : SITE_TITLE);
+  const homeDesc = seo?.description || (en ? SITE_DESC_EN : SITE_DESC);
   return {
     metadataBase: new URL(SITE_URL),
-    title: { default: "مركز عبور للرعاية اليومية والتأهيل | Oboor", template: "%s | عبور" },
-    description: SITE_DESC,
+    title: { default: homeTitle, template: en ? "%s | Oboor" : "%s | عبور" },
+    description: homeDesc,
     applicationName: "عبور",
     keywords: [
       "عبور", "مركز عبور", "التأهيل", "الرعاية النهارية", "التدخل المبكر",
@@ -70,16 +81,16 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       type: "website",
       siteName: "عبور | Oboor",
-      title: "مركز عبور للرعاية اليومية والتأهيل | Oboor",
-      description: SITE_DESC,
+      title: homeTitle,
+      description: homeDesc,
       url: path,
-      locale: "ar_SA",
-      images: [{ url: OG_IMAGE, alt: "مركز عبور للرعاية والتأهيل" }],
+      locale: en ? "en_US" : "ar_SA",
+      images: [{ url: OG_IMAGE, alt: en ? "Oboor Center for Care & Rehabilitation" : "مركز عبور للرعاية والتأهيل" }],
     },
     twitter: {
       card: "summary_large_image",
-      title: "مركز عبور للرعاية اليومية والتأهيل | Oboor",
-      description: SITE_DESC,
+      title: homeTitle,
+      description: homeDesc,
       images: [OG_IMAGE],
     },
   };

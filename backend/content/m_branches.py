@@ -72,6 +72,7 @@ class Branch(models.Model):
     lng = models.FloatField("خط الطول (lng)", null=True, blank=True)
 
     is_new = models.BooleanField("فرع جديد", default=False)
+    show_on_about = models.BooleanField("يظهر في «نبذة عن الفروع» بصفحة عن عبور", default=False, help_text="فعّل هذا الخيار لعرض الفرع ضمن بطاقات الفروع في صفحة «عن عبور».")
 
     order = models.IntegerField("الترتيب", default=0)
     published = models.BooleanField("منشور", default=True)

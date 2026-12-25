@@ -5,6 +5,8 @@ export type Technique = {
   slug: string; title: string; badge: string; image: string;
   about: string[]; targets: string[]; offers: string[];
   offerIcons?: string[];
+  // العنوان الرئيسي والسطر تحته من محرّر التقنية (فارغ ⇒ يُبنى تلقائيًا)
+  heading?: string; subheading?: string;
   helpSection?: { title: string; benefitsHeading: string; benefits: string[]; valueHeading: string; values: string[] };
   // قسم التواصل السفلي (CTA) الخاص بهذه التقنية (اختياري — يسقط للنص الافتراضي إن فارغ)
   ctaBadge?: string; ctaTitle?: string; ctaText?: string;

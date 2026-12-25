@@ -21,6 +21,9 @@ class SectionItem(models.Model):
         ("technique-detail", "تفاصيل التقنية"),
         ("header", "الهيدر (القائمة العلوية)"),
         ("footer", "الفوتر (التذييل)"),
+        ("contact", "خذ الخطوة لعبور (التواصل)"),
+        ("gallery", "صور المركز"),
+        ("site", "عناصر مشتركة في كل الصفحات"),
     ]
 
     page = models.CharField("الصفحة", max_length=40, choices=PAGES)
@@ -57,6 +60,12 @@ class SectionItem(models.Model):
     badge2_value_ar = models.CharField("الشارة الثانية — النص الكبير (عربي)", max_length=120, blank=True, default="")
     badge2_value_en = models.CharField("الشارة الثانية — النص الكبير (إنجليزي)", max_length=120, blank=True, default="")
 
+    # بيانات عرض داخل لوحة التحكم فقط (لا تظهر في الموقع ولا تُحرَّر): اسم العنصر الودّي،
+    # والحقول التي تخصّه، وتسميات حقوله، وملاحظة توضيحية، ونوع المعاينة.
+    # مثال: {"label": ["زر «قدّم الآن»", "“Apply Now” button"], "kind": "button", "fields": ["title"],
+    #        "title": ["نص الزر", "Button text"]}
+    admin = models.JSONField("بيانات العرض في لوحة التحكم", default=dict, blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -80,6 +89,7 @@ class ServiceCard(models.Model):
     tab = models.CharField("التبويب", max_length=20, choices=TABS)
     slug = models.SlugField("المعرّف (slug)", max_length=140, blank=True)
     href = models.CharField("رابط مخصّص", max_length=200, blank=True)
+    icon = models.CharField("الأيقونة", max_length=60, blank=True, help_text="أيقونة البطاقة. اتركها فارغة لاستخدام الأيقونة الافتراضية حسب نوع البطاقة.")
     order = models.IntegerField("الترتيب", default=0)
     published = models.BooleanField("منشور", default=True)
 

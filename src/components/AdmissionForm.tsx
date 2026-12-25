@@ -8,6 +8,7 @@ import LimitedTextarea from "@/components/ui/LimitedTextarea";
 import { caseOptions } from "@/lib/caseTypes";
 import { sendGAEvent } from "@next/third-parties/google";
 import RefNumber from "@/components/ui/RefNumber";
+import { labeler, lister, type Labels, type LabelLists } from "@/lib/labels";
 
 const CITIES = ["الرياض", "مكة المكرمة", "المدينة المنورة", "الشرقية", "القصيم", "عسير", "جازان", "الجوف"];
 const CITIES_EN = ["Riyadh", "Makkah", "Madinah", "Eastern Province", "Qassim", "Asir", "Jazan", "Al-Jouf"];
@@ -29,7 +30,15 @@ const HEARD_FROM: [string, string][] = [
 // رقم الهوية/الإقامة: 10 أرقام تبدأ بـ 1 أو 2
 const validNationalId = (v: string) => /^[12]\d{9}$/.test(v);
 
-export default function AdmissionForm({ locale, branchOptions, serviceOptions }: { locale: Locale; branchOptions?: (string | SelectOption)[]; serviceOptions?: SelectOption[] }) {
+export default function AdmissionForm({ locale, branchOptions, serviceOptions, labels, lists }: { locale: Locale; branchOptions?: (string | SelectOption)[]; serviceOptions?: SelectOption[]; labels?: Labels; lists?: LabelLists }) {
+  // نصوص وقوائم النموذج من اللوحة (صفحة «طلب التحاق» ← أقسام/حقول/رسائل النموذج) مع النص الافتراضي
+  const en = locale === "en";
+  const L = labeler(labels, en);
+  const LL = lister(lists, en);
+  const F = (k: string, ar: string, eng: string) => L(`form_fields.${k}`, ar, eng);
+  const P = (k: string, ar: string, eng: string) => L(`form_fields.${k}.text`, ar, eng);
+  const M = (k: string, ar: string, eng: string) => L(`form_messages.${k}`, ar, eng);
+  const S = (k: string, ar: string, eng: string) => L(`form_sections.${k}`, ar, eng);
   const [sent, setSent] = useState(false);
   const [refNo, setRefNo] = useState("");
   const [loading, setLoading] = useState(false);
@@ -41,16 +50,18 @@ export default function AdmissionForm({ locale, branchOptions, serviceOptions }:
   const successRef = useRef<HTMLDivElement>(null);
   // بعد الإرسال بنجاح: مرّر الصفحة لرسالة التأكيد (النماذج طويلة والمستخدم يكون في الأسفل)
   useEffect(() => { if (sent) successRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [sent]);
-  const cities = locale === "en" ? CITIES_EN : CITIES;
+  const cities = LL("form_fields.city", CITIES, CITIES_EN);
   const branches = locale === "en" ? BRANCHES_EN : BRANCHES;
   // الفروع من الـCMS (تُمرَّر من الصفحة) مع fallback للقائمة الثابتة
   const branchList = branchOptions?.length ? branchOptions : branches;
-  const cases = caseOptions(locale === "en");
+  const cases = [...LL("form_fields.caseType", caseOptions(false).slice(0, -1), caseOptions(true).slice(0, -1)), pick(locale, "أخرى", "Other")];
   const otherCase = pick(locale, "أخرى", "Other");
   const otherCity = pick(locale, "أخرى", "Other");
   const cityOptions = [...cities, otherCity];
   const hasServices = !!serviceOptions?.length;
-  const heardOptions = HEARD_FROM.map(([ar, en]) => pick(locale, ar, en));
+  const heardOptions = LL("form_fields.heardFrom", HEARD_FROM.map(([ar]) => ar), HEARD_FROM.map(([, e]) => e));
+  const genderOptions = LL("form_fields.gender", ["ذكر", "أنثى"], ["Male", "Female"]);
+  const yesNo = LL("form_fields.prevSessions", ["نعم", "لا"], ["Yes", "No"]);
 
   // مسح خطأ حقل بمجرّد أن يبدأ المستخدم تعديله
   const clearError = (name: string) =>
@@ -71,7 +82,7 @@ export default function AdmissionForm({ locale, branchOptions, serviceOptions }:
       ["childName", validateName(g("childName"), locale)],
       ["childAge", validateRequired(g("childAge"), locale)],
       ["gender", validateRequired(g("gender"), locale)],
-      ["nationalId", !g("nationalId") ? validateRequired("", locale) : validNationalId(g("nationalId")) ? "" : pick(locale, "رقم الهوية يتكون من 10 أرقام ويبدأ بـ 1 أو 2.", "The ID number is 10 digits starting with 1 or 2.")],
+      ["nationalId", !g("nationalId") ? validateRequired("", locale) : validNationalId(g("nationalId")) ? "" : M("nationalId_invalid", "رقم الهوية يتكون من 10 أرقام ويبدأ بـ 1 أو 2.", "The ID number is 10 digits starting with 1 or 2.")],
       ["city", validateRequired(g("city"), locale)],
       ["service", hasServices ? validateRequired(g("service"), locale) : ""],
       ["branch", validateRequired(g("branch"), locale)],
@@ -87,14 +98,14 @@ export default function AdmissionForm({ locale, branchOptions, serviceOptions }:
     // عند اختيار «أخرى» يجب تحديد نوع الحالة، ونرسلها بدل كلمة «أخرى»
     if (g("caseType") === otherCase) {
       const other = g("caseTypeOther").trim();
-      if (!other) nextErrors.caseTypeOther = pick(locale, "الرجاء تحديد نوع الحالة أو الصعوبة.", "Please specify the condition or difficulty.");
+      if (!other) nextErrors.caseTypeOther = M("caseOther_required", "الرجاء تحديد نوع الحالة أو الصعوبة.", "Please specify the condition or difficulty.");
       else fd.set("caseType", other);
     }
 
     // عند اختيار «أخرى» للمدينة يجب كتابتها، ونرسلها بدل كلمة «أخرى»
     if (g("city") === otherCity) {
       const other = g("cityOther").trim();
-      if (!other) nextErrors.cityOther = pick(locale, "الرجاء كتابة اسم المدينة.", "Please type your city.");
+      if (!other) nextErrors.cityOther = M("cityOther_required", "الرجاء كتابة اسم المدينة.", "Please type your city.");
       else fd.set("city", other);
     }
 
@@ -118,14 +129,14 @@ export default function AdmissionForm({ locale, branchOptions, serviceOptions }:
     try {
       const res = await fetch("/api/admission", { method: "POST", body: fd });
       const data = await res.json();
-      if (data?.duplicate) { setFormError(pick(locale, "تم إرسال هذا الطلب مسبقاً بالفعل.", "This request has already been submitted.")); return; }
+      if (data?.duplicate) { setFormError(M("duplicate", "تم إرسال هذا الطلب مسبقاً بالفعل.", "This request has already been submitted.")); return; }
       if (res.status === 400 && data?.error) { setFormError(String(data.error)); return; }
       if (!res.ok || !data.ok) throw new Error(data.error || "");
       sendGAEvent("event", "generate_lead", { form_type: "admission" });
       setRefNo(String(data.ref || ""));
       setSent(true);
     } catch {
-      setFormError(pick(locale, "حدث خطأ، حاول مرة أخرى.", "Something went wrong, please try again."));
+      setFormError(M("error", "حدث خطأ، حاول مرة أخرى.", "Something went wrong, please try again."));
     } finally {
       setLoading(false);
     }
@@ -137,11 +148,11 @@ export default function AdmissionForm({ locale, branchOptions, serviceOptions }:
         <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand/10 text-brand">
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
         </span>
-        <h3 className="mt-4 text-xl font-extrabold text-ink">{pick(locale, "تم استلام طلب الالتحاق بنجاح", "Your application has been received successfully")}</h3>
-        <p className="mx-auto mt-2 max-w-md text-sm leading-7 text-ink-muted">{pick(locale, "شكراً لك. سيتواصل معك أحد ممثلينا في أقرب وقت ممكن لاستكمال إجراءات تسجيل طفلك.", "Thank you. One of our representatives will contact you as soon as possible to complete your child's registration.")}</p>
+        <h3 className="mt-4 text-xl font-extrabold text-ink">{M("success", "تم استلام طلب الالتحاق بنجاح", "Your application has been received successfully")}</h3>
+        <p className="mx-auto mt-2 max-w-md text-sm leading-7 text-ink-muted">{L("form_messages.success.text", "شكراً لك. سيتواصل معك أحد ممثلينا في أقرب وقت ممكن لاستكمال إجراءات تسجيل طفلك.", "Thank you. One of our representatives will contact you as soon as possible to complete your child's registration.")}</p>
         <RefNumber value={refNo} locale={locale} />
         <br />
-        <button onClick={() => setSent(false)} className="mt-6 rounded-xl border border-line px-6 py-2.5 text-sm font-semibold text-ink-muted transition-colors hover:bg-surface">{pick(locale, "طلب جديد", "New Request")}</button>
+        <button onClick={() => setSent(false)} className="mt-6 rounded-xl border border-line px-6 py-2.5 text-sm font-semibold text-ink-muted transition-colors hover:bg-surface">{M("again", "طلب جديد", "New Request")}</button>
       </div>
     );
   }
@@ -149,19 +160,19 @@ export default function AdmissionForm({ locale, branchOptions, serviceOptions }:
   return (
     <form onSubmit={handleSubmit} noValidate className="mx-auto max-w-4xl rounded-3xl border border-line bg-white p-6 shadow-lg sm:p-8">
       <div className="mb-8 text-center">
-        <h2 className="text-2xl font-extrabold text-ink">{pick(locale, "ابدأ التسجيل", "Start Registration")}</h2>
-        <p className="mx-auto mt-2 max-w-xl text-sm text-ink-muted">{pick(locale, "املأ النموذج أدناه لطلب التحاق طفلك بأحد مراكزنا وسيتواصل معك أحد ممثلينا في أقرب وقت ممكن.", "Fill out the form below to apply for your child's enrollment at one of our branches, and one of our representatives will contact you as soon as possible.")}</p>
+        <h2 className="text-2xl font-extrabold text-ink">{S("intro", "ابدأ التسجيل", "Start Registration")}</h2>
+        <p className="mx-auto mt-2 max-w-xl text-sm text-ink-muted">{L("form_sections.intro.text", "املأ النموذج أدناه لطلب التحاق طفلك بأحد مراكزنا وسيتواصل معك أحد ممثلينا في أقرب وقت ممكن.", "Fill out the form below to apply for your child's enrollment at one of our branches, and one of our representatives will contact you as soon as possible.")}</p>
       </div>
 
       {/* بيانات الطفل */}
-      <Section title={pick(locale, "بيانات الطفل", "Child's Information")}>
-        <Field name="childName" label={pick(locale, "اسم الطفل", "Child's Name")} required placeholder={pick(locale, "أدخل اسم طفلك", "Enter your child's name")} error={errors.childName} onClear={clearError} filter="name" />
-        <Field name="childAge" label={pick(locale, "العمر (بالسنوات)", "Age (years)")} required placeholder={pick(locale, "مثال: 4", "Example: 4")} error={errors.childAge} onClear={clearError} filter="digits" />
-        <Select name="gender" label={pick(locale, "الجنس", "Gender")} required options={[pick(locale, "ذكر", "Male"), pick(locale, "أنثى", "Female")]} locale={locale} error={errors.gender} onClear={clearError} />
-        <Field name="nationalId" label={pick(locale, "رقم الهوية / الإقامة (للطفل)", "Child's ID / Iqama Number")} required placeholder={pick(locale, "10 أرقام", "10 digits")} error={errors.nationalId} onClear={clearError} filter="digits" maxLength={10} />
-        <Field name="beneficiaryNo" label={pick(locale, "رقم المستفيد (إن وُجد)", "Beneficiary Number (if any)")} placeholder={pick(locale, "للمستفيدين الحاليين في عبور", "For current Oboor beneficiaries")} error={errors.beneficiaryNo} onClear={clearError} />
+      <Section title={S("child", "بيانات الطفل", "Child's Information")}>
+        <Field name="childName" label={F("childName", "اسم الطفل", "Child's Name")} required placeholder={P("childName", "أدخل اسم طفلك", "Enter your child's name")} error={errors.childName} onClear={clearError} filter="name" />
+        <Field name="childAge" label={F("childAge", "العمر (بالسنوات)", "Age (years)")} required placeholder={P("childAge", "مثال: 4", "Example: 4")} error={errors.childAge} onClear={clearError} filter="digits" />
+        <Select name="gender" label={F("gender", "الجنس", "Gender")} required options={genderOptions} locale={locale} error={errors.gender} onClear={clearError} />
+        <Field name="nationalId" label={F("nationalId", "رقم الهوية / الإقامة (للطفل)", "Child's ID / Iqama Number")} required placeholder={P("nationalId", "10 أرقام", "10 digits")} error={errors.nationalId} onClear={clearError} filter="digits" maxLength={10} />
+        <Field name="beneficiaryNo" label={F("beneficiaryNo", "رقم المستفيد (إن وُجد)", "Beneficiary Number (if any)")} placeholder={P("beneficiaryNo", "للمستفيدين الحاليين في عبور", "For current Oboor beneficiaries")} error={errors.beneficiaryNo} onClear={clearError} />
         <div>
-          <Label>{pick(locale, "المدينة", "City")} <span className="text-danger">*</span></Label>
+          <Label>{F("city", "المدينة", "City")} <span className="text-danger">*</span></Label>
           <div className="mt-1.5">
             <CustomSelect
               name="city"
@@ -175,7 +186,7 @@ export default function AdmissionForm({ locale, branchOptions, serviceOptions }:
               <input
                 id="cityOther"
                 name="cityOther"
-                placeholder={pick(locale, "اكتب اسم مدينتك…", "Type your city…")}
+                placeholder={P("city", "اكتب اسم مدينتك…", "Type your city…")}
                 aria-invalid={!!errors.cityOther}
                 onInput={() => clearError("cityOther")}
                 className={`w-full rounded-xl border bg-white px-3 py-2.5 text-start text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 ${errors.cityOther ? "border-red-400 ring-2 ring-red-100 focus:ring-red-200" : "border-line focus:ring-brand/30"}`}
@@ -188,23 +199,23 @@ export default function AdmissionForm({ locale, branchOptions, serviceOptions }:
       </Section>
 
       {/* الخدمة والفرع — لتسهيل فرز الطلبات وتحويلها للفرع */}
-      <Section title={pick(locale, "الخدمة المطلوبة والفرع", "Requested Service & Branch")}>
-        {hasServices && <Select name="service" label={pick(locale, "الخدمة المطلوبة", "Requested Service")} required options={serviceOptions!} locale={locale} error={errors.service} onClear={clearError} />}
-        <Select name="branch" label={pick(locale, "الفرع المطلوب", "Preferred Branch")} required options={branchList} locale={locale} error={errors.branch} onClear={clearError} />
-        <Select name="heardFrom" label={pick(locale, "كيف تعرّفت على عبور؟", "How did you hear about Oboor?")} required options={heardOptions} locale={locale} error={errors.heardFrom} onClear={clearError} />
+      <Section title={S("service", "الخدمة المطلوبة والفرع", "Requested Service & Branch")}>
+        {hasServices && <Select name="service" label={F("service", "الخدمة المطلوبة", "Requested Service")} required options={serviceOptions!} locale={locale} error={errors.service} onClear={clearError} />}
+        <Select name="branch" label={F("branch", "الفرع المطلوب", "Preferred Branch")} required options={branchList} locale={locale} error={errors.branch} onClear={clearError} />
+        <Select name="heardFrom" label={F("heardFrom", "كيف تعرّفت على عبور؟", "How did you hear about Oboor?")} required options={heardOptions} locale={locale} error={errors.heardFrom} onClear={clearError} />
       </Section>
 
       {/* بيانات ولي الأمر */}
-      <Section title={pick(locale, "بيانات ولي الأمر", "Parent's Information")}>
-        <Field name="parentName" label={pick(locale, "اسم ولي الأمر", "Parent's Name")} required placeholder={pick(locale, "الاسم الكامل", "Full name")} error={errors.parentName} onClear={clearError} filter="name" />
-        <Field name="phone" label={pick(locale, "رقم الجوال", "Mobile Number")} required type="tel" placeholder={pick(locale, "ادخل رقم جوالك", "Enter your mobile number")} error={errors.phone} onClear={clearError} filter="phone" />
-        <Field name="email" label={pick(locale, "البريد الإلكتروني", "Email")} required type="email" placeholder="example@gmail.com" error={errors.email} onClear={clearError} />
+      <Section title={S("parent", "بيانات ولي الأمر", "Parent's Information")}>
+        <Field name="parentName" label={F("parentName", "اسم ولي الأمر", "Parent's Name")} required placeholder={P("parentName", "الاسم الكامل", "Full name")} error={errors.parentName} onClear={clearError} filter="name" />
+        <Field name="phone" label={F("phone", "رقم الجوال", "Mobile Number")} required type="tel" placeholder={P("phone", "ادخل رقم جوالك", "Enter your mobile number")} error={errors.phone} onClear={clearError} filter="phone" />
+        <Field name="email" label={F("email", "البريد الإلكتروني", "Email")} required type="email" placeholder="example@gmail.com" error={errors.email} onClear={clearError} />
       </Section>
 
       {/* معلومات إضافية */}
-      <Section title={pick(locale, "معلومات إضافية", "Additional Information")}>
+      <Section title={S("extra", "معلومات إضافية", "Additional Information")}>
         <div>
-          <Label>{pick(locale, "نوع الحالة أو الصعوبة", "Type of Condition or Difficulty")}</Label>
+          <Label>{F("caseType", "نوع الحالة أو الصعوبة", "Type of Condition or Difficulty")}</Label>
           <div className="mt-1.5">
             <CustomSelect
               name="caseType"
@@ -218,7 +229,7 @@ export default function AdmissionForm({ locale, branchOptions, serviceOptions }:
               <input
                 id="caseTypeOther"
                 name="caseTypeOther"
-                placeholder={pick(locale, "حدّد نوع الحالة أو الصعوبة…", "Specify the condition or difficulty…")}
+                placeholder={P("caseType", "حدّد نوع الحالة أو الصعوبة…", "Specify the condition or difficulty…")}
                 aria-invalid={!!errors.caseTypeOther}
                 onInput={() => clearError("caseTypeOther")}
                 className={`w-full rounded-xl border bg-white px-3 py-2.5 text-start text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 ${errors.caseTypeOther ? "border-red-400 ring-2 ring-red-100 focus:ring-red-200" : "border-line focus:ring-brand/30"}`}
@@ -228,9 +239,9 @@ export default function AdmissionForm({ locale, branchOptions, serviceOptions }:
           )}
         </div>
         <div className="sm:col-span-2 lg:col-span-1">
-          <Label>{pick(locale, "هل سبق الحصول على جلسات تأهيل؟", "Has your child received rehabilitation sessions before?")}</Label>
+          <Label>{F("prevSessions", "هل سبق الحصول على جلسات تأهيل؟", "Has your child received rehabilitation sessions before?")}</Label>
           <div className="mt-1.5 flex gap-3">
-            {[pick(locale, "نعم", "Yes"), pick(locale, "لا", "No")].map((o) => (
+            {yesNo.map((o) => (
               <label key={o} className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line py-2.5 text-sm font-medium text-ink-muted transition-colors has-[:checked]:border-brand has-[:checked]:bg-brand/5 has-[:checked]:text-brand-dark">
                 <input type="radio" name="prev-sessions" value={o} className="accent-brand" />
                 {o}
@@ -241,13 +252,13 @@ export default function AdmissionForm({ locale, branchOptions, serviceOptions }:
       </Section>
 
       <div className="mt-5">
-        <Label>{pick(locale, "ملاحظات إضافية", "Additional Notes")}</Label>
-        <LimitedTextarea name="notes" rows={4} maxLength={500} placeholder={pick(locale, "اكتب رسالتك هنا...", "Write your message here...")} className="mt-1.5 w-full resize-none rounded-xl border border-line bg-white px-3 py-2.5 text-start text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-brand/30" />
+        <Label>{F("notes", "ملاحظات إضافية", "Additional Notes")}</Label>
+        <LimitedTextarea name="notes" rows={4} maxLength={500} placeholder={P("notes", "اكتب رسالتك هنا...", "Write your message here...")} className="mt-1.5 w-full resize-none rounded-xl border border-line bg-white px-3 py-2.5 text-start text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-brand/30" />
       </div>
 
       <button type="submit" disabled={loading} className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3.5 text-base font-bold text-white transition-colors hover:bg-brand-dark disabled:opacity-60">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z" /></svg>
-        {loading ? pick(locale, "جارٍ الإرسال...", "Sending...") : pick(locale, "أرسل طلب الالتحاق الآن", "Submit Enrollment Application Now")}
+        {loading ? M("sending", "جارٍ الإرسال...", "Sending...") : F("submit", "أرسل طلب الالتحاق الآن", "Submit Enrollment Application Now")}
       </button>
       {formError && <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-center text-sm font-medium text-red-600">{formError}</p>}
     </form>

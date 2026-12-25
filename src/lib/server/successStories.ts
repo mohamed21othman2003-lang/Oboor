@@ -21,6 +21,7 @@ type ApiSuccess = {
   journey_ar?: string; journey_en?: string;
   results_ar?: string[]; results_en?: string[];
   image: string; order: number;
+  rating?: number;
 };
 
 function toStory(row: ApiSuccess, locale: Locale): SuccessStory {
@@ -43,6 +44,7 @@ function toStory(row: ApiSuccess, locale: Locale): SuccessStory {
     program: t(row.program_ar ?? "", row.program_en ?? ""),
     journey: t(row.journey_ar ?? "", row.journey_en ?? ""),
     results: (en ? (row.results_en?.length ? row.results_en : row.results_ar) : row.results_ar) ?? [],
+    rating: typeof row.rating === "number" ? row.rating : 5,
   };
 }
 

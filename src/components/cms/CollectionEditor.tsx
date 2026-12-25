@@ -685,12 +685,12 @@ const FIELD_SECTIONS: Record<string, { title: string; title_en: string; bases: s
   success: [
     { title: "بيانات القصة (البطاقة)", title_en: "Story info (card)", bases: ["name", "age", "category", "image", "image_file", "duration_label", "before", "after"],
       note: "تظهر على بطاقة القصة في صفحة قصص النجاح.", note_en: "Shown on the story card in the Success Stories page.", preview: "/success-stories" },
-    { title: "نافذة «عرض التفاصيل»", title_en: "\"View Details\" popup", bases: ["badge", "program", "journey", "results", "meta_duration", "meta_age", "quote", "author"],
+    { title: "نافذة «عرض التفاصيل»", title_en: "\"View Details\" popup", bases: ["badge", "program", "journey", "results", "meta_duration", "meta_age", "quote", "author", "rating"],
       note: "تظهر داخل النافذة التي تُفتح عند الضغط على «عرض التفاصيل» لهذه القصة تحديداً (الوسم + البرنامج + رحلة العلاج + أبرز النتائج + كلمة ولي الأمر).",
       note_en: "Shown inside the popup that opens when clicking \"View Details\" for this specific story (badge + program + treatment journey + key results + parent's words).", preview: "/success-stories" },
   ],
   branches: [
-    { title: "بيانات الفرع الأساسية", title_en: "Branch basic info", bases: ["name", "city", "region", "address", "hours", "phone", "phone_evening", "email", "manager", "map_url", "rating", "reviews_count", "is_new"],
+    { title: "بيانات الفرع الأساسية", title_en: "Branch basic info", bases: ["name", "city", "region", "address", "hours", "phone", "phone_evening", "email", "manager", "map_url", "lat", "lng", "rating", "reviews_count", "is_new", "show_on_about"],
       note: "تظهر في أعلى صفحة الفرع (الاسم ومعلومات التواصل)، وعلى بطاقة الفرع في صفحة مراكزنا، وفي ملف الـPDF.",
       note_en: "Shown at the top of the branch page (name & contact info), on the branch card in the Branches page, and in the PDF profile.", preview: "/branches/{slug}" },
     { title: "الخدمات المقدَّمة في الفرع", title_en: "Services offered at the branch", bases: ["service_cards", "services"],
@@ -761,7 +761,7 @@ const FIELD_SECTIONS: Record<string, { title: string; title_en: string; bases: s
       note_en: "Shown when clicking \"View Details\": header + chips (experience/branches/days/hours) + about + certifications.", preview: "/specialists" },
   ],
   techniques: [
-    { title: "أعلى الصفحة (الهيرو)", title_en: "Top of page (Hero)", bases: ["title", "badge", "image", "image_file"],
+    { title: "أعلى الصفحة (الهيرو)", title_en: "Top of page (Hero)", bases: ["title", "heading", "subheading", "badge", "image", "image_file"],
       note: "الصورة + بادج التوفّر + اسم التقنية، في أعلى الصفحة.", note_en: "Image + availability badge + technique name, at the top of the page.", preview: "/techniques/{slug}" },
     { title: "نبذة عن التقنية", title_en: "About the technique", bases: ["about"],
       note: "فقرات النبذة بجانب الصورة في أعلى الصفحة.", note_en: "The About paragraphs beside the image at the top of the page.", preview: "/techniques/{slug}" },

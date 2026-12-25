@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMetaFor } from "@/lib/seo";
 import { Suspense } from "react";
 import { getLocale } from "@/i18n/locale";
 import { pick, type Locale } from "@/i18n/config";
@@ -11,16 +11,17 @@ import type { Program } from "@/components/ProgramCard";
 import { fetchSections, getBranchRegions } from "@/lib/server/django";
 import { loadServiceCards } from "@/lib/server/serviceCards";
 import { hl } from "@/lib/highlight";
+import { packLabels } from "@/lib/labels";
 
 type ServiceCards = { programs: Program[]; clinical: Program[]; techniques: Program[] };
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
-  return pageMeta(
+  return pageMetaFor("programs", 
     pick(
       locale,
-      "خدمات مراكز عبور | البرامج والخدمات والتقنيات",
-      "Oboor Centers Services | Programs, Services & Technologies"
+      "برامجنا التمكينية | البرامج والخدمات والتقنيات",
+      "Our Empowerment Programs | Programs, Services & Technologies"
     ),
     pick(
       locale,
@@ -90,6 +91,9 @@ export default async function ServicesPage() {
     return { heading: en ? r.title_en || r.title_ar : r.title_ar, intro: en ? r.text_en || r.text_ar : r.text_ar };
   };
   const tabHeads = { programs: tabHead("programs"), clinical: tabHead("clinical"), techniques: tabHead("techniques") };
+  // أسماء التبويبات الثلاثة (بلوك tab_names) — الأرقام بجوارها تُحسب تلقائيًا من عدد البطاقات
+  const TL = packLabels(sections, en);
+  const tabLabels = { programs: TL["tab_names.programs"], clinical: TL["tab_names.clinical"], techniques: TL["tab_names.techniques"] };
   // قسم التواصل السفلي (CTA) من الـCMS: البادج (tagline) + العنوان + الوصف
   const ctaRow = (sections?.cta ?? []).find((r) => r.key === "main") as Record<string, string> | undefined;
   const ctaTitle = ctaRow?.title_ar ? hl(en ? ctaRow.title_en || ctaRow.title_ar : ctaRow.title_ar) : undefined;
@@ -106,7 +110,7 @@ export default async function ServicesPage() {
         regions={regions}
       />
       <Suspense fallback={null}>
-        <ServicesTabs locale={locale} cards={cards} heads={tabHeads} />
+        <ServicesTabs locale={locale} cards={cards} heads={tabHeads} tabLabels={tabLabels} />
       </Suspense>
       <CTA locale={locale} title={ctaTitle} subtitle={ctaSub} badge={ctaBadge} />
     </>

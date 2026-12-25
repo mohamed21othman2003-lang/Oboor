@@ -156,7 +156,7 @@ export default function NewsBrowser({ locale, categories, heads, workshopFeature
   const sections: React.ReactNode[] = [];
   if (show(3)) sections.push(
     <Section key="workshops">
-      <SectionHead tag={heads?.workshops?.tag || pick(locale, "تعلّم واحتمل", "Learn & Grow")} title={heads?.workshops?.title || pick(locale, "أحدث الورش التدريبية", "Latest Training Workshops")} linkText={pick(locale, "عرض جميع الورش", "View All Workshops")} onViewAll={() => goToTab(3)} showLink={tab === 0} />
+      <SectionHead tag={heads?.workshops?.tag || pick(locale, "تعلّم واحتمل", "Learn & Grow")} title={heads?.workshops?.title || pick(locale, "أحدث الورش التدريبية", "Latest Training Workshops")} linkText={pick(locale, "عرض جميع الورش", "View All Workshops")} onViewAll={() => goToTab(3)} showLink={tab === 0} desc={heads?.workshops?.desc || undefined} />
       <div className="space-y-6">
         {workshopFeatured && <WideCard item={workshopFeatured} cta={pick(locale, "عرض التفاصيل", "View Details")} locale={locale} />}
         <div className="grid gap-6 md:grid-cols-3">
@@ -167,7 +167,7 @@ export default function NewsBrowser({ locale, categories, heads, workshopFeature
   );
   if (show(1)) sections.push(
     <Section key="center">
-      <SectionHead tag={heads?.center?.tag || pick(locale, "من داخل عبور", "Inside Oboor")} title={heads?.center?.title || pick(locale, "أخبار المراكز", "Center News")} linkText={pick(locale, "جميع الأخبار", "All News")} onViewAll={() => goToTab(1)} showLink={tab === 0} />
+      <SectionHead tag={heads?.center?.tag || pick(locale, "من داخل عبور", "Inside Oboor")} title={heads?.center?.title || pick(locale, "أخبار المراكز", "Center News")} linkText={pick(locale, "جميع الأخبار", "All News")} onViewAll={() => goToTab(1)} showLink={tab === 0} desc={heads?.center?.desc || undefined} />
       <div className="grid gap-6 md:grid-cols-3">
         {centerNews.map((n) => <NewsCard key={n.slug} item={n} locale={locale} />)}
       </div>
@@ -175,7 +175,7 @@ export default function NewsBrowser({ locale, categories, heads, workshopFeature
   );
   if (show(2)) sections.push(
     <Section key="events">
-      <SectionHead tag={heads?.events?.tag || pick(locale, "شارك معنا", "Join Us")} title={heads?.events?.title || pick(locale, "الفعاليات", "Events")} linkText={pick(locale, "جميع الفعاليات", "All Events")} onViewAll={() => goToTab(2)} showLink={tab === 0} />
+      <SectionHead tag={heads?.events?.tag || pick(locale, "شارك معنا", "Join Us")} title={heads?.events?.title || pick(locale, "الفعاليات", "Events")} linkText={pick(locale, "جميع الفعاليات", "All Events")} onViewAll={() => goToTab(2)} showLink={tab === 0} desc={heads?.events?.desc || undefined} />
       <div className="grid gap-6 lg:grid-cols-2">
         {events.map((e) => <WideCard key={e.slug} item={e} cta={pick(locale, "عرض التفاصيل", "View Details")} locale={locale} />)}
       </div>

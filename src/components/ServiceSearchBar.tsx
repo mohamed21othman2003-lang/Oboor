@@ -118,20 +118,22 @@ function Dropdown({
 
 type SbCards = { programs: import("@/components/ProgramCard").Program[]; clinical: import("@/components/ProgramCard").Program[]; techniques: import("@/components/ProgramCard").Program[] };
 
-export default function ServiceSearchBar({ locale = "ar", searchLabel, cards, regions: regionsProp }: {
+export default function ServiceSearchBar({ locale = "ar", searchLabel, cards, regions: regionsProp, catLabels }: {
   regionValue?: string; locale?: Locale; searchLabel?: string;
   cards?: SbCards; regions?: string[];
+  /** أسماء الفئات من لوحة التحكم (تتقدّم على الأسماء الافتراضية) */
+  catLabels?: Partial<Record<ServiceCategoryKey, string>>;
 }) {
   const router = useRouter();
   // الفئات من الـCMS إن توفّرت، وإلا الثابتة. والمناطق من الفروع الحقيقية إن مُرِّرت، وإلا الثابتة.
   const categories = useMemo(() => {
-    if (cards) return [
+    const base = cards ? [
       { key: "programs" as const, label: pick(locale, "برامج تأهيلية", "Rehabilitation Programs"), items: cards.programs?.length ? cards.programs : serviceCategories(locale)[0].items },
       { key: "clinical" as const, label: pick(locale, "خدمات عيادية", "Clinical Services"), items: cards.clinical?.length ? cards.clinical : serviceCategories(locale)[1].items },
       { key: "techniques" as const, label: pick(locale, "تقنيات تأهيلية", "Rehabilitation Technologies"), items: cards.techniques?.length ? cards.techniques : serviceCategories(locale)[2].items },
-    ];
-    return serviceCategories(locale);
-  }, [cards, locale]);
+    ] : serviceCategories(locale);
+    return base.map((c) => ({ ...c, label: catLabels?.[c.key] || c.label }));
+  }, [cards, locale, catLabels]);
   const regions = useMemo(() => (regionsProp && regionsProp.length ? regionsProp : serviceRegions(locale)), [regionsProp, locale]);
   const ALL = "__all__";
 

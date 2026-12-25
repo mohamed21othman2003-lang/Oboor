@@ -68,6 +68,7 @@ type ApiBranch = {
   gallery: string[];
   lat: number | null; lng: number | null;
   is_new: boolean;
+  show_on_about?: boolean;
   order: number;
 };
 
@@ -130,6 +131,7 @@ function toBranch(row: ApiBranch, locale: Locale): Branch {
     lat: row.lat ?? null,
     lng: row.lng ?? null,
     isNew: row.is_new,
+    showOnAbout: Boolean(row.show_on_about),
   };
 }
 

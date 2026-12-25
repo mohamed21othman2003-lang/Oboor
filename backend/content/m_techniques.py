@@ -8,6 +8,9 @@ class Technique(models.Model):
     title_en = models.CharField("العنوان (إنجليزي)", max_length=300, blank=True)
     badge_ar = models.CharField("حالة التوفر (عربي)", max_length=300, blank=True)
     badge_en = models.CharField("حالة التوفر (إنجليزي)", max_length=300, blank=True)
+    heading_ar = models.CharField("العنوان الرئيسي في الصفحة (عربي)", max_length=300, blank=True, help_text="اتركه فارغًا ليُبنى تلقائيًا من اسم التقنية (مثل «تقنية KINEMS»).")
+    heading_en = models.CharField("العنوان الرئيسي في الصفحة (إنجليزي)", max_length=300, blank=True, help_text="اتركه فارغًا ليُبنى تلقائيًا من اسم التقنية.")
+    subheading = models.CharField("السطر تحت العنوان الرئيسي", max_length=300, blank=True, help_text="سطر اختياري يظهر تحت العنوان في الصفحة العربية، مثل الاسم اللاتيني للتقنية.")
 
     about_ar = models.JSONField("نبذة (عربي)", default=list, blank=True)
     about_en = models.JSONField("نبذة (إنجليزي)", default=list, blank=True)

@@ -19,10 +19,12 @@ export type Badge = { label: string; value: string };
 export type PItem = {
   tagline: string; title: string; text: string; value: string;
   icon: string; image: string; bullets: string[]; badges: Badge[];
+  // نصوص الواجهة (أزرار/حقول/رسائل…): نوع العنصر واسمه الودّي — لمعاينة مناسبة لكل نوع
+  kind?: string; label?: string;
 };
 
 // ===== قسم التواصل السفلي (CTA) =====
-function CtaCard({ lang, it }: { lang: "ar" | "en"; it: PItem }) {
+function CtaCard({ lang, it, primary }: { lang: "ar" | "en"; it: PItem; primary?: string }) {
   const en = lang === "en";
   const badge = it.tagline || (en ? "Customer service available around the clock" : "خدمة العملاء متاحة على مدار الساعة");
   return (
@@ -40,7 +42,7 @@ function CtaCard({ lang, it }: { lang: "ar" | "en"; it: PItem }) {
         </div>
       )}
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-        <span className="rounded-lg bg-brand px-3 py-1.5 text-[11px] font-semibold text-white">{en ? "Apply Now" : "طلب التحاق"}</span>
+        <span className="rounded-lg bg-brand px-3 py-1.5 text-[11px] font-semibold text-white">{primary || (en ? "Apply Now" : "طلب التحاق")}</span>
         <span className="rounded-lg bg-[#2ba73e] px-3 py-1.5 text-[11px] font-semibold text-white">{en ? "WhatsApp" : "واتساب"}</span>
         <span className="rounded-lg bg-white px-3 py-1.5 text-[11px] font-semibold text-ink">{en ? "Nearest Branch" : "أقرب فرع"}</span>
       </div>
@@ -234,7 +236,7 @@ function AboutCta({ lang, it }: { lang: "ar" | "en"; it: PItem }) {
           {it.text && <p className="mt-0.5 text-[12px] text-ink-muted">{it.text}</p>}
         </div>
       </div>
-      <span className="flex shrink-0 items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-[12px] font-semibold text-white">{en ? "Take the First Step to Oboor" : "خذ الخطوة لعبور"}</span>
+      <span className="flex shrink-0 items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-[12px] font-semibold text-white">{it.tagline || (en ? "Take the First Step to Oboor" : "خذ الخطوة لعبور")}</span>
     </div>
   );
 }
@@ -246,7 +248,7 @@ function AboutHero({ lang, it }: { lang: "ar" | "en"; it: PItem }) {
     <div dir={en ? "ltr" : "rtl"} className="grid items-center gap-4 rounded-xl bg-gradient-to-b from-[#ebf7f9] to-white p-4 shadow-sm ring-1 ring-line sm:grid-cols-2">
       <div className="text-start">
         {it.title && <p className="flex items-center gap-2 text-[11px] font-bold text-brand"><span className="h-px w-5 shrink-0 bg-brand" />{it.title}</p>}
-        <h4 className="mt-2 text-2xl font-extrabold text-brand">{en ? "About Oboor" : "عن عبور"}</h4>
+        <h4 className="mt-2 text-2xl font-extrabold text-ink">{highlight(it.tagline || (en ? "About **Oboor**" : "عن **عبور**"))}</h4>
         {it.text && <p className="mt-2 text-[12px] leading-6 text-ink-muted">{it.text}</p>}
       </div>
       <div className="relative">
@@ -270,7 +272,7 @@ function MissionCard({ lang, it }: { lang: "ar" | "en"; it: PItem }) {
   return (
     <div dir={en ? "ltr" : "rtl"} className="rounded-3xl bg-gradient-to-bl from-brand-deep to-[#0a2329] p-5 text-start text-white">
       <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand/20 text-brand"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.5" /></svg></span>
-      <p className="mt-3 text-[12px] text-brand">{en ? "Our Mission" : "رسالتنا"}</p>
+      <p className="mt-3 text-[12px] text-brand">{it.tagline || (en ? "Our Mission" : "رسالتنا")}</p>
       <h4 className="mt-1 text-base font-extrabold">{it.title || "—"}</h4>
       {it.text && <p className="mt-2 text-[12px] leading-6 text-white/75">{it.text}</p>}
       <span className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-[12px] font-semibold text-white">{en ? "View Services" : "عرض الخدمات"}</span>
@@ -284,7 +286,7 @@ function VisionCard({ lang, it }: { lang: "ar" | "en"; it: PItem }) {
   return (
     <div dir={en ? "ltr" : "rtl"} className="rounded-3xl bg-[#e8f7f9] p-5 text-start">
       <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-brand shadow-sm"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" /></svg></span>
-      <p className="mt-3 text-[12px] text-brand-dark">{en ? "Our Vision" : "رؤيتنا"}</p>
+      <p className="mt-3 text-[12px] text-brand-dark">{it.tagline || (en ? "Our Vision" : "رؤيتنا")}</p>
       <h4 className="mt-1 text-base font-extrabold text-ink">{it.title || "—"}</h4>
       {it.text && <p className="mt-2 text-[12px] leading-6 text-ink-muted">{it.text}</p>}
     </div>
@@ -336,9 +338,83 @@ function OverviewHeads({ lang, items }: { lang: "ar" | "en"; items: PItem[] }) {
   );
 }
 
+// ===== نصوص الواجهة: أزرار، حقول نماذج، رسائل، عناوين صغيرة، SEO — كل نوع بشكله على الموقع =====
+function UiTexts({ lang, items, page }: { lang: "ar" | "en"; items: PItem[]; page?: string }) {
+  const en = lang === "en";
+  const cap = (it: PItem) => it.label ? <p className="mb-1 text-[10px] font-semibold text-ink-soft">{it.label}</p> : null;
+  const one = (it: PItem, i: number) => {
+    switch (it.kind) {
+      case "button":
+        return <div key={i}>{cap(it)}<span className="inline-flex rounded-xl bg-brand px-4 py-2 text-[12px] font-semibold text-white">{it.title || "—"}</span></div>;
+      case "badge":
+        return <div key={i}>{cap(it)}<span className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1 text-[11px] font-bold text-brand-dark"><span className="h-1.5 w-1.5 rounded-full bg-success" />{it.title || "—"}</span></div>;
+      case "label":
+        return <div key={i}>{cap(it)}<span className="text-[12px] font-semibold text-ink">{it.title || "—"}</span></div>;
+      case "field":
+        return (
+          <div key={i}>
+            {cap(it)}
+            {it.title && <p className="mb-1 text-[12px] font-semibold text-ink">{it.title}</p>}
+            {(it.text || !it.bullets.length) && <div className="rounded-lg border border-line bg-white px-3 py-2 text-[11px] text-ink-soft">{it.text || "…"}</div>}
+            {it.bullets.length > 0 && <div className="mt-1.5 flex flex-wrap gap-1">{it.bullets.map((b, j) => <span key={j} className="rounded-md border border-line bg-surface px-2 py-0.5 text-[10px] text-ink-muted">{b}</span>)}</div>}
+          </div>
+        );
+      case "options":
+        return (
+          <div key={i}>
+            {cap(it)}
+            {it.bullets.length > 0
+              ? <div className="flex flex-wrap gap-1">{it.bullets.map((b, j) => <span key={j} className="rounded-full border border-line bg-white px-2.5 py-0.5 text-[11px] text-ink-muted">{b}</span>)}</div>
+              : <span className="inline-flex items-center gap-1.5 text-[12px] text-ink-muted"><span className="h-3 w-3 rounded-full border-2 border-brand" />{it.title || "—"}</span>}
+          </div>
+        );
+      case "message":
+        return (
+          <div key={i}>
+            {cap(it)}
+            <div className={`rounded-lg px-3 py-2 text-[11px] ${it.text ? "bg-brand/5 ring-1 ring-brand/15" : "bg-red-50 text-red-600"}`}>
+              {it.title && <p className={`font-bold ${it.text ? "text-ink" : ""}`}>{it.title}</p>}
+              {it.text && <p className="mt-0.5 leading-5 text-ink-muted">{it.text}</p>}
+            </div>
+          </div>
+        );
+      case "seo":
+        return (
+          <div key={i} className="rounded-lg bg-white p-3 ring-1 ring-line" dir={en ? "ltr" : "rtl"}>
+            {cap(it)}
+            <p className="text-[10px] text-[#1e6b2f]" dir="ltr">oboor.ido.sa › {page || ""}</p>
+            <p className="mt-0.5 text-[14px] text-[#1a0dab]">{it.title || "—"}{it.title && !/عبور|Oboor/.test(it.title) ? (en ? " | Oboor" : " | عبور") : ""}</p>
+            <p className="mt-0.5 text-[11px] leading-5 text-[#4d5156]">{it.text}</p>
+          </div>
+        );
+      default:
+        return <div key={i}>{cap(it)}<HeadingCard lang={lang} it={it} /></div>;
+    }
+  };
+  return <div dir={en ? "ltr" : "rtl"} className="space-y-3 rounded-xl bg-surface/50 p-3 text-start ring-1 ring-line">{items.map(one)}</div>;
+}
+
 // ===== الموزّع على مستوى البلوك: يعرض السكشن كامل بشكله الحقيقي =====
 export function BlockPreview({ block, items, lang, itemKeys, page }: { block: string; items: PItem[]; lang: "ar" | "en"; itemKeys?: string[]; page?: string }) {
   if (!items.length) return null;
+  // شريط CTA: العنصر الرئيسي + زر خاص (إن وُجد عنصر زر في نفس القسم)
+  if (block === "cta" && items.some((i) => i.kind)) {
+    const main = items.find((i) => !i.kind);
+    const btn = items.find((i) => i.kind === "button")?.title;
+    return main ? (page === "about" ? <AboutCta lang={lang} it={main} /> : <CtaCard lang={lang} it={main} primary={btn} />) : <UiTexts lang={lang} items={items} page={page} />;
+  }
+  // نصوص الواجهة: كل العناصر لها نوع ⇒ معاينة بالنوع؛ خليط ⇒ معاينة القسم ثم النصوص المضافة
+  const ui = items.map((it, i) => ({ it, k: itemKeys?.[i] })).filter((x) => x.it.kind);
+  if (ui.length === items.length) return <UiTexts lang={lang} items={items} page={page} />;
+  if (ui.length) {
+    const rest = items.map((it, i) => ({ it, k: itemKeys?.[i] })).filter((x) => !x.it.kind);
+    return (
+      <div className="space-y-3">
+        <BlockPreview block={block} page={page} lang={lang} items={rest.map((x) => x.it)} itemKeys={rest.map((x) => x.k ?? "")} />
+        <UiTexts lang={lang} items={ui.map((x) => x.it)} page={page} />
+      </div>
+    );
+  }
   if (block === "overview" && page === "news") return <OverviewHeads lang={lang} items={items} />;
   if (block === "hero" && page === "about") return <AboutHero lang={lang} it={items[0]} />;
   if (block === "mission" && page === "about") return <MissionCard lang={lang} it={items[0]} />;

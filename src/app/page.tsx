@@ -123,7 +123,7 @@ async function loadChrome(locale: Locale): Promise<HomeChrome> {
 // شهادات الاعتماد في الرئيسية (sections/home/certs)
 // لكل شهادة: الاسم + المجال + الجهة المانحة (tagline) + تاريخ الإصدار/الانتهاء (badge1/badge2 value).
 // تُحذف الشهادات المكررة (نفس الاسم والجهة والمجال) والفارغة.
-async function loadCerts(locale: Locale): Promise<{ name: string; label: string; issuer: string; issued: string; expires: string }[] | undefined> {
+async function loadCerts(locale: Locale): Promise<{ name: string; label: string; issuer: string; issued: string; expires: string; logo: string }[] | undefined> {
   const sections = await fetchSections("home");
   const rows = sections?.certs?.filter((r) => r.key !== "heading");
   if (!rows || !rows.length) return undefined;
@@ -133,7 +133,7 @@ async function loadCerts(locale: Locale): Promise<{ name: string; label: string;
   const out = rows
     .map((row) => {
       const r = row as unknown as Record<string, unknown>;
-      return { name: f(r, "title"), label: f(r, "text"), issuer: f(r, "tagline"), issued: f(r, "badge1_value"), expires: f(r, "badge2_value") };
+      return { name: f(r, "title"), label: f(r, "text"), issuer: f(r, "tagline"), issued: f(r, "badge1_value"), expires: f(r, "badge2_value"), logo: String(r.image ?? "").trim() };
     })
     .filter((c) => {
       const k = `${c.name}|${c.issuer}|${c.label}`.toLowerCase();

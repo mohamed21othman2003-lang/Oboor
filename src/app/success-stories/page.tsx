@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMetaFor } from "@/lib/seo";
 import {
   getSuccessStats,
   getStoryHighlightsData,
@@ -10,6 +10,7 @@ import { loadStories } from "@/lib/server/successStories";
 import { getLocale } from "@/i18n/locale";
 import { pick } from "@/i18n/config";
 import { fetchSections } from "@/lib/server/django";
+import { labeler, packLabels } from "@/lib/labels";
 import { hl } from "@/lib/highlight";
 import CtaSection from "@/components/CtaSection";
 import AnimatedNumber from "@/components/home/AnimatedNumber";
@@ -17,11 +18,11 @@ import SuccessStoriesGrid from "@/components/SuccessStoriesGrid";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
-  return pageMeta(
+  return pageMetaFor("success", 
     pick(
       locale,
-      "قصص النجاح | مركز عبور للرعاية والتأهيل",
-      "Success Stories | Oboor Center for Care & Rehabilitation",
+      "أبطال عبور | مركز عبور للرعاية والتأهيل",
+      "Oboor’s Champions | Oboor Center for Care & Rehabilitation",
     ),
     pick(
       locale,
@@ -76,6 +77,7 @@ export default async function SuccessStoriesPage() {
     : getStoryHighlightsData(locale);
 
   // قسم التواصل السفلي (CTA) من الـCMS: البادج (tagline) + العنوان + الوصف + النقاط (data)
+  const L = labeler(packLabels(sections, en), en);
   const ctaRow = (sections?.cta ?? []).find((r) => r.key === "main") as Record<string, unknown> | undefined;
   const cg = (a: string, e: string) => (ctaRow ? String((en ? (ctaRow[e] || ctaRow[a]) : ctaRow[a]) ?? "").trim() : "");
   const ctaBadge = cg("tagline_ar", "tagline_en") || undefined;
@@ -136,7 +138,7 @@ export default async function SuccessStoriesPage() {
       <section className="bg-white py-16">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <div className="mb-10 flex items-center justify-between gap-4">
-            <h2 className="shrink-0 text-2xl font-extrabold text-ink sm:text-3xl">{pick(locale, "قصص نجاح العملاء", "Client Success Stories")}</h2>
+            <h2 className="shrink-0 text-2xl font-extrabold text-ink sm:text-3xl">{L("grid.heading", "قصص نجاح العملاء", "Client Success Stories")}</h2>
             <span className="h-px flex-1 bg-line" />
             <span className="shrink-0 rounded-full bg-surface px-4 py-1.5 text-xs font-semibold text-ink-soft">{storyCountLabel(stories.length, en)}</span>
           </div>
@@ -158,7 +160,7 @@ export default async function SuccessStoriesPage() {
           pick(locale, "متابعة دورية مستمرة", "Ongoing periodic follow-up"),
           pick(locale, "دعم الأسرة الكامل", "Full family support"),
         ]}
-        primary={{ href: "/assessment", label: pick(locale, "قيّم الحالة الآن", "Assess the Case Now") }}
+        primary={{ href: "/assessment", label: L("cta.primary_btn", "قيّم الحالة الآن", "Assess the Case Now") }}
         showApply={false}
         showBranches={false}
       />

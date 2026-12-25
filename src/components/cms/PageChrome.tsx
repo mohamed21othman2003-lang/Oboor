@@ -17,7 +17,7 @@ const SAVE_FIELDS = ["title_ar", "title_en", "text_ar", "text_en", "tagline_ar",
 const ImageCropModal = dynamic(() => import("@/components/cms/ImageCropModal"), { ssr: false });
 
 // ترتيب الأقسام كما تظهر على الصفحة (لعرضها مرتّبة بدل ترتيب قاعدة البيانات)
-const BLOCK_ORDER = ["hero", "intro", "mission", "vision", "programs", "specialists", "branches", "tabs", "about", "smart_search", "stats", "join", "join_cards", "why_us", "success", "gallery", "news", "certs", "features", "services", "profile_intro", "profile_stats", "journey", "accreditations", "steps", "prelim_questions", "answer_options", "categories", "overview", "list", "cities", "employment_types", "info", "form", "map", "social", "contact_prompt", "cta", "highlights"];
+const BLOCK_ORDER = ["hero", "intro", "strategy", "mission", "vision", "programs", "specialists", "branches", "tab_names", "tabs", "card_labels", "about", "smart_search", "stats", "filter", "grid", "join", "join_cards", "why_us", "success", "gallery", "news", "certs", "features", "services", "profile_intro", "profile_stats", "journey", "accreditations", "steps", "prelim_questions", "answer_options", "wizard", "wizard_form", "wizard_messages", "wizard_result", "wizard_whatsapp", "categories", "overview", "detail_labels", "list", "cities", "employment_types", "info", "form", "form_intro", "form_sections", "form_fields", "form_messages", "map", "social", "contact_prompt", "labels", "cta", "highlights", "cta_buttons", "notfound", "seo"];
 const blockRank = (b: string) => { const i = BLOCK_ORDER.indexOf(b); return i === -1 ? 999 : i; };
 // أقسام محتواها منظّم معقّد ⇒ تُحرّر بالمحرّر الكامل (رابط) بدل الحقول المبسّطة
 const COMPLEX_BLOCKS = new Set(["highlights", "services"]);
@@ -41,6 +41,15 @@ const HIDDEN_BLOCKS = new Set([
   // تفاصيل «القصة المميّزة» صارت تُدار داخل كل قصة نجاح على حدة
   "success.highlights",
 ]);
+// صفحات تقرأ الرقم الإنجليزي للإحصائية من data_en.value (يظهر له حقل «الرقم بالإنجليزي»)
+const EN_VALUE_PAGES = new Set(["assessment", "specialists", "success"]);
+// بيانات عرض العنصر داخل اللوحة (من النظام): الاسم الودّي، نوعه، حقوله، تسميات حقوله، ملاحظة
+type Pair = [string, string];
+type AdminMeta = { label?: Pair; kind?: string; fields?: string[]; title?: Pair; text?: Pair; tagline?: Pair; data?: Pair; note?: Pair };
+const adminOf = (it: CmsItem): AdminMeta => {
+  const a = (it as Record<string, unknown>).admin;
+  return a && typeof a === "object" && !Array.isArray(a) ? (a as AdminMeta) : {};
+};
 // أقسام يعرض كل عنصر فيها أيقونة قابلة للاختيار (المفتاح = اسم البلوك، القيمة = الأيقونات المتاحة)
 const ICON_BLOCK_NAMES: Record<string, string[]> = {
   features: ["graduation", "shield", "heart", "building", "team", "book", "target", "star", "trophy", "bulb", "hand", "activity", "clipboard", "list", "chart", "search"],
@@ -60,7 +69,7 @@ const iconChoicesFor = (block: string, key: string): string[] | undefined =>
 const PAGE_URL: Record<string, string> = {
   home: "/", careers: "/careers", success: "/success-stories", specialists: "/specialists",
   branches: "/branches", news: "/news", assessment: "/assessment", about: "/about", programs: "/programs",
-  contact: "/contact", admission: "/admission",
+  contact: "/contact", admission: "/admission", gallery: "/gallery",
 };
 const BLOCK_ADD: Record<string, string> = {
   answer_options: "إضافة خيار إجابة", prelim_questions: "إضافة سؤال",
@@ -122,6 +131,25 @@ const BLOCK_LABELS: Record<string, string> = {
   programs: "قسم البرامج",
   specialists: "قسم الأخصائيين",
   branches: "قسم الفروع",
+  strategy: "عنوان «توجهاتنا الاستراتيجية»",
+  tab_names: "أسماء التبويبات",
+  card_labels: "نصوص بطاقات البرامج",
+  labels: "العناوين المشتركة لصفحات التفاصيل",
+  cta_buttons: "شريط التواصل أسفل الصفحات (الأزرار والشارة)",
+  notfound: "صفحة «غير موجودة» (404)",
+  seo: "عنوان الصفحة ووصفها في محركات البحث",
+  filter: "فلتر البحث",
+  grid: "عنوان القائمة",
+  form_intro: "نموذج التقديم: العنوان",
+  form_sections: "النموذج: العنوان ومجموعات الحقول",
+  form_fields: "النموذج: الحقول والأزرار",
+  form_messages: "النموذج: رسائل النجاح والتنبيهات",
+  wizard: "معالج التقييم: الخطوات والبطاقات والأزرار",
+  wizard_form: "معالج التقييم: خطوة البيانات",
+  wizard_messages: "معالج التقييم: التنبيهات",
+  wizard_result: "معالج التقييم: شاشة النتيجة",
+  wizard_whatsapp: "معالج التقييم: رسالة الواتساب",
+  detail_labels: "عناوين صفحة الفعالية / الخبر",
 };
 const BLOCK_LABELS_EN: Record<string, string> = {
   hero: "Top intro (Hero)",
@@ -163,6 +191,25 @@ const BLOCK_LABELS_EN: Record<string, string> = {
   programs: "Programs section",
   specialists: "Specialists section",
   branches: "Branches section",
+  strategy: "“Our Strategic Directions” heading",
+  tab_names: "Tab names",
+  card_labels: "Program card texts",
+  labels: "Shared headings of the detail pages",
+  cta_buttons: "Bottom contact bar (buttons and badge)",
+  notfound: "“Not found” page (404)",
+  seo: "Page title and search description",
+  filter: "Search filter",
+  grid: "List heading",
+  form_intro: "Application form: heading",
+  form_sections: "Form: heading and field groups",
+  form_fields: "Form: fields and buttons",
+  form_messages: "Form: success and alert messages",
+  wizard: "Assessment wizard: steps, cards and buttons",
+  wizard_form: "Assessment wizard: details step",
+  wizard_messages: "Assessment wizard: alerts",
+  wizard_result: "Assessment wizard: result screen",
+  wizard_whatsapp: "Assessment wizard: WhatsApp message",
+  detail_labels: "Event / news page labels",
 };
 const ITEM_LABELS: Record<string, string> = {
   "info.main": "عنوان قسم «معلومات التواصل»",
@@ -338,6 +385,14 @@ const BLOCK_NOTES: Record<string, { ar: string; en: string; previewPath?: string
     en: "The “Our Environment” section at the bottom of the Branches page.",
     previewPath: "/branches", previewLabel_ar: "عاين صفحة مراكزنا", previewLabel_en: "Preview Branches page",
   },
+  ...Object.fromEntries((["program-detail", "service-detail", "technique-detail"] as const).map((p) => [`${p}.cta`, {
+    ar: "شريط التواصل أسفل كل صفحة تفاصيل. يُستبدل {name} باسم البرنامج/الخدمة/التقنية تلقائيًا، وإن كتبتَ شريطًا خاصًا داخل محرّر العنصر نفسه فهو المعتمد لتلك الصفحة.",
+    en: "The contact bar at the bottom of every detail page. {name} is replaced with the program/service/technology name automatically; a bar written inside an item’s own editor takes priority on that page.",
+  }])),
+  "site.cta_buttons": {
+    ar: "أزرار شريط «تواصل معنا» الذي يظهر أسفل معظم صفحات الموقع. بعض الصفحات لها نص زر خاص بها يُعدَّل من صفحتها.",
+    en: "Buttons of the “Contact us” bar shown at the bottom of most pages. Some pages have their own button text, edited on that page.",
+  },
 };
 
 const INPUT = "w-full rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-ink outline-none transition-colors focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/20";
@@ -395,25 +450,25 @@ function ParagraphsField({ ar, en, onChange }: { ar: string; en: string; onChang
   );
 }
 
-export default function PageChrome({ page }: { page: string }) {
+export default function PageChrome({ page, title, subtitle, anchor = "page-content" }: { page: string; title?: [string, string]; subtitle?: [string, string]; anchor?: string }) {
   const { lang } = useCmsLang();
   const en = lang === "en";
   const t = (ar: string, e: string) => (en ? e : ar);
   const [items, setItems] = useState<CmsItem[]>([]);
-  const [edits, setEdits] = useState<Record<number, Record<string, string | string[]>>>({});
+  const [edits, setEdits] = useState<Record<number, Record<string, string | string[] | Record<string, string>>>>({});
   const [open, setOpen] = useState(false);
   const [openBlock, setOpenBlock] = useState<Record<string, boolean>>({});
   // روابط مباشرة من الدليل: #page-content يفتح هذه اللوحة، و#block-<القسم> يفتحها ويفتح القسم المطلوب
   useEffect(() => {
     const sync = () => {
       const h = decodeURIComponent(window.location.hash.replace(/^#/, ""));
-      if (h === "page-content") setOpen(true);
+      if (h === anchor) setOpen(true);
       else if (h.startsWith("block-")) { setOpen(true); setOpenBlock((p) => ({ ...p, [h.slice(6)]: true })); }
     };
     sync();
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
-  }, []);
+  }, [anchor]);
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<number | null>(null);
   const [addingBlock, setAddingBlock] = useState<string | null>(null);
@@ -436,9 +491,11 @@ export default function PageChrome({ page }: { page: string }) {
 
   if (loading || !items.length) return null;
 
-  const val = (it: CmsItem, k: string) => String(edits[it.id]?.[k] ?? it[k] ?? "");
+  const val = (it: CmsItem, k: string) => { const v = edits[it.id]?.[k] ?? it[k]; return typeof v === "object" && v !== null ? "" : String(v ?? ""); };
   const listVal = (it: CmsItem, k: string) => { const v = edits[it.id]?.[k] ?? (it as Record<string, unknown>)[k]; return Array.isArray(v) ? (v as string[]) : []; };
-  const setVal = (id: number, k: string, v: string | string[]) => { setSavedAll(false); setEdits((p) => ({ ...p, [id]: { ...p[id], [k]: v } })); };
+  // الرقم الإنجليزي للإحصائية (يُخزَّن في data_en كـ {value})
+  const enValue = (it: CmsItem) => { const v = edits[it.id]?.data_en ?? (it as Record<string, unknown>).data_en; return v && typeof v === "object" && !Array.isArray(v) ? String((v as Record<string, unknown>).value ?? "") : ""; };
+  const setVal = (id: number, k: string, v: string | string[] | Record<string, string>) => { setSavedAll(false); setEdits((p) => ({ ...p, [id]: { ...p[id], [k]: v } })); };
 
   // حفظ موحّد: يجمع تعديلات كل الأقسام ويحفظها دفعة واحدة
   const dirtyIds = () => Object.keys(edits).map(Number).filter((id) => edits[id] && Object.keys(edits[id]).length > 0);
@@ -518,15 +575,15 @@ export default function PageChrome({ page }: { page: string }) {
   blocks.sort((a, b) => blockRank(a.block) - blockRank(b.block));
 
   return (
-    <div id="page-content" className="rounded-2xl bg-white shadow-sm ring-1 ring-line">
+    <div id={anchor} className="rounded-2xl bg-white shadow-sm ring-1 ring-line">
       <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between gap-3 px-5 py-4 text-start transition-colors hover:bg-surface/60">
         <div className="flex items-center gap-2">
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand/10 text-brand">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="7" rx="1.5" /><path d="M3 14h18M3 18h12" /></svg>
           </span>
           <div className="text-start">
-            <span className="block font-bold text-ink">{t("محتوى وعناوين الصفحة", "Page content & headings")}</span>
-            <span className="block text-[11px] text-ink-soft">{t("العناوين والنصوص والأرقام والصور — مرتّبة حسب ظهورها في الصفحة", "Headings, text, numbers and images — ordered by their appearance on the page")}</span>
+            <span className="block font-bold text-ink">{title ? t(title[0], title[1]) : t("محتوى وعناوين الصفحة", "Page content & headings")}</span>
+            <span className="block text-[11px] text-ink-soft">{subtitle ? t(subtitle[0], subtitle[1]) : t("العناوين والنصوص والأرقام والصور — مرتّبة حسب ظهورها في الصفحة", "Headings, text, numbers and images — ordered by their appearance on the page")}</span>
           </div>
         </div>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`shrink-0 text-ink-soft transition-transform ${open ? "rotate-180" : ""}`}><path strokeLinecap="round" d="M6 9l6 6 6-6" /></svg>
@@ -602,22 +659,32 @@ export default function PageChrome({ page }: { page: string }) {
                     );
                   }
                   const key = `${g.block}.${String(it.key ?? "")}`;
-                  const hasText = String(it.text_ar ?? "").trim() !== "" || String(it.text_en ?? "").trim() !== "" || ("text_ar" in (edits[it.id] || {}));
+                  // عناصر نصوص الواجهة (لها kind): تُعرض حقولها المحدّدة فقط. العناصر الأخرى: الحقول المحدّدة تُضاف لما هو ظاهر.
+                  const adm = adminOf(it);
+                  const af = adm.fields ?? [];
+                  const strict = Boolean(adm.kind);
+                  const want = (f: string, has: boolean) => (strict ? af.includes(f) : has || af.includes(f));
+                  const admLabel = (f: "title" | "text" | "tagline" | "data") => (adm[f] ? (en ? adm[f]![1] || adm[f]![0] : adm[f]![0]) : "");
+                  const hasText0 = String(it.text_ar ?? "").trim() !== "" || String(it.text_en ?? "").trim() !== "" || ("text_ar" in (edits[it.id] || {}));
+                  const hasText = want("text", hasText0);
                   const hasImage = String(it.image ?? "").trim() !== "" || Boolean(it.image_file);
                   const hasTitle = String(it.title_ar ?? "").trim() !== "" || String(it.title_en ?? "").trim() !== "" || ("title_ar" in (edits[it.id] || {}));
-                  const showTitle = hasTitle || !hasImage; // العناصر المخصّصة للصورة فقط لا تعرض حقل العنوان
+                  const showTitle = want("title", hasTitle || !hasImage); // العناصر المخصّصة للصورة فقط لا تعرض حقل العنوان
                   const certItem = isCertItem(g.block, String(it.key ?? ""));
-                  const hasTagline = certItem || String(it.tagline_ar ?? "").trim() !== "" || String(it.tagline_en ?? "").trim() !== "" || ("tagline_ar" in (edits[it.id] || {}));
+                  const hasTagline = certItem || want("tagline", String(it.tagline_ar ?? "").trim() !== "" || String(it.tagline_en ?? "").trim() !== "" || ("tagline_ar" in (edits[it.id] || {})));
                   const hasBadges = !certItem && ["badge1_label_ar", "badge1_value_ar", "badge2_label_ar", "badge2_value_ar"].some(
                     (k) => String((it as Record<string, unknown>)[k] ?? "").trim() !== "" || (k in (edits[it.id] || {})),
                   );
-                  const hasData = (Array.isArray(it.data_ar) && (it.data_ar as unknown[]).length > 0) || (Array.isArray(it.data_en) && (it.data_en as unknown[]).length > 0) || ("data_ar" in (edits[it.id] || {}));
+                  const hasData = want("data", (Array.isArray(it.data_ar) && (it.data_ar as unknown[]).length > 0) || (Array.isArray(it.data_en) && (it.data_en as unknown[]).length > 0) || ("data_ar" in (edits[it.id] || {})));
+                  // الرقم بالإنجليزي: لإحصائيات الصفحات التي تقرأه (ما لم تكن data_en قائمة نقاط فعلية)
+                  const enValueField = g.block === "stats" && EN_VALUE_PAGES.has(page) && !(Array.isArray(it.data_en) && (it.data_en as unknown[]).length > 0);
                   const imgResolved = resolveSrc(String((it.image_file as string) || it.image || ""));
                   const imgSrc = imgResolved && /^(https?:|\/)/.test(imgResolved) ? `${imgResolved}${imgResolved.includes("?") ? "&" : "?"}v=${bust}` : imgResolved;
                   return (
                     <div key={it.id} className="rounded-xl border border-line bg-surface/40 p-3">
-                      <p className="mb-2 text-xs font-bold text-ink">{(en ? ITEM_LABELS_EN[key] : ITEM_LABELS[key]) || ITEM_LABELS[key] || String(it.title_ar || it.key || "")}</p>
+                      <p className="mb-2 text-xs font-bold text-ink">{(adm.label ? (en ? adm.label[1] || adm.label[0] : adm.label[0]) : "") || (en ? ITEM_LABELS_EN[key] : ITEM_LABELS[key]) || ITEM_LABELS[key] || String(it.title_ar || it.key || "")}</p>
                       {ITEM_NOTES[key] && <p className="mb-2 rounded-lg bg-brand/5 px-3 py-2 text-[11px] leading-5 text-ink-soft">ℹ️ {(en ? ITEM_NOTES_EN[key] : ITEM_NOTES[key]) || ITEM_NOTES[key]}</p>}
+                      {adm.note && <p className="mb-2 rounded-lg bg-brand/5 px-3 py-2 text-[11px] leading-5 text-ink-soft">ℹ️ {en ? adm.note[1] || adm.note[0] : adm.note[0]}</p>}
                       {hiddenCerts.has(it.id) && <p className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-800">⚠️ {t("هذه الشهادة مكرّرة أو بدون اسم، لذلك لا تظهر على الموقع. غيّرها لشهادة مختلفة أو احذفها.", "This certificate is a duplicate or has no name, so it isn't shown on the site. Change it to a different certificate or delete it.")}</p>}
                       <div className="space-y-2">
                         {(() => {
@@ -638,7 +705,7 @@ export default function PageChrome({ page }: { page: string }) {
                         })()}
                         {hasTagline && (
                           <div>
-                            <p className="mb-1 text-xs font-semibold text-ink-soft">{certItem ? t("الجهة المانحة", "Issuing body") : (en ? FIELD_LABELS_EN[key]?.tagline : FIELD_LABELS[key]?.tagline) || t("الترويسة الصغيرة (فوق العنوان)", "Eyebrow (above title)")}</p>
+                            <p className="mb-1 text-xs font-semibold text-ink-soft">{certItem ? t("الجهة المانحة", "Issuing body") : admLabel("tagline") || (en ? FIELD_LABELS_EN[key]?.tagline : FIELD_LABELS[key]?.tagline) || t("الترويسة الصغيرة (فوق العنوان)", "Eyebrow (above title)")}</p>
                             <div className="grid gap-2 sm:grid-cols-2">
                               <input value={val(it, "tagline_ar")} onChange={(e) => setVal(it.id, "tagline_ar", e.target.value)} className={INPUT} placeholder={t("عربي", "Arabic")} />
                               <input value={val(it, "tagline_en")} onChange={(e) => setVal(it.id, "tagline_en", e.target.value)} dir="ltr" className={INPUT} placeholder="English" />
@@ -647,7 +714,7 @@ export default function PageChrome({ page }: { page: string }) {
                         )}
                         {showTitle && (
                           <div>
-                            <p className="mb-1 text-xs font-semibold text-ink-soft">{certItem ? t("اسم الشهادة", "Certificate name") : (en ? FIELD_LABELS_EN[key]?.title : FIELD_LABELS[key]?.title) || t("العنوان", "Title")}</p>
+                            <p className="mb-1 text-xs font-semibold text-ink-soft">{certItem ? t("اسم الشهادة", "Certificate name") : admLabel("title") || (en ? FIELD_LABELS_EN[key]?.title : FIELD_LABELS[key]?.title) || t("العنوان", "Title")}</p>
                             <div className="grid gap-2 sm:grid-cols-2">
                               <input value={val(it, "title_ar")} onChange={(e) => setVal(it.id, "title_ar", e.target.value)} className={INPUT} placeholder={t("عربي", "Arabic")} />
                               <input value={val(it, "title_en")} onChange={(e) => setVal(it.id, "title_en", e.target.value)} dir="ltr" className={INPUT} placeholder="English" />
@@ -656,7 +723,7 @@ export default function PageChrome({ page }: { page: string }) {
                         )}
                         {(hasText || certItem) && (
                           <div>
-                            <p className="mb-1 text-xs font-semibold text-ink-soft">{certItem ? t("المجال / التصنيف", "Field / category") : (en ? FIELD_LABELS_EN[key]?.text : FIELD_LABELS[key]?.text) || t("النص", "Text")}</p>
+                            <p className="mb-1 text-xs font-semibold text-ink-soft">{certItem ? t("المجال / التصنيف", "Field / category") : admLabel("text") || (en ? FIELD_LABELS_EN[key]?.text : FIELD_LABELS[key]?.text) || t("النص", "Text")}</p>
                             {PARAGRAPH_KEYS.has(key) ? (
                               <ParagraphsField ar={val(it, "text_ar")} en={val(it, "text_en")} onChange={(a, e) => { setVal(it.id, "text_ar", a); setVal(it.id, "text_en", e); }} />
                             ) : (
@@ -671,7 +738,7 @@ export default function PageChrome({ page }: { page: string }) {
                             الذي هو عنوان+جملة فقط. أرقام الرئيسية تُدار من «الأرقام والإحصائيات». */}
                         {hasData && (
                           <div>
-                            <p className="mb-1 text-xs font-semibold text-ink-soft">{t("النقاط / الفقرات (كل عنصر في حقل مستقل)", "Points / paragraphs (each in its own field)")}</p>
+                            <p className="mb-1 text-xs font-semibold text-ink-soft">{admLabel("data") || t("النقاط / الفقرات (كل عنصر في حقل مستقل)", "Points / paragraphs (each in its own field)")}</p>
                             <ParagraphsField
                               ar={listVal(it, "data_ar").join("\n")}
                               en={listVal(it, "data_en").join("\n")}
@@ -682,12 +749,19 @@ export default function PageChrome({ page }: { page: string }) {
                         {(String(it.value ?? "").trim() !== "" || (g.block === "stats" && String(it.key ?? "") !== "main")) && (
                           <div>
                             <p className="mb-1 text-xs font-semibold text-ink-soft">{t("الرقم", "Number")}</p>
-                            <input value={val(it, "value")} onChange={(e) => setVal(it.id, "value", e.target.value)} dir="ltr" className={INPUT} placeholder={t("مثال: 500", "e.g. 500")} />
+                            {enValueField ? (
+                              <div className="grid gap-2 sm:grid-cols-2">
+                                <input value={val(it, "value")} onChange={(e) => setVal(it.id, "value", e.target.value)} dir="ltr" className={INPUT} placeholder={t("عربي، مثال: +٥٠٠", "Arabic, e.g. +٥٠٠")} />
+                                <input value={enValue(it)} onChange={(e) => setVal(it.id, "data_en", { value: e.target.value })} dir="ltr" className={INPUT} placeholder={t("إنجليزي، مثال: +500", "English, e.g. +500")} />
+                              </div>
+                            ) : (
+                              <input value={val(it, "value")} onChange={(e) => setVal(it.id, "value", e.target.value)} dir="ltr" className={INPUT} placeholder={t("مثال: 500", "e.g. 500")} />
+                            )}
                           </div>
                         )}
-                        {hasImage && (
+                        {(hasImage || certItem) && (
                           <div>
-                            <p className="mb-1 text-xs font-semibold text-ink-soft">{t("الصورة", "Image")}</p>
+                            <p className="mb-1 text-xs font-semibold text-ink-soft">{certItem ? t("شعار الشهادة (اختياري)", "Certificate logo (optional)") : t("الصورة", "Image")}</p>
                             <div className="flex items-center gap-3">
                               {imgSrc && (
                                 <button type="button" onClick={() => setZoom(imgSrc)} title={t("اضغط لعرض الصورة", "Click to view")} className="group relative h-16 w-24 shrink-0 overflow-hidden rounded-lg ring-1 ring-line">
@@ -699,7 +773,7 @@ export default function PageChrome({ page }: { page: string }) {
                                 </button>
                               )}
                               <label className="cursor-pointer rounded-lg bg-brand/10 px-3 py-2 text-xs font-semibold text-brand hover:bg-brand hover:text-white">
-                                {t("تغيير الصورة", "Change image")}
+                                {imgSrc ? t("تغيير الصورة", "Change image") : t("رفع صورة", "Upload image")}
                                 <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) pickImage(it, f); e.target.value = ""; }} />
                               </label>
                             </div>
@@ -761,8 +835,10 @@ export default function PageChrome({ page }: { page: string }) {
                       tagline: en ? (val(it, "tagline_en") || val(it, "tagline_ar")) : val(it, "tagline_ar"),
                       title: en ? (val(it, "title_en") || val(it, "title_ar")) : val(it, "title_ar"),
                       text: en ? (val(it, "text_en") || val(it, "text_ar")) : val(it, "text_ar"),
-                      value: val(it, "value"),
+                      value: en && EN_VALUE_PAGES.has(page) && g.block === "stats" && enValue(it) ? enValue(it) : val(it, "value"),
                       icon: val(it, "icon"),
+                      kind: adminOf(it).kind,
+                      label: (() => { const l = adminOf(it).label; return l ? (en ? l[1] || l[0] : l[0]) : ""; })(),
                       image,
                       bullets: en ? (listVal(it, "data_en").length ? listVal(it, "data_en") : listVal(it, "data_ar")) : listVal(it, "data_ar"),
                       badges: [1, 2].map((n) => ({

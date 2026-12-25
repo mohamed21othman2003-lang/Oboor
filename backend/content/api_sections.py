@@ -25,7 +25,7 @@ class SectionByPage(PreviewListMixin, generics.ListAPIView):
 class ServiceCardSerializer(serializers.ModelSerializer):
     class Meta:
         model = ServiceCard
-        fields = ["tab", "slug", "href", "order",
+        fields = ["tab", "slug", "href", "icon", "order",
                   "badge_ar", "badge_en", "title_ar", "title_en",
                   "desc_ar", "desc_en", "suits_ar", "suits_en", "age_ar", "age_en",
                   "features_ar", "features_en", "regions_ar", "regions_en"]

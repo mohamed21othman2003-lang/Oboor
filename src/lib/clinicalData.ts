@@ -13,6 +13,8 @@ export type ClinicalBlock =
 export type ClinicalService = {
   slug: string;
   title: string;
+  // العنوان كما كتبه المحرّر (قد يحوي **…** لتحديد الجزء الملوّن في الهيرو)
+  titleRaw?: string;
   subtitle: string;
   image: string;
   aboutHeading: string;

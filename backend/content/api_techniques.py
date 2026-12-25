@@ -7,7 +7,7 @@ from .preview import PreviewListMixin
 class TechniqueSerializer(ResolvedImageMixin):
     class Meta:
         model = Technique
-        fields = ["slug", "title_ar", "title_en", "badge_ar", "badge_en",
+        fields = ["slug", "title_ar", "title_en", "badge_ar", "badge_en", "heading_ar", "heading_en", "subheading",
                   "about_ar", "about_en", "targets_ar", "targets_en",
                   "offers_ar", "offers_en", "offer_icons",
                   "help_section_ar", "help_section_en",

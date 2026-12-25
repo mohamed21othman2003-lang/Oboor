@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMetaFor } from "@/lib/seo";
 import { getLocale } from "@/i18n/locale";
 import { pick, type Locale } from "@/i18n/config";
 import { formatDate } from "@/lib/dateFormat";
@@ -80,7 +80,7 @@ function staticGroups(locale: Locale): NewsGroups {
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
-  return pageMeta(
+  return pageMetaFor("news", 
     pick(locale, "إعلامنا | مركز عبور للرعاية والتأهيل", "Media | Oboor Center for Care & Rehabilitation"),
     pick(locale, "تابع إعلام عبور: أحدث الأخبار والفعاليات والورش التدريبية والمقالات التوعوية في مجال رعاية وتأهيل الأطفال ذوي الاحتياجات الخاصة.", "Follow Oboor's media: the latest news, events, training workshops, and awareness articles on caring for and rehabilitating children with special needs."),
   );

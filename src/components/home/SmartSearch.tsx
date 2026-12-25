@@ -18,9 +18,15 @@ const chipIcon = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" str
 const CHIP_ICON: Record<ServiceCategoryKey, React.ReactNode> = { programs: bookIcon, clinical: stethoscopeIcon, techniques: chipIcon };
 
 export default function SmartSearch({ locale, chrome, cards, regions }: { locale: Locale; chrome?: HomeChrome; cards?: ServiceCards; regions?: string[] }) {
-  const cats = cards
+  // أسماء الفئات الثلاث وزر البحث وعبارة «تصفح مباشرة» من لوحة التحكم (قسم البحث الذكي) مع النص الافتراضي
+  const catLabels: Partial<Record<ServiceCategoryKey, string>> = {
+    programs: chrome?.["smart_search.cat_programs"]?.title || undefined,
+    clinical: chrome?.["smart_search.cat_clinical"]?.title || undefined,
+    techniques: chrome?.["smart_search.cat_techniques"]?.title || undefined,
+  };
+  const cats = (cards
     ? serviceCategories(locale).map((c) => ({ ...c, items: cards[c.key]?.length ? cards[c.key] : c.items }))
-    : serviceCategories(locale);
+    : serviceCategories(locale)).map((c) => ({ ...c, label: catLabels[c.key] || c.label }));
   const [active, setActive] = useState<ServiceCategoryKey>("programs");
   const current = cats.find((c) => c.key === active)!;
 
@@ -46,11 +52,11 @@ export default function SmartSearch({ locale, chrome, cards, regions }: { locale
           </p>
         </div>
 
-        <ServiceSearchBar locale={locale} cards={cards} regions={regions} searchLabel={pick(locale, "اتخذ الخطوة الأولى الآن", "Take the First Step Now")} />
+        <ServiceSearchBar locale={locale} cards={cards} regions={regions} catLabels={catLabels} searchLabel={chrome?.["smart_search.cta"]?.title || pick(locale, "اتخذ الخطوة الأولى الآن", "Take the First Step Now")} />
 
         {/* Quick chips — centered; switch the results below in-place */}
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-          <span className="text-sm text-ink-soft">{pick(locale, "تصفح مباشرة:", "Browse directly:")}</span>
+          <span className="text-sm text-ink-soft">{chrome?.["smart_search.browse"]?.title || pick(locale, "تصفح مباشرة:", "Browse directly:")}</span>
           {cats.map((c) => {
             const on = c.key === active;
             return (

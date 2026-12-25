@@ -128,6 +128,7 @@ export type SectionRow = {
   page: string; block: string; key: string; order: number;
   icon: string; value: string; color: string;
   title_ar: string; title_en: string; text_ar: string; text_en: string;
+  tagline_ar?: string; tagline_en?: string;
   data_ar: unknown; data_en: unknown;
   image?: string;
 };
@@ -136,7 +137,7 @@ export type SectionRow = {
 // عنصر «له معنى» = فيه نص أو رقم أو صورة أو قائمة. العناصر الفارغة تمامًا
 // (مثل عنصر أضافه الأدمن ولم يملأه) تُستبعد حتى لا تظهر فارغة/مكسورة على الموقع.
 function meaningful(r: SectionRow): boolean {
-  const txt = `${r.title_ar ?? ""}${r.title_en ?? ""}${r.text_ar ?? ""}${r.text_en ?? ""}${r.value ?? ""}${r.image ?? ""}`.trim();
+  const txt = `${r.title_ar ?? ""}${r.title_en ?? ""}${r.text_ar ?? ""}${r.text_en ?? ""}${r.tagline_ar ?? ""}${r.tagline_en ?? ""}${r.value ?? ""}${r.image ?? ""}`.trim();
   if (txt) return true;
   return (Array.isArray(r.data_ar) && r.data_ar.length > 0) || (Array.isArray(r.data_en) && r.data_en.length > 0);
 }

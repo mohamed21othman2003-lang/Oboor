@@ -20,6 +20,7 @@ export type SuccessStory = {
   program?: string; // اسم البرنامج
   journey?: string; // سرد رحلة العلاج
   results?: string[]; // أبرز النتائج
+  rating?: number; // عدد النجوم في اقتباس ولي الأمر (0 = بدون نجوم) — من اللوحة
 };
 
 export const SUCCESS_STATS = [

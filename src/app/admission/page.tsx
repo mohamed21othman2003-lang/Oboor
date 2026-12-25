@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMetaFor } from "@/lib/seo";
 import AdmissionForm from "@/components/AdmissionForm";
 import CtaSection from "@/components/CtaSection";
 import { getLocale } from "@/i18n/locale";
@@ -9,11 +9,12 @@ import { loadBranches } from "@/lib/server/branches";
 import { loadServiceCards } from "@/lib/server/serviceCards";
 import { branchSelectOptions } from "@/lib/branchesData";
 import { fetchSections } from "@/lib/server/django";
+import { packLabels, packLists } from "@/lib/labels";
 import { hl } from "@/lib/highlight";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
-  return pageMeta(
+  return pageMetaFor("admission", 
     pick(
       locale,
       "طلب التحاق | مركز عبور للرعاية والتأهيل",
@@ -48,6 +49,12 @@ export default async function AdmissionPage() {
   const ctaTitle = ctaRow?.title_ar ? hl(en ? ctaRow.title_en || ctaRow.title_ar : ctaRow.title_ar) : undefined;
   const ctaSub = ctaRow ? (en ? ctaRow.text_en || ctaRow.text_ar : ctaRow.text_ar) || undefined : undefined;
   const ctaBadge = ctaRow ? (en ? ctaRow.tagline_en || ctaRow.tagline_ar : ctaRow.tagline_ar) || undefined : undefined;
+  // مميزات شريط التواصل (القائمة في عنصر CTA باللوحة)
+  const ctaFeatsRaw = (ctaRow as Record<string, unknown> | undefined)?.[en ? "data_en" : "data_ar"];
+  const ctaFeats = Array.isArray(ctaFeatsRaw) && ctaFeatsRaw.filter(Boolean).length ? (ctaFeatsRaw.filter(Boolean) as string[]) : undefined;
+  // نصوص وقوائم نموذج الالتحاق من اللوحة
+  const formLabels = packLabels(sections, en);
+  const formLists = packLists(sections, en);
   // القسم العلوي (الهيرو) من الـCMS مع fallback ثابت
   const hero = sections?.hero ?? [];
   const hF = (k: string) => hero.find((r) => r.key === k);
@@ -82,7 +89,7 @@ export default async function AdmissionPage() {
       {/* Form */}
       <section className="bg-surface py-14">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <AdmissionForm locale={locale} branchOptions={branchSelectOptions(branches)} serviceOptions={serviceOptions} />
+          <AdmissionForm locale={locale} branchOptions={branchSelectOptions(branches)} serviceOptions={serviceOptions} labels={formLabels} lists={formLists} />
         </div>
       </section>
 
@@ -92,7 +99,7 @@ export default async function AdmissionPage() {
         badge={ctaBadge}
         title={ctaTitle ?? pick(locale, "إن راودك أي سؤال، فريقنا معك على مدار الساعة وفي كل حال.", "If you have any questions, our team is available around the clock to support you at all times.")}
         subtitle={ctaSub ?? pick(locale, "خبراؤنا في أتمّ الاستعداد للإجابة عن استفساراتك، وتوجيهك نحو البرنامج الأمثل. تواصل الآن.", "Our experts are fully prepared to answer your inquiries and guide you toward the most suitable program. Get in touch with us today.")}
-        features={pick(locale, ["أخصائيون معتمدون", "استجابة فورية", "متابعة مستمرة"], ["Certified Specialists", "Immediate Response", "Continuous Follow-Up"])}
+        features={ctaFeats ?? pick(locale, ["أخصائيون معتمدون", "استجابة فورية", "متابعة مستمرة"], ["Certified Specialists", "Immediate Response", "Continuous Follow-Up"])}
         whatsappLabel={pick(locale, "تواصل معنا", "Contact Us")}
         branchesLabel={pick(locale, "ابدأ من فرعك الأقرب", "Start from Your Nearest Center")}
       />

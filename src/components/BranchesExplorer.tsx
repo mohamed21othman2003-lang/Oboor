@@ -7,7 +7,7 @@ import { BRANCHES, BRANCHES_EN, regionTabsFrom, SHOW_BRANCH_MANAGER, type Branch
 import { pick, type Locale } from "@/i18n/config";
 import { normalizeSearch, matchesSearch } from "@/lib/searchText";
 
-export default function BranchesExplorer({ locale, branches }: { locale: Locale; branches?: Branch[] }) {
+export default function BranchesExplorer({ locale, branches, heading, sub: subText }: { locale: Locale; branches?: Branch[]; heading?: React.ReactNode; sub?: string }) {
   // قائمة الفروع من الـ props (CMS) مع fallback للبيانات الثابتة
   const source = branches ?? (locale === "en" ? BRANCHES_EN : BRANCHES);
   const tabs = regionTabsFrom(source, locale);
@@ -59,8 +59,8 @@ export default function BranchesExplorer({ locale, branches }: { locale: Locale;
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         {/* Heading */}
         <div className="mb-8 text-start">
-          <h2 className="text-3xl font-extrabold text-ink">{pick(locale, "تصفّح الفروع ", "Browse Branches ")}<span className="text-brand">{pick(locale, "بالمنطقة", "by Region")}</span></h2>
-          <p className="mt-2 text-sm text-ink-muted">{pick(locale, "اختر المنطقة من القائمة لعرض جميع الفروع التابعة لها بشكل مفصّل.", "Choose a region from the list to view all of its branches in detail.")}</p>
+          <h2 className="text-3xl font-extrabold text-ink">{heading ?? <>{pick(locale, "تصفّح الفروع ", "Browse Branches ")}<span className="text-brand">{pick(locale, "بالمنطقة", "by Region")}</span></>}</h2>
+          <p className="mt-2 text-sm text-ink-muted">{subText || pick(locale, "اختر المنطقة من القائمة لعرض جميع الفروع التابعة لها بشكل مفصّل.", "Choose a region from the list to view all of its branches in detail.")}</p>
         </div>
 
         {/* Reactive search bar */}

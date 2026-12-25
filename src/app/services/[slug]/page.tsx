@@ -7,7 +7,8 @@ import { CLINICAL_SERVICES, getClinicalService, type ClinicalBlock, type Clinica
 import { distinctIcons, iconByKey } from "@/lib/areaIcon";
 import { getLocale } from "@/i18n/locale";
 import { pick, type Locale } from "@/i18n/config";
-import { fetchContent } from "@/lib/server/django";
+import { fetchContent, fetchSections } from "@/lib/server/django";
+import { packLabels, labeler } from "@/lib/labels";
 import { hl } from "@/lib/highlight";
 import CtaSection from "@/components/CtaSection";
 import { loadSharedCta } from "@/lib/server/detailCta";
@@ -49,7 +50,9 @@ function toService(r: ApiService, locale: Locale): ClinicalService {
   const en = locale === "en";
   return {
     slug: r.slug,
-    title: biStr(en, r.title_ar, r.title_en),
+    // «**» علامة اختيار الجزء الملوّن في عنوان الهيرو فقط — تُزال من الاسم في باقي الأماكن
+    title: biStr(en, r.title_ar, r.title_en).replace(/\*\*/g, ""),
+    titleRaw: biStr(en, r.title_ar, r.title_en),
     subtitle: biStr(en, r.subtitle_ar, r.subtitle_en),
     image: r.image,
     aboutHeading: biStr(en, r.about_heading_ar, r.about_heading_en),
@@ -331,15 +334,21 @@ export default async function ClinicalDetailPage({ params }: { params: Promise<{
 
   // قسم التواصل السفلي (CTA) الخاص بهذه الخدمة — يُدار من محرّر الخدمة نفسها (مستقل لكل خدمة)
   // الأولوية: CTA العنصر نفسه ← صف «service-detail» المشترك في الـCMS ({name} = اسم العنصر) ← النص الثابت
-  const sharedCta = await loadSharedCta("service-detail", locale, s.title);
+  const [sharedCta, detailSec] = await Promise.all([loadSharedCta("service-detail", locale, s.title), fetchSections("service-detail")]);
+  // شارة الهيرو المشتركة لصفحات الخدمات من لوحة التحكم (برامجنا التمكينية: الخدمات العيادية ← نصوص صفحات الخدمات)
+  const L = labeler(packLabels(detailSec, locale === "en"), locale === "en");
   const ctaTitleRaw = s.ctaTitle || sharedCta.title;
   const ctaTitle = ctaTitleRaw ? hl(ctaTitleRaw) : undefined;
   const ctaSub = s.ctaText || sharedCta.text || undefined;
   const ctaBadge = s.ctaBadge || sharedCta.badge || undefined;
 
-  // العنوان: أول كلمة بلون داكن وباقي العنوان باللون التركوازي (مطابقة للتصميم)
-  const [titleFirst, ...titleRest] = s.title.split(" ");
-  const [aboutFirst, ...aboutRest] = (s.aboutHeading || "").split(" ");
+  // العنوان: لو كتب المحرّر الجزء الملوّن بين **نجمتين** نلتزم باختياره،
+  // وإلا (السلوك الافتراضي) أول كلمة بلون داكن وباقي العنوان باللون التركوازي (مطابقة للتصميم).
+  const twoTone = (t: string) => {
+    if (t.includes("**")) return hl(t);
+    const [first, ...rest] = t.split(" ");
+    return <>{first} <span className="text-brand">{rest.join(" ")}</span></>;
+  };
 
   return (
     <>
@@ -356,8 +365,8 @@ export default async function ClinicalDetailPage({ params }: { params: Promise<{
             <Link href="/" className="hover:text-brand">{pick(locale, "الرئيسية", "Home")}</Link>
           </nav>
           <div className="text-center">
-            <span className="rounded-full bg-white px-4 py-1.5 text-sm font-medium text-brand-dark shadow-sm ring-1 ring-line">{pick(locale, "خدماتنا في المملكة", "Our Services in the Kingdom")}</span>
-            <h1 className="mt-5 text-3xl font-extrabold text-ink sm:text-4xl">{titleFirst} <span className="text-brand">{titleRest.join(" ")}</span></h1>
+            <span className="rounded-full bg-white px-4 py-1.5 text-sm font-medium text-brand-dark shadow-sm ring-1 ring-line">{L("labels.badge", "خدماتنا في المملكة", "Our Services in the Kingdom")}</span>
+            <h1 className="mt-5 text-3xl font-extrabold text-ink sm:text-4xl">{twoTone(s.titleRaw || s.title)}</h1>
             <p className="mx-auto mt-4 max-w-3xl text-base leading-8 text-ink-muted">{s.subtitle}</p>
           </div>
         </div>
@@ -374,7 +383,7 @@ export default async function ClinicalDetailPage({ params }: { params: Promise<{
             </div>
           </div>
           <div className="order-2 text-start">
-            <h2 className="text-3xl font-extrabold text-ink">{aboutFirst} <span className="text-brand">{aboutRest.join(" ")}</span></h2>
+            <h2 className="text-3xl font-extrabold text-ink">{twoTone(s.aboutHeading || "")}</h2>
             <div className="mt-6 space-y-4">
               {s.about.map((para, i) => <p key={i} className="text-sm leading-8 text-ink-muted">{para}</p>)}
             </div>

@@ -1,16 +1,18 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMetaFor } from "@/lib/seo";
 import GalleryViewer from "@/components/GalleryViewer";
-import { fetchContent } from "@/lib/server/django";
+import { fetchContent, fetchSections } from "@/lib/server/django";
+import { labeler, packLabels } from "@/lib/labels";
+import { hl } from "@/lib/highlight";
 import { getLocale } from "@/i18n/locale";
 import { pick, type Locale } from "@/i18n/config";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
-  return pageMeta(
-    pick(locale, "المعرض | مركز عبور للرعاية والتأهيل", "Gallery | Oboor Center for Care & Rehabilitation"),
+  return pageMetaFor("gallery", 
+    pick(locale, "صور المركز | مركز عبور للرعاية والتأهيل", "Gallery | Oboor Center for Care & Rehabilitation"),
     pick(locale, "معرض صور مراكز عبور — لحظات حقيقية من داخل قاعات التأهيل والأنشطة والفعاليات، تعكس بيئة الرعاية التي يعيشها أبناؤنا كل يوم.", "Oboor centers photo gallery — real moments from inside our rehabilitation rooms, activities, and events, reflecting the caring environment our children live every day."),
   );
 }
@@ -42,7 +44,10 @@ function Chev() {
 
 export default async function GalleryPage() {
   const locale = await getLocale();
-  const items = await loadGallery(locale);
+  const [items, sections] = await Promise.all([loadGallery(locale), fetchSections("gallery")]);
+  // نصوص الهيرو وعنوان الشبكة من اللوحة (صفحة «صور المركز») مع النص الافتراضي
+  const L = labeler(packLabels(sections, locale === "en"), locale === "en");
+  const heading = L("hero.heading", "", "");
   const images = items.map((i) => i.src);
   // الكولاج العلوي: ١٠ خانات من صور المعرض نفسه — لو الصور أقل من ١٠ تتكرر صور الـCMS
   // (بدل حشو صور ثابتة مش موجودة في الـCMS). الصور الثابتة فقط لو المعرض فاضي تمامًا.
@@ -66,13 +71,13 @@ export default async function GalleryPage() {
             {/* Text (right) */}
             <div className="order-2 text-start lg:order-1">
               <span className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-[#dff6f8] px-4 py-1.5 text-xs font-bold text-brand-dark">
-                {pick(locale, "معرض الصور", "Photo Gallery")}
+                {L("hero.badge", "معرض الصور", "Photo Gallery")}
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="M21 15l-5-5L5 21" /></svg>
               </span>
-              <h1 className="mt-4 text-4xl font-extrabold leading-tight text-ink">{pick(locale, "صور ", "Our ")}<span className="text-brand">{pick(locale, "المركز", "Center")}</span></h1>
-              <p className="mt-4 text-base font-bold leading-8 text-ink-muted">{pick(locale, "لحظات حقيقية من رحلات التأهيل والتطور داخل مراكز عبور", "Real moments from rehabilitation and growth journeys inside Oboor Centers")}</p>
+              <h1 className="mt-4 text-4xl font-extrabold leading-tight text-ink">{heading ? hl(heading) : <>{pick(locale, "صور ", "Our ")}<span className="text-brand">{pick(locale, "المركز", "Center")}</span></>}</h1>
+              <p className="mt-4 text-base font-bold leading-8 text-ink-muted">{L("hero.heading.text", "لحظات حقيقية من رحلات التأهيل والتطور داخل مراكز عبور", "Real moments from rehabilitation and growth journeys inside Oboor Centers")}</p>
               <p className="mt-3 text-base leading-7 text-ink-muted">
-                {pick(locale, "توثيق حيّ لمسيرة التغيير من الجلسات العلاجية المتخصصة، إلى الأنشطة الإبداعية، وصولاً إلى لحظات النجاح التي تُلهمنا كل يوم.", "A living record of the journey of change — from specialized therapy sessions, to creative activities, all the way to the moments of success that inspire us every day.")}
+                {L("hero.intro.text", "توثيق حيّ لمسيرة التغيير من الجلسات العلاجية المتخصصة، إلى الأنشطة الإبداعية، وصولاً إلى لحظات النجاح التي تُلهمنا كل يوم.", "A living record of the journey of change — from specialized therapy sessions, to creative activities, all the way to the moments of success that inspire us every day.")}
               </p>
             </div>
 
@@ -100,7 +105,7 @@ export default async function GalleryPage() {
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
             </span>
             <div className="shrink-0 text-start">
-              <h2 className="text-xl font-bold text-ink">{pick(locale, "صور المركز", "Center Photos")}</h2>
+              <h2 className="text-xl font-bold text-ink">{L("grid.heading", "صور المركز", "Center Photos")}</h2>
               <p className="text-xs text-[#8a9ba3]">{pick(locale, `${items.length} صورة`, `${items.length} photos`)}</p>
             </div>
             <span className="h-px flex-1 bg-gradient-to-l from-transparent via-line-soft to-transparent" />

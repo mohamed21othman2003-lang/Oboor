@@ -25,6 +25,14 @@ const nextConfig: NextConfig = {
       { protocol: "http", hostname: "localhost", port: "8000", pathname: "/media/**" },
     ],
   },
+  // صفحتا القوائم القديمتان /services و /techniques لم تعودا موجودتين (صارت تبويبات داخل «برامجنا التمكينية»)
+  // فنحوّلهما للتبويب الصحيح بدل صفحة «غير موجودة».
+  async redirects() {
+    return [
+      { source: "/services", destination: "/programs#clinical", permanent: false },
+      { source: "/techniques", destination: "/programs#techniques", permanent: false },
+    ];
+  },
   // هيدرات أمان آمنة (بلا CSP كي لا تكسر GA/الخرائط) — تسري على كل الصفحات وتسافر مع الكود.
   async headers() {
     return [

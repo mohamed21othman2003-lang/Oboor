@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMetaFor } from "@/lib/seo";
 import { BRANCH_FEATURES, BRANCH_FEATURES_EN, mapRegionsFrom } from "@/lib/branchesData";
 import { Suspense } from "react";
 import BranchesExplorer from "@/components/BranchesExplorer";
@@ -16,7 +16,7 @@ import CtaSection from "@/components/CtaSection";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
-  return pageMeta(
+  return pageMetaFor("branches", 
     pick(locale, "مراكزنا | مركز عبور للرعاية والتأهيل", "Our Centers | Oboor Center for Care & Rehabilitation"),
     pick(
       locale,
@@ -97,7 +97,7 @@ export default async function BranchesPage() {
 
       {/* Branches by region (interactive) */}
       <Suspense fallback={null}>
-        <BranchesExplorer locale={locale} branches={branches} />
+        <BranchesExplorer locale={locale} branches={branches} heading={hF("explorer_heading") ? hl(hT(hF("explorer_heading"))) : undefined} sub={hB(hF("explorer_heading")) || undefined} />
       </Suspense>
 
       {/* Map */}

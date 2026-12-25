@@ -63,7 +63,8 @@ export const ALL_ICON_NAMES = Object.keys(CMS_ICONS);
 export const ICON_SETS: Record<string, string[]> = {
   stats: ["users", "calendar", "clipboard", "heart", "layers", "document", "pin", "trophy", "book"],
   features: ["team", "book", "target", "heart", "chat", "shield"],
-  "assessment-cards": ["chat", "bolt", "puzzle", "book", "users", "sensory"],
+  // بطاقات التقييم: الست الأصلية أولًا ثم بقية الأيقونات (كلها مدعومة في معالج التقييم)
+  "assessment-cards": [...new Set(["chat", "bolt", "puzzle", "book", "users", "sensory", ...Object.keys(CMS_ICONS)])],
 };
 
 export function iconNamesFor(type: string): string[] {

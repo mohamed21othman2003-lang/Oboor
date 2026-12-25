@@ -41,6 +41,8 @@ export type Branch = {
   lat?: number | null;
   lng?: number | null;
   isNew?: boolean;
+  // يظهر ضمن بطاقات «نبذة عن الفروع» في صفحة «عن عبور» (يُحدَّد من محرّر الفرع)
+  showOnAbout?: boolean;
   rating?: string;
   reviewsCount?: string;
   // نص بحث إضافي (اللغتان معاً) — يُملأ من الـCMS ليعمل البحث بالعربي والإنجليزي

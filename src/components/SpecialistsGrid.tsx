@@ -9,6 +9,9 @@ import { lockScroll } from "@/lib/scrollLock";
 
 type ContactPrompt = { title: string; subtitle: string };
 
+const INITIAL = 6;
+const STEP = 6;
+
 export default function SpecialistsGrid({
   locale,
   specialists: specialistsProp,
@@ -23,6 +26,11 @@ export default function SpecialistsGrid({
   const whatsappHref = whatsapp || waUrl();
   const [active, setActive] = useState<Specialist | null>(null);
   const specialists = specialistsProp ?? getSpecialists(locale);
+  // «عرض المزيد»: نعرض أول دفعة ونكشف الباقي عند الضغط؛ ويرجع للبداية عند تغيير الفلتر
+  const listKey = specialists.map((s) => s.slug).join("|");
+  const [more, setMore] = useState({ key: listKey, n: INITIAL });
+  const visible = more.key === listKey ? more.n : INITIAL;
+  const shown = specialists.slice(0, visible);
 
   // فتح المودال عبر الرابط (?open=slug)
   useEffect(() => {
@@ -36,14 +44,20 @@ export default function SpecialistsGrid({
   return (
     <>
       <div className="grid gap-7 md:grid-cols-2 lg:grid-cols-3">
-        {specialists.map((s) => <Card key={s.slug} s={s} locale={locale} onOpen={() => setActive(s)} />)}
+        {shown.map((s) => <Card key={s.slug} s={s} locale={locale} onOpen={() => setActive(s)} />)}
       </div>
 
-      <div className="mt-12 flex justify-center">
-        <button className="rounded-2xl border-2 border-brand px-16 py-3 text-sm font-semibold text-brand transition-colors hover:bg-brand hover:text-white">
-          {pick(locale, "عرض المزيد", "Load More")}
-        </button>
-      </div>
+      {visible < specialists.length && (
+        <div className="mt-12 flex justify-center">
+          <button
+            type="button"
+            onClick={() => setMore({ key: listKey, n: visible + STEP })}
+            className="rounded-2xl border-2 border-brand px-16 py-3 text-sm font-semibold text-brand transition-colors hover:bg-brand hover:text-white"
+          >
+            {pick(locale, "عرض المزيد", "Load More")}
+          </button>
+        </div>
+      )}
 
       {active && <Modal s={active} locale={locale} contactPrompt={contactPrompt} whatsappHref={whatsappHref} onClose={() => setActive(null)} />}
     </>

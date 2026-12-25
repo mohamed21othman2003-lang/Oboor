@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { pick, type Locale } from "@/i18n/config";
+import { CMS_ICONS } from "@/lib/cms/icons";
 
 export type Program = {
   title: string;
@@ -11,6 +12,12 @@ export type Program = {
   badge?: string;
   slug?: string;
   href?: string;
+  // أيقونة البطاقة المختارة من لوحة التحكم (بطاقات الخدمات) — فارغة ⇒ الأيقونة الافتراضية حسب النوع
+  icon?: string;
+  // نصوص البطاقة من لوحة التحكم (برامجنا التمكينية ← نصوص البطاقات)
+  suitsLabel?: string;
+  ageLabel?: string;
+  detailsLabel?: string;
 };
 
 const sw = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -34,6 +41,17 @@ const PROGRAM_ICONS: Record<string, React.ReactNode> = {
 };
 
 const defaultIcon = <svg width="20" height="20" viewBox="0 0 24 24" {...sw}><path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2z" /><path d="M9 21h6M10 18v3M14 18v3" /></svg>;
+// أيقونة افتراضية حسب نوع البطاقة (خدمة عيادية / تقنية) بدل أيقونة المصباح لكل البطاقات
+const serviceIcon = <svg width="20" height="20" viewBox="0 0 24 24" {...sw}><path d="M4 3v6a5 5 0 0 0 10 0V3" /><path d="M4 3H2M14 3h-2M9 14v3a4 4 0 0 0 8 0v-1" /><circle cx="19" cy="13" r="2" /></svg>;
+const techIcon = <svg width="20" height="20" viewBox="0 0 24 24" {...sw}><rect x="6" y="6" width="12" height="12" rx="2" /><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" /></svg>;
+
+function cardIcon(p: Program): React.ReactNode {
+  if (p.icon && CMS_ICONS[p.icon]) return CMS_ICONS[p.icon];
+  if (p.slug && PROGRAM_ICONS[p.slug]) return PROGRAM_ICONS[p.slug];
+  if (p.href?.startsWith("/services/")) return serviceIcon;
+  if (p.href?.startsWith("/techniques/")) return techIcon;
+  return defaultIcon;
+}
 
 export default function ProgramCard({ p, locale = "ar" }: { p: Program; locale?: Locale }) {
   return (
@@ -41,7 +59,7 @@ export default function ProgramCard({ p, locale = "ar" }: { p: Program; locale?:
       {/* Header: الأيقونة يمين، وجنبها شارة «برنامج» والعنوان (مجمّعين) — مطابق للديزاين */}
       <div className="mb-3 flex items-start gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand/[0.08] text-brand">
-          {(p.slug && PROGRAM_ICONS[p.slug]) || defaultIcon}
+          {cardIcon(p)}
         </span>
         <div className="min-w-0">
           <span className="inline-block rounded-full border border-[#b8ebf0] bg-[#e8f7f8] px-3 py-0.5 text-[11px] font-bold text-ink">{p.badge ?? pick(locale, "برنامج", "Program")}</span>
@@ -55,7 +73,7 @@ export default function ProgramCard({ p, locale = "ar" }: { p: Program; locale?:
       {/* يناسب pill */}
       {p.suits && (
         <>
-          <p className="mt-4 text-xs text-ink-soft">{pick(locale, "يناسب", "Suitable for")}</p>
+          <p className="mt-4 text-xs text-ink-soft">{p.suitsLabel || pick(locale, "يناسب", "Suitable for")}</p>
           <div className="mt-1.5 w-full rounded-full border border-brand bg-[#f0fbfc] px-4 py-1.5 text-center text-xs font-semibold text-[#1796a3]">
             {p.suits}
           </div>
@@ -66,7 +84,7 @@ export default function ProgramCard({ p, locale = "ar" }: { p: Program; locale?:
       {p.age && (
         <div className="mt-4 flex items-center justify-start gap-2 text-sm">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-brand"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>
-          <span className="text-ink-soft">{pick(locale, "الفئة العمرية:", "Age Group:")} <span className="font-bold text-ink">{p.age}</span></span>
+          <span className="text-ink-soft">{p.ageLabel || pick(locale, "الفئة العمرية:", "Age Group:")} <span className="font-bold text-ink">{p.age}</span></span>
         </div>
       )}
 
@@ -94,7 +112,7 @@ export default function ProgramCard({ p, locale = "ar" }: { p: Program; locale?:
       <div className="grow" />
 
       <Link href={p.href || (p.slug ? `/programs/${p.slug}` : "/programs")} className="mt-5 flex items-center justify-center gap-1 rounded-xl bg-brand py-3.5 print:hidden text-sm font-semibold text-white transition-colors hover:bg-brand-dark">
-        {pick(locale, "عرض التفاصيل", "View Details")}
+        {p.detailsLabel || pick(locale, "عرض التفاصيل", "View Details")}
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="dir-flip"><path strokeLinecap="round" strokeLinejoin="round" d="M15 18l-6-6 6-6" /></svg>
       </Link>
     </div>

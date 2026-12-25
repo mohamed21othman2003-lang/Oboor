@@ -10,7 +10,19 @@ import { groupLabel } from "@/lib/cms/groupLabels";
 import PageChrome from "@/components/cms/PageChrome";
 
 // أنواع المحتوى التي لصفحتها «رأس صفحة» قابل للتعديل من نفس القائمة (نوع ← مفتاح الصفحة)
-const PAGE_CHROME: Record<string, string> = { careers: "careers", success: "success", specialists: "specialists", branches: "branches", news: "news", programs: "programs" };
+// محرّرات «محتوى وعناوين الصفحة» المعروضة أعلى كل قائمة (قد تكون أكثر من صفحة: صفحة القائمة + العناوين المشتركة لصفحات التفاصيل)
+type ChromeSpec = { page: string; title?: [string, string]; subtitle?: [string, string]; anchor?: string };
+const DETAIL_SUB: [string, string] = ["عناوين ونصوص تتكرر في كل صفحات التفاصيل — التعديل هنا يسري عليها كلها", "Headings and texts repeated on every detail page — editing here applies to all of them"];
+const PAGE_CHROME: Record<string, ChromeSpec[]> = {
+  careers: [{ page: "careers" }], success: [{ page: "success" }], specialists: [{ page: "specialists" }],
+  branches: [{ page: "branches" }], news: [{ page: "news" }], gallery: [{ page: "gallery" }],
+  programs: [
+    { page: "programs" },
+    { page: "program-detail", title: ["العناوين المشتركة لصفحات البرامج", "Shared headings of program pages"], subtitle: DETAIL_SUB, anchor: "detail-content" },
+  ],
+  services: [{ page: "service-detail", title: ["العناوين المشتركة لصفحات الخدمات العيادية", "Shared headings of clinical service pages"], subtitle: DETAIL_SUB, anchor: "detail-content" }],
+  techniques: [{ page: "technique-detail", title: ["العناوين المشتركة لصفحات التقنيات", "Shared headings of technology pages"], subtitle: DETAIL_SUB, anchor: "detail-content" }],
+};
 
 // مصغّرة الصورة في القائمة — تعرض بديلاً نظيفاً بدل الأيقونة المكسورة لو مفيش صورة أو فشل تحميلها
 function Thumb({ src, onZoom, title }: { src: string | null; onZoom: (s: string) => void; title: string }) {
@@ -55,7 +67,10 @@ const BLOCK_LABELS_EN: Record<string, string> = {
 const blockLabel = (b: string, en: boolean) => (en ? BLOCK_LABELS_EN[b] : BLOCK_LABELS[b]) || BLOCK_LABELS[b] || b;
 
 // صفحات لها كيان مستقل في السايد بار ⇒ تُستبعد من قائمة «أقسام الصفحات» العامة
-const DEDICATED_PAGES = new Set(["about", "careers", "home", "success", "specialists", "assessment", "branches", "news", "programs"]);
+// صفحات لها محرّر مخصّص (لا تتكرر في قائمة «كل الأقسام»). العناوين المشتركة لصفحات التفاصيل تظهر أعلى قوائمها،
+// ونصوص «site» المشتركة في «إعدادات الموقع».
+const DEDICATED_PAGES = new Set(["about", "careers", "home", "success", "specialists", "assessment", "branches", "news", "programs",
+  "gallery", "site", "program-detail", "service-detail", "technique-detail"]);
 // صفوف اتلغى استخدامها في الموقع ⇒ مش بتظهر في الـCMS عشان محدش يعدّل حاجة ملهاش أثر
 // روابط السوشيال في الفوتر بقت من «إعدادات الموقع» (نفس مصدر قسم «تابعنا»)
 const RETIRED = (it: CmsItem) => String(it.page ?? "") === "footer" && String(it.block ?? "") === "social";
@@ -273,7 +288,7 @@ export default function CollectionList({ type }: { type: string }) {
         </div>
       </div>
 
-      {!pageFilter && PAGE_CHROME[type] && <PageChrome page={PAGE_CHROME[type]} />}
+      {!pageFilter && (PAGE_CHROME[type] ?? []).map((c) => <PageChrome key={c.page} page={c.page} title={c.title} subtitle={c.subtitle} anchor={c.anchor} />)}
 
       {type === "service-cards" && (
         <p className="rounded-xl bg-brand/5 px-4 py-2.5 text-xs leading-6 text-ink-muted ring-1 ring-brand/15">

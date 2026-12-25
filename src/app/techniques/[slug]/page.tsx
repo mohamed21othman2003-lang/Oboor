@@ -7,7 +7,8 @@ import { TECHNIQUES, getTechnique, type Technique } from "@/lib/techniquesData";
 import { distinctIcons, iconByKey } from "@/lib/areaIcon";
 import CtaSection from "@/components/CtaSection";
 import { loadSharedCta } from "@/lib/server/detailCta";
-import { fetchContent } from "@/lib/server/django";
+import { fetchContent, fetchSections } from "@/lib/server/django";
+import { packLabels, labeler } from "@/lib/labels";
 import { hl } from "@/lib/highlight";
 import { getLocale } from "@/i18n/locale";
 import { pick, type Locale } from "@/i18n/config";
@@ -22,6 +23,7 @@ type ApiTechnique = {
   slug: string;
   title_ar: string; title_en: string;
   badge_ar: string; badge_en: string;
+  heading_ar?: string; heading_en?: string; subheading?: string;
   about_ar: string[]; about_en: string[];
   targets_ar: string[]; targets_en: string[];
   offers_ar: string[]; offers_en: string[];
@@ -42,7 +44,8 @@ function isEmptyHelp(h: Partial<HelpSection> | undefined): boolean {
   return !h || Object.keys(h).length === 0;
 }
 
-// سطر لاتيني تحت عنوان التقنيات ذات الاسم العربي (حسب الشيت المعتمد)
+// سطر لاتيني احتياطي تحت عنوان التقنيات ذات الاسم العربي (حسب الشيت المعتمد) —
+// يُستخدم فقط إن لم يُكتب «السطر تحت العنوان الرئيسي» في محرّر التقنية.
 const TECH_LATIN_LINE: Record<string, string> = {
   "auditory-integration": "Auditory Integration Technology",
 };
@@ -60,6 +63,8 @@ function toTechnique(row: ApiTechnique, locale: Locale): Technique {
     targets: bi(en, row.targets_en, row.targets_ar),
     offers: bi(en, row.offers_en, row.offers_ar),
     offerIcons: row.offer_icons?.length ? row.offer_icons : undefined,
+    heading: (en ? row.heading_en : row.heading_ar)?.trim() || undefined,
+    subheading: row.subheading?.trim() || undefined,
     helpSection,
     ctaBadge: en ? (row.cta_badge_en || row.cta_badge_ar) : row.cta_badge_ar,
     ctaTitle: en ? (row.cta_title_en || row.cta_title_ar) : row.cta_title_ar,
@@ -88,7 +93,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const t = await loadTechnique(slug, locale);
   const suffix = pick(locale, "مركز عبور", "Oboor Center");
   const fallback = pick(locale, "تقنية تأهيلية", "Rehabilitation Technology");
-  return pageMeta(t ? `${t.title} | ${suffix}` : `${fallback} | ${suffix}`);
+  // وصف خاص بكل تقنية (أول فقرة من نبذتها) بدل وصف عام واحد لكل التقنيات
+  const desc = t?.about?.[0]?.trim();
+  return pageMeta(t ? `${t.title} | ${suffix}` : `${fallback} | ${suffix}`, desc ? (desc.length > 160 ? desc.slice(0, 157) + "…" : desc) : undefined, t?.image || undefined);
 }
 
 function Chev() {
@@ -102,7 +109,9 @@ export default async function TechniqueDetailPage({ params }: { params: Promise<
   if (!t) notFound();
   // قسم التواصل السفلي (CTA) الخاص بهذه التقنية — يُدار من محرّر التقنية نفسها (مستقل لكل تقنية)
   // الأولوية: CTA العنصر نفسه ← صف «technique-detail» المشترك في الـCMS ({name} = اسم العنصر) ← النص الثابت
-  const sharedCta = await loadSharedCta("technique-detail", locale, t.title);
+  const [sharedCta, detailSec] = await Promise.all([loadSharedCta("technique-detail", locale, t.title), fetchSections("technique-detail")]);
+  // عناوين أقسام صفحة التقنية المشتركة من لوحة التحكم — {name} = اسم التقنية، و**…** = الجزء الملوّن
+  const L = labeler(packLabels(detailSec, locale === "en"), locale === "en");
   const ctaTitleRaw = t.ctaTitle || sharedCta.title;
   const ctaTitle = ctaTitleRaw ? hl(ctaTitleRaw) : undefined;
   const ctaSub = t.ctaText || sharedCta.text || undefined;
@@ -146,16 +155,16 @@ export default async function TechniqueDetailPage({ params }: { params: Promise<
               {/* العنوان الرئيسي فقط حسب الشيت المعتمد: «تقنية <الاسم>» للأسماء اللاتينية،
                   والاسم العربي يُضاف تحته سطر لاتيني. باقي العناوين (ماذا يقدم…) تبقى بالاسم وحده. */}
               <h1 className="mt-4 text-4xl font-extrabold text-brand">
-                {locale !== "en" ? (!/[؀-ۿ]/.test(t.title) ? `تقنية ${t.title}` : t.title) : /technology$/i.test(t.title) ? t.title : `${t.title} Technology`}
+                {t.heading ? hl(t.heading) : locale !== "en" ? (!/[؀-ۿ]/.test(t.title) ? `تقنية ${t.title}` : t.title) : /technology$/i.test(t.title) ? t.title : `${t.title} Technology`}
               </h1>
-              {locale !== "en" && TECH_LATIN_LINE[t.slug] && /[؀-ۿ]/.test(t.title) && (
-                <p dir="ltr" className="mt-1 text-start text-base font-semibold text-ink-soft">{TECH_LATIN_LINE[t.slug]}</p>
+              {locale !== "en" && (t.subheading || (TECH_LATIN_LINE[t.slug] && /[؀-ۿ]/.test(t.title))) && (
+                <p dir="ltr" className="mt-1 text-start text-base font-semibold text-ink-soft">{t.subheading || TECH_LATIN_LINE[t.slug]}</p>
               )}
               <div className="mt-5 space-y-4">
                 {t.about.map((p, i) => <p key={i} className="text-sm leading-8 text-ink-muted">{p}</p>)}
               </div>
               {t.targets.length > 0 && <div className="mt-6">
-                <h2 className="mb-3 text-base font-bold text-ink">{pick(locale, "الفئات المستهدفة", "Target Groups")}</h2>
+                <h2 className="mb-3 text-base font-bold text-ink">{L("labels.targets", "الفئات المستهدفة", "Target Groups")}</h2>
                 <div className="flex flex-wrap gap-2">
                   {t.targets.map((tg) => (
                     <span key={tg} className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/5 px-4 py-2 text-xs font-medium text-brand-dark">
@@ -173,7 +182,7 @@ export default async function TechniqueDetailPage({ params }: { params: Promise<
       {/* Offers — يُخفى القسم لو مفيش عناصر */}
       {t.offers.length > 0 && <section className="bg-white py-16">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <h2 className="mb-10 text-center text-3xl font-extrabold text-ink">{pick(locale, "ماذا يقدم ", "What ")}<span className="text-brand">{t.title}</span>{pick(locale, "", " offers")}</h2>
+          <h2 className="mb-10 text-center text-3xl font-extrabold text-ink">{hl(L("labels.offers", "ماذا يقدم **{name}**", "What **{name}** offers", { name: t.title }))}</h2>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {t.offers.map((o, i) => (
               <div key={o} className="flex flex-col items-center gap-4 rounded-2xl bg-gradient-to-bl from-brand to-brand-deep p-7 text-center shadow-lg">

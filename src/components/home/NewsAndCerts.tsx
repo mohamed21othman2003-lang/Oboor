@@ -43,7 +43,7 @@ function NewsCard({ n, locale }: { n: NewsItem; locale: Locale }) {
   );
 }
 
-type Cert = { name: string; label: string; issuer?: string; issued?: string; expires?: string };
+type Cert = { name: string; label: string; issuer?: string; issued?: string; expires?: string; logo?: string };
 
 export default function NewsAndCerts({ locale, news: newsProp, certs: certsProp, chrome }: { locale: Locale; news?: NewsItem[]; certs?: Cert[]; chrome?: HomeChrome }) {
   const news = newsProp?.length ? newsProp : (locale === "en" ? NEWS_EN : NEWS);
@@ -160,17 +160,19 @@ export default function NewsAndCerts({ locale, news: newsProp, certs: certsProp,
               <h3 className="text-2xl font-extrabold text-white">{chrome?.["certs.heading"]?.title || pick(locale, "عبور، بالشهادات العالمية", "Oboor: Global Accreditation")}</h3>
               <p className="mt-1 text-sm text-white/70">{chrome?.["certs.heading"]?.text || pick(locale, "سجلٌ حافل بالاعتمادات، وتمكينٌ مبنيٌ على أعلى معايير الجودة.", "A proud record of accreditations and a commitment to empowerment built on the highest quality standards.")}</p>
             </div>
-            <Link href="/about" className="mt-1 inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-white/90 transition-colors hover:text-white">
-              {pick(locale, "عرض الكل", "View All")}
-              <svg className="dir-flip" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M15 6l-6 6 6 6" /></svg>
-            </Link>
           </div>
           <div className={`grid gap-4 ${certs.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
             {certs.map((c, i) => (
               <div key={i} className="flex flex-col items-center rounded-2xl bg-white/95 p-6 text-center">
-                <div className="flex h-14 w-14 flex-col items-center justify-center rounded-full border-2 border-brand text-[10px] font-bold leading-tight text-brand-deep">
-                  {c.name.split(" ").slice(0, 3).map((w, j) => <span key={j}>{w}</span>)}
-                </div>
+                {c.logo ? (
+                  // شعار الشهادة المرفوع من لوحة التحكم
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={c.logo} alt={c.name} className="h-14 w-14 rounded-full object-contain" />
+                ) : (
+                  <div className="flex h-14 w-14 flex-col items-center justify-center rounded-full border-2 border-brand text-[10px] font-bold leading-tight text-brand-deep">
+                    {c.name.split(" ").slice(0, 3).map((w, j) => <span key={j}>{w}</span>)}
+                  </div>
+                )}
                 <p className="mt-3 text-sm font-bold text-ink">{c.name}</p>
                 {c.label && <p className="text-[11px] text-ink-muted">{c.label}</p>}
                 {c.issuer && <p className="mt-2 text-[11px] text-ink-muted"><span className="font-semibold text-ink">{pick(locale, "الجهة المانحة:", "Issued by:")}</span> {c.issuer}</p>}

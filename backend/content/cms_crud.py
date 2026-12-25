@@ -58,26 +58,22 @@ HIDDEN_PER_MODEL = {
         # «عدد الأسئلة» يُحسب تلقائياً من عدد الأسئلة الفعلية ⇒ لا داعي لإدخاله يدوياً
         "questions_ar", "questions_en",
     },
-    Technique: {
-        # أيقونات العروض تُختار تلقائياً حسب نص كل عرض ⇒ لا داعي لإدخالها يدوياً
-        "offer_icons",
+    SectionItem: {
+        # بيانات عرض داخل اللوحة فقط (اسم العنصر وتسميات حقوله) — تُضبط من النظام ولا تُحرَّر
+        "admin",
     },
     Branch: {
         # «الحي» غير مستخدم في بيانات الفروع الفعلية (العنوان الكامل يكفي) ⇒ نخفيه من المحرّر
         "area_ar", "area_en",
-        # الإحداثيات (lat/lng) مكرّرة مع «رابط الموقع على الخريطة» الذي يغطّي الاتجاهات
-        # لكل الفروع؛ نخفيها لتفادي حقلين للموقع (تبقى في البيانات لمن رفعها سابقاً).
-        "lat", "lng",
-        # ساعات العمل والتقييمات فارغة في كل الفروع ولا تُستخدم ⇒ نخفيها لتقليل التشويش
-        # (تظل في الموديل وتظهر تلقائياً لو مُلئت مستقبلاً).
-        "hours_ar", "hours_en", "rating", "reviews_count",
+        # الإحداثيات (lat/lng) وساعات العمل صارت ظاهرة في المحرّر: الإحداثيات تحدّد مكان الفرع
+        # بدقة على خريطة «مراكزنا»، وساعات العمل تظهر في صفحة الفرع.
+        # التقييمات غير مستخدمة في أي صفحة ⇒ تبقى مخفية.
+        "rating", "reviews_count",
     },
     SiteSettings: {
         "site_name_ar", "site_name_en",  # غير مستخدم في أي صفحة
         "logo_path",                      # الموقع يقرأ logo_url من حقل اللوجو
-        "website",                        # غير مقروء في أي مكان
         "whatsapp_url",                   # السوشيال في الفوتر تُدار من أقسام الصفحات
-        "youtube_url", "snapchat_url",    # غير معروضة في صفحة التواصل
     },
 }
 
@@ -98,7 +94,11 @@ HELP = {
 
 
 def _serializer_for(Model):
-    Meta = type("Meta", (), {"model": Model, "fields": "__all__"})
+    meta = {"model": Model, "fields": "__all__"}
+    if Model is SectionItem:
+        # بيانات العرض داخل اللوحة تُضبط من النظام (ترحيلات البيانات) — للقراءة فقط عبر الـAPI
+        meta["read_only_fields"] = ["admin"]
+    Meta = type("Meta", (), meta)
     attrs = {"Meta": Meta}
     if Model is JobApplication:
         # لا نُخرج الرابط العام للسيرة الذاتية أبدًا (التخزين مغلق أمام العامة)،
@@ -142,7 +142,7 @@ def _schema(Model):
             "label": str(getattr(f, "verbose_name", name)),
             "type": _field_type(f),
             "required": required,
-            "advanced": name in ADVANCED,
+            "advanced": name in ADVANCED and not (Model is ServiceCard and name == "icon"),
             "help": str(f.help_text) if getattr(f, "help_text", "") else HELP.get(name, ""),
             "bilingual": name.endswith("_ar") or name.endswith("_en"),
             "lang": "ar" if name.endswith("_ar") else ("en" if name.endswith("_en") else None),

@@ -1,13 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMetaFor } from "@/lib/seo";
 import { getSpecialistStats, getJoinCards, getContactPrompt, getSpecialists, type Specialist } from "@/lib/specialistsData";
 import { getLocale } from "@/i18n/locale";
 import { pick, type Locale } from "@/i18n/config";
 import { fetchContent, fetchSections, getWhatsAppUrl } from "@/lib/server/django";
 import { loadBranches } from "@/lib/server/branches";
 import { hl } from "@/lib/highlight";
+import { labeler, lister, packLabels, packLists } from "@/lib/labels";
 import { CMS_ICONS } from "@/lib/cms/icons";
 import SpecialistsExplorer from "@/components/SpecialistsExplorer";
 import CtaSection from "@/components/CtaSection";
@@ -54,11 +55,11 @@ async function loadSpecialists(locale: Locale): Promise<Specialist[]> {
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
-  return pageMeta(
+  return pageMetaFor("specialists", 
     pick(
       locale,
-      "الأخصائيون | مركز عبور للرعاية والتأهيل",
-      "Specialists | Oboor Center for Care & Rehabilitation",
+      "روّادنا | مركز عبور للرعاية والتأهيل",
+      "Our Pioneers | Oboor Center for Care & Rehabilitation",
     ),
     pick(
       locale,
@@ -85,7 +86,9 @@ export default async function SpecialistsPage() {
     getWhatsAppUrl(),
   ]);
   // قسم «انضم إلى الفريق» من الـCMS (العنوان + الوصف + الصورة) مع fallback ثابت
-  const joinItem = sections?.join?.[0];
+  const joinItem = sections?.join?.find((r) => r.key === "visual") ?? sections?.join?.[0];
+  const L = labeler(packLabels(sections, en), en);
+  const LL = lister(packLists(sections, en), en);
   const joinImg = joinItem?.image || "/figma/specialists/team.jpg";
   const joinHeading = (en ? joinItem?.title_en || joinItem?.title_ar : joinItem?.title_ar) || "";
   const joinDesc = (en ? joinItem?.text_en || joinItem?.text_ar : joinItem?.text_ar) || "";
@@ -99,8 +102,9 @@ export default async function SpecialistsPage() {
   const ctaBadge = ctaRow ? (en ? ctaRow.tagline_en || ctaRow.tagline_ar : ctaRow.tagline_ar) || undefined : undefined;
 
   // القائمة الكاملة لتخصصات وفروع عبور (تظهر في الفلتر حتى قبل إضافة كل الأخصائيين)
-  const specialtyOptions = pick(
-    locale,
+  // (تُعدَّل من اللوحة: «روّادنا» ← قائمة التخصصات في الفلتر؛ ويُضاف إليها تلقائيًا أي تخصص فعلي لأخصائي)
+  const specialtyOptions = LL(
+    "filter.specialties",
     ["علاج وظيفي", "تخاطب وتواصل", "تعديل سلوك", "علاج طبيعي", "تربية خاصة", "تكامل حسي", "تأهيل النطق واللغة", "علم النفس التربوي"],
     ["Occupational Therapy", "Speech & Communication", "Behavior Modification", "Physical Therapy", "Special Education", "Sensory Integration", "Speech & Language Rehab", "Educational Psychology"],
   );
@@ -192,7 +196,7 @@ export default async function SpecialistsPage() {
       <section className="bg-white py-14">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <div className="mb-10 flex items-center justify-between gap-4">
-            <h2 className="shrink-0 text-2xl font-extrabold text-ink sm:text-3xl">{pick(locale, "روّادنا", "Our Pioneers")}</h2>
+            <h2 className="shrink-0 text-2xl font-extrabold text-ink sm:text-3xl">{L("grid.heading", "روّادنا", "Our Pioneers")}</h2>
             <span className="h-px flex-1 bg-line" />
           </div>
 
@@ -219,7 +223,7 @@ export default async function SpecialistsPage() {
             </p>
             <Link href="/careers" className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3.5 text-base font-bold text-white transition-colors hover:bg-brand-dark">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6M22 11h-6" /></svg>
-              {pick(locale, "قدّم الآن", "Apply Now")}
+              {L("join.apply_btn", "قدّم الآن", "Apply Now")}
             </Link>
           </div>
 

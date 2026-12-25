@@ -3,6 +3,7 @@ import { pageMeta } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { ALL_BRANCHES, getBranch, BRANCH_FEATURES, BRANCH_FEATURES_EN, SHOW_BRANCH_MANAGER } from "@/lib/branchesData";
 import { loadBranch } from "@/lib/server/branches";
+import { fetchContent } from "@/lib/server/django";
 import { getLocale } from "@/i18n/locale";
 import { pick } from "@/i18n/config";
 import { CONTACT } from "@/lib/site";
@@ -15,7 +16,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const locale = await getLocale();
-  const b = getBranch(slug, locale);
+  const b = (await loadBranch(slug, locale)) ?? getBranch(slug, locale);
   const suffix = pick(locale, "مركز عبور", "Oboor Center");
   return pageMeta(b ? `${pick(locale, "بروفايل", "Profile")} — ${b.name}` : suffix);
 }
@@ -23,8 +24,18 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function BranchProfilePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const locale = await getLocale();
-  const b = (await loadBranch(slug, locale)) ?? getBranch(slug, locale);
+  const [loaded, site] = await Promise.all([
+    loadBranch(slug, locale),
+    fetchContent<{ email?: string; phone_unified?: string; website?: string }>("site"),
+  ]);
+  const b = loaded ?? getBranch(slug, locale);
   if (!b) notFound();
+  // بيانات التواصل العامة من «إعدادات الموقع» في اللوحة (مع fallback ثابت)
+  const contact = {
+    email: site?.email?.trim() || CONTACT.email,
+    unified: site?.phone_unified?.trim() || CONTACT.unified,
+    website: (site?.website?.trim() || CONTACT.website).replace(/^https?:\/\//, "").replace(/\/$/, ""),
+  };
 
   const rows = [
     { label: pick(locale, "المدينة", "City"), value: b.city },
@@ -34,11 +45,12 @@ export default async function BranchProfilePage({ params }: { params: Promise<{ 
     { label: pick(locale, "مدير الفرع", "Branch Manager"), value: SHOW_BRANCH_MANAGER ? b.manager || "" : "" },
     { label: pick(locale, "رقم الهاتف", "Phone"), value: b.phone },
     { label: pick(locale, "رقم المساء", "Evening Phone"), value: b.phoneEvening || "" },
-    { label: pick(locale, "البريد الإلكتروني", "Email"), value: b.email || CONTACT.email },
+    { label: pick(locale, "البريد الإلكتروني", "Email"), value: b.email || contact.email },
     { label: pick(locale, "ساعات العمل", "Working Hours"), value: b.hours },
   ].filter((r) => r.value);
 
-  const features = locale === "en" ? BRANCH_FEATURES_EN : BRANCH_FEATURES;
+  // «ما يميّز الفرع» — نفس بطاقات صفحة الفرع (من محرّر الفرع) مع fallback ثابت
+  const features = b.distinctions?.length ? b.distinctions : locale === "en" ? BRANCH_FEATURES_EN : BRANCH_FEATURES;
 
   // محتوى ملف الفرع — خاص بهذا الفرع (يتحكّم فيه من لوحة الفرع) مع fallback ثابت
   const highlights = b.profileStats?.length
@@ -175,9 +187,9 @@ export default async function BranchProfilePage({ params }: { params: Promise<{ 
         <section className="mt-8 break-inside-avoid rounded-xl bg-surface p-5">
           <h2 className="mb-3 text-lg font-bold text-brand-deep">{pick(locale, "خذ الخطوة لعبور", "Take the First Step to Oboor")}</h2>
           <div className="grid grid-cols-2 gap-y-2 text-sm text-ink">
-            <p><span className="font-semibold text-ink-soft">{pick(locale, "الهاتف الموحّد: ", "Unified line: ")}</span>{CONTACT.unified}</p>
-            <p><span className="font-semibold text-ink-soft">{pick(locale, "البريد: ", "Email: ")}</span>{CONTACT.email}</p>
-            <p><span className="font-semibold text-ink-soft">{pick(locale, "الموقع: ", "Website: ")}</span>{CONTACT.website}</p>
+            <p><span className="font-semibold text-ink-soft">{pick(locale, "الهاتف الموحّد: ", "Unified line: ")}</span>{contact.unified}</p>
+            <p><span className="font-semibold text-ink-soft">{pick(locale, "البريد: ", "Email: ")}</span>{contact.email}</p>
+            <p><span className="font-semibold text-ink-soft">{pick(locale, "الموقع: ", "Website: ")}</span>{contact.website}</p>
             <p><span className="font-semibold text-ink-soft">{pick(locale, "العنوان: ", "Address: ")}</span>{b.address}</p>
           </div>
         </section>

@@ -17,13 +17,14 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const locale = await getLocale();
-  const b = getBranch(slug, locale);
+  // من اللوحة أولًا (يشمل فروع «المهارات» الجديدة) ثم البيانات الثابتة
+  const b = (await loadBranch(slug, locale)) ?? getBranch(slug, locale);
   const suffix = pick(locale, "مركز عبور", "Oboor Center");
   const fallback = pick(locale, "تفاصيل الفرع", "Branch Details");
   return pageMeta(b ? `${b.name} | ${suffix}` : `${fallback} | ${suffix}`);
 }
 
-function branchServices(locale: Locale): Program[] {
+function branchServices(locale: Locale, regions: string[]): Program[] {
   return [
     {
       badge: pick(locale, "خدمة", "Service"),
@@ -35,7 +36,7 @@ function branchServices(locale: Locale): Program[] {
         pick(locale, "تمارين تقوية وتوازن", "Strengthening and balance exercises"),
         pick(locale, "استخدام المعدات العلاجية الحديثة", "Use of modern therapy equipment"),
       ],
-      regions: [pick(locale, "الرياض", "Riyadh"), pick(locale, "جدة", "Jeddah"), pick(locale, "الشرقية", "Eastern Province")],
+      regions,
     },
     {
       badge: pick(locale, "خدمة", "Service"),
@@ -47,7 +48,7 @@ function branchServices(locale: Locale): Program[] {
         pick(locale, "التواصل مع الجهات الداعمة", "Coordination with support organizations"),
         pick(locale, "ورش توعية للأسر", "Awareness workshops for families"),
       ],
-      regions: [pick(locale, "الرياض", "Riyadh"), pick(locale, "جدة", "Jeddah"), pick(locale, "الشرقية", "Eastern Province")],
+      regions,
     },
     {
       badge: pick(locale, "خدمة", "Service"),
@@ -59,7 +60,7 @@ function branchServices(locale: Locale): Program[] {
         pick(locale, "العلاج السلوكي المعرفي", "Cognitive behavioral therapy"),
         pick(locale, "إرشاد الأسرة وتقديم الدعم النفسي", "Family counseling and psychological support"),
       ],
-      regions: [pick(locale, "الرياض", "Riyadh"), pick(locale, "جدة", "Jeddah"), pick(locale, "الشرقية", "Eastern Province")],
+      regions,
     },
   ];
 }
@@ -79,6 +80,9 @@ export default async function BranchDetailPage({ params }: { params: Promise<{ s
     ? b.distinctions
     : (en ? BRANCH_FEATURES_EN : BRANCH_FEATURES);
 
+  // موقع الخدمة في الكروت = مدينة هذا الفرع نفسه (كانت ثابتة «الرياض · جدة · الشرقية» لكل الفروع)
+  const branchRegions = [b.city || b.region].filter(Boolean);
+
   // كروت خدمات الفرع — خاصة بهذا الفرع (يتحكّم فيها من لوحة الفرع) مع fallback ثابت
   const BRANCH_SERVICES: Program[] = b.serviceCards?.length
     ? b.serviceCards.map((c) => ({
@@ -87,9 +91,9 @@ export default async function BranchDetailPage({ params }: { params: Promise<{ s
         title: c.title,
         desc: c.desc,
         features: c.features ?? [],
-        regions: [pick(locale, "الرياض", "Riyadh"), pick(locale, "جدة", "Jeddah"), pick(locale, "الشرقية", "Eastern Province")],
+        regions: branchRegions,
       }))
-    : branchServices(locale);
+    : branchServices(locale, branchRegions);
 
   const info = [
     { icon: <PhoneIcon />, label: pick(locale, "رقم الهاتف", "Phone Number"), value: b.phone, href: b.phone ? `tel:${b.phone}` : undefined },

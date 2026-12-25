@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMetaFor } from "@/lib/seo";
 import ContactForm from "@/components/ContactForm";
 import BranchesMapSection from "@/components/BranchesMapSection";
 import { loadBranches } from "@/lib/server/branches";
@@ -14,6 +14,7 @@ import { SocialIcon } from "@/components/Footer";
 import { pick, type Locale } from "@/i18n/config";
 import { hl } from "@/lib/highlight";
 import { CMS_ICONS } from "@/lib/cms/icons";
+import { packLabels, type Labels } from "@/lib/labels";
 
 // النصوص القابلة للتحرير من الـCMS (page=contact) — تُبنى في ContactPage وتُمرَّر للأقسام.
 type ContactCopy = {
@@ -26,6 +27,8 @@ type ContactCopy = {
   feat3Title: string; feat3Note: string; feat3Icon: string;
   mapTitle: string; mapSub: string;
   socialTitle: string; socialSub: string;
+  unifiedCta: string; customerCta: string; emailCta: string;
+  formLabels: Labels;
 };
 
 // إعدادات الموقع من الـCMS (بيانات التواصل + روابط السوشيال)
@@ -33,7 +36,7 @@ type SiteInfo = { email: string; phone_unified: string; phone_customer: string; 
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
-  return pageMeta(
+  return pageMetaFor("contact", 
     pick(locale, "خذ الخطوة لعبور | مركز عبور", "Take the First Step to Oboor | Oboor Center"),
     pick(
       locale,
@@ -105,9 +108,9 @@ function ContactCards({ locale, site, c }: { locale: Locale; site: SiteInfo | nu
       <h2 className="mb-8 text-center text-2xl font-bold text-ink">{c.infoMain}</h2>
       <div className="grid gap-6 md:grid-cols-3">
         {/* الترتيب حسب الشيت المعتمد: الرقم الموحد ← خدمة العملاء ← البريد الإلكتروني */}
-        <InfoCard icon={phone} title={c.unifiedTitle} note={c.unifiedNote} value={unified} cta={pick(locale, "اتصل الآن", "Call Now")} href={`tel:${unified}`} />
-        <InfoCard icon={headset} title={c.customerTitle} note={c.customerNote} value={customer} cta={pick(locale, "اتصل الآن", "Call Now")} href={`tel:${customer}`} />
-        <InfoCard icon={mail} title={c.emailTitle} note={c.emailNote} value={email} cta={pick(locale, "تواصل الآن", "Contact Us")} href={`mailto:${email}`} />
+        <InfoCard icon={phone} title={c.unifiedTitle} note={c.unifiedNote} value={unified} cta={c.unifiedCta} href={`tel:${unified}`} />
+        <InfoCard icon={headset} title={c.customerTitle} note={c.customerNote} value={customer} cta={c.customerCta} href={`tel:${customer}`} />
+        <InfoCard icon={mail} title={c.emailTitle} note={c.emailNote} value={email} cta={c.emailCta} href={`mailto:${email}`} />
       </div>
     </section>
   );
@@ -149,7 +152,7 @@ function FormSection({ locale, branches, c }: { locale: Locale; branches: Select
         <p className="mb-6 text-center text-sm text-ink-muted">{c.formNote}</p>
 
         <div className="mx-auto max-w-3xl">
-          <ContactForm locale={locale} branches={branches} />
+          <ContactForm locale={locale} branches={branches} labels={c.formLabels} />
         </div>
       </div>
     </section>
@@ -190,9 +193,10 @@ function SocialLink({ label, href, children }: { label: string; href: string; ch
   );
 }
 
-function SocialSection({ site, c }: { locale: Locale; site: SiteInfo | null; c: ContactCopy }) {
-  // نفس مصدر الفوتر («إعدادات الموقع»): كل منصة ليها رابط تظهر (حتى يوتيوب وسناب لو اتملوا)
-  const links = socialLinks(site, true, { order: ["instagram", "tiktok", "x", "youtube", "snapchat"] });
+function SocialSection({ locale, site, c }: { locale: Locale; site: SiteInfo | null; c: ContactCopy }) {
+  // نفس مصدر الفوتر («إعدادات الموقع»): كل منصة لها رابط تظهر (يوتيوب وسناب شات ولينكدإن إن مُلئت)،
+  // وأسماء المنصات بلغة الصفحة.
+  const links = socialLinks(site, locale === "en", { order: ["instagram", "tiktok", "x", "youtube", "snapchat", "linkedin"] });
   return (
     <section className="relative overflow-hidden bg-gradient-to-bl from-brand to-brand-deep">
       <div className="mx-auto max-w-7xl px-4 py-16 text-center sm:px-6 lg:px-8">
@@ -230,6 +234,10 @@ export default async function ContactPage() {
     return (r ? (en ? r.text_en || r.text_ar : r.text_ar) : "") || fb;
   };
   const I = (block: string, key: string, fb: string) => find(block, key)?.icon || fb;
+  const G = (block: string, key: string, fb: string) => {
+    const r = find(block, key);
+    return (r ? (en ? r.tagline_en || r.tagline_ar : r.tagline_ar) : "")?.trim() || fb;
+  };
   const c: ContactCopy = {
     heroBadge: T("hero", "badge", pick(locale, "معًا نُمهّد لهم الطريق، ليعبروا بأمان", "Together, We Pave the Way for Their Safe Journey")),
     heroHeading: T("hero", "heading", pick(locale, "خذ الخطوة **لعبور**", "Take the First Step **to Oboor**")),
@@ -257,6 +265,12 @@ export default async function ContactPage() {
     mapTitle: T("map", "main", pick(locale, "مراكزنا", "Our Branches")),
     mapSub: B("map", "main", pick(locale, "اضغط على الخريطة أو اختر الفرع من القائمة لعرض تفاصيله.", "Click the map or pick a branch from the list to view its details.")),
     socialTitle: T("social", "main", pick(locale, "تابعنا", "Follow Us")),
+    // نص زر كل بطاقة تواصل (حقل «نص الزر» في عنصر البطاقة باللوحة)
+    unifiedCta: G("info", "unified", pick(locale, "اتصل الآن", "Call Now")),
+    customerCta: G("info", "customer", pick(locale, "اتصل الآن", "Call Now")),
+    emailCta: G("info", "email", pick(locale, "تواصل الآن", "Contact Us")),
+    // نصوص نموذج التواصل (أسماء الحقول، الخيارات، رسائل النجاح والخطأ)
+    formLabels: packLabels(sections, en),
     socialSub: B("social", "main", pick(locale, "تواصل مع خدمة العملاء وسنساعدك في اختيار الفرع الأنسب لطفلك", "Contact customer service and we'll help you choose the best branch for your child.")),
   };
 

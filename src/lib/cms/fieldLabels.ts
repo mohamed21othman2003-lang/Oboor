@@ -72,6 +72,17 @@ const BASE: Record<string, string> = {
   count: "Count",
   number: "Number",
   stats: "Statistics",
+  // حقول أُضيفت مع نقل نصوص الواجهة للوحة
+  subheading: "Line under the main heading",
+  show_on_about: "Shown in “About the branches” on the About page",
+  linkedin_url: "LinkedIn link",
+  youtube_url: "YouTube link",
+  snapchat_url: "Snapchat link",
+  x_url: "X (Twitter) link",
+  instagram_url: "Instagram link",
+  tiktok_url: "TikTok link",
+  website: "Website",
+  offer_icons: "Offer icons",
 };
 
 const SUFFIX: Record<string, string> = { ar: " (Arabic)", en: " (English)" };
