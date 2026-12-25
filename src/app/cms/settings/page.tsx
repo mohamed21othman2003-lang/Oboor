@@ -24,12 +24,12 @@ export default function SettingsPage() {
   return (
     <div className="space-y-5">
       <CollectionEditor type="site" id={id} />
-      {/* نصوص مشتركة تظهر في كل الصفحات (أزرار شريط التواصل السفلي + صفحة «غير موجودة») */}
+      {/* نصوص مشتركة تظهر في كل الصفحات (أزرار شريط التواصل السفلي) */}
       <PageChrome
         page="site"
         anchor="site-texts"
         title={["نصوص مشتركة في كل الصفحات", "Texts shared by all pages"]}
-        subtitle={["أزرار شريط التواصل أسفل الصفحات، وصفحة «الصفحة غير موجودة»", "The bottom contact bar buttons, and the “Page not found” page"]}
+        subtitle={["أزرار شريط التواصل أسفل الصفحات", "The bottom contact bar buttons"]}
       />
     </div>
   );

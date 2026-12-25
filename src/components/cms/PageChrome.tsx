@@ -40,7 +40,11 @@ const HIDDEN_BLOCKS = new Set([
   "branches.journey", "branches.accreditations",
   // تفاصيل «القصة المميّزة» صارت تُدار داخل كل قصة نجاح على حدة
   "success.highlights",
+  // صفحة «غير موجودة» (404): أُخفيت من اللوحة، وتبقى نصوصها الحالية تعمل في الموقع
+  "site.notfound",
 ]);
+// أقسام تُخفى من محرّر كل الصفحات: «عنوان الصفحة ووصفها في محركات البحث» (تبقى قيمها الحالية تعمل في الموقع)
+const HIDDEN_ALL_PAGES = new Set(["seo"]);
 // صفحات تقرأ الرقم الإنجليزي للإحصائية من data_en.value (يظهر له حقل «الرقم بالإنجليزي»)
 const EN_VALUE_PAGES = new Set(["assessment", "specialists", "success"]);
 // بيانات عرض العنصر داخل اللوحة (من النظام): الاسم الودّي، نوعه، حقوله، تسميات حقوله، ملاحظة
@@ -567,7 +571,7 @@ export default function PageChrome({ page, title, subtitle, anchor = "page-conte
   const blocks: { block: string; items: CmsItem[] }[] = [];
   for (const it of items) {
     const b = String(it.block ?? "");
-    if (HIDDEN_BLOCKS.has(`${page}.${b}`)) continue; // بلوك انتقل تحكّمه لمكان آخر
+    if (HIDDEN_BLOCKS.has(`${page}.${b}`) || HIDDEN_ALL_PAGES.has(b)) continue; // بلوك انتقل تحكّمه لمكان آخر أو أُخفي من اللوحة
     let g = blocks.find((x) => x.block === b);
     if (!g) { g = { block: b, items: [] }; blocks.push(g); }
     g.items.push(it);

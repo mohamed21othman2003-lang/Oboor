@@ -73,7 +73,11 @@ const DEDICATED_PAGES = new Set(["about", "careers", "home", "success", "special
   "gallery", "site", "program-detail", "service-detail", "technique-detail"]);
 // صفوف اتلغى استخدامها في الموقع ⇒ مش بتظهر في الـCMS عشان محدش يعدّل حاجة ملهاش أثر
 // روابط السوشيال في الفوتر بقت من «إعدادات الموقع» (نفس مصدر قسم «تابعنا»)
-const RETIRED = (it: CmsItem) => String(it.page ?? "") === "footer" && String(it.block ?? "") === "social";
+// وأقسام أُخفيت من اللوحة مع بقاء قيمها الحالية في الموقع: «عنوان الصفحة ووصفها في محركات البحث» وصفحة «غير موجودة»
+const RETIRED = (it: CmsItem) => {
+  const page = String(it.page ?? ""), block = String(it.block ?? "");
+  return (page === "footer" && block === "social") || block === "seo" || (page === "site" && block === "notfound");
+};
 
 export default function CollectionList({ type }: { type: string }) {
   const router = useRouter();
