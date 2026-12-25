@@ -178,7 +178,8 @@ export default function CollectionEditor({ type, id }: { type: string; id: strin
       if (groupField && f.name === groupField) continue;
       // أخفِ الحقول التقنية الاختيارية الفارغة (icon/value/color/href) لتقليل التشويش
       // (بطاقات البرامج/الخدمات/التقنيات: الرابط هو اللي بيربط البطاقة بصفحتها ⇒ لازم يظهر حتى للبطاقة الجديدة)
-      if (HIDE_IF_EMPTY.has(f.name) && isEmpty(baseline[f.name]) && !(type === "service-cards" && f.name === "href")) continue;
+      // (والأيقونة كذلك: كل البطاقات تبدأ بلا أيقونة، فلو أُخفيت فارغةً لما أمكن اختيارها أبدًا)
+      if (HIDE_IF_EMPTY.has(f.name) && isEmpty(baseline[f.name]) && !(type === "service-cards" && (f.name === "href" || f.name === "icon"))) continue;
       // أقسام الصفحات: المسار النصّي يُدار عبر الرافع؛ والرافع يظهر فقط للأقسام التي بها صورة
       if (type === "sections") {
         if (f.name === "image") continue;
