@@ -180,6 +180,10 @@ export default function CollectionEditor({ type, id }: { type: string; id: strin
       // (بطاقات البرامج/الخدمات/التقنيات: الرابط هو اللي بيربط البطاقة بصفحتها ⇒ لازم يظهر حتى للبطاقة الجديدة)
       // (والأيقونة كذلك: كل البطاقات تبدأ بلا أيقونة، فلو أُخفيت فارغةً لما أمكن اختيارها أبدًا)
       if (HIDE_IF_EMPTY.has(f.name) && isEmpty(baseline[f.name]) && !(type === "service-cards" && (f.name === "href" || f.name === "icon"))) continue;
+      // حقول اختيارية خاصة بنوع المحتوى: تُخفى إن كانت فارغة في هذا العنصر (عربي وإنجليزي معًا)،
+      // وتظهر فقط في العنصر الذي فيه قيمة فعلية ظاهرة على الموقع حتى تبقى قابلة للتعديل
+      if (HIDE_EMPTY_BASES[type]?.has(f.base) && isEmpty(baseline[f.name])
+          && (!f.bilingual || (isEmpty(baseline[`${f.base}_ar`]) && isEmpty(baseline[`${f.base}_en`])))) continue;
       // أقسام الصفحات: المسار النصّي يُدار عبر الرافع؛ والرافع يظهر فقط للأقسام التي بها صورة
       if (type === "sections") {
         if (f.name === "image") continue;
@@ -783,6 +787,19 @@ const LIVE_PREVIEW_TYPES = new Set(["news", "programs", "services", "techniques"
 // تظهر فقط في البرامج التي تستخدمها فعلاً على الصفحة، وتختفي في غيرها.
 // حقول تقنية تُخفى تماماً عند الفراغ (لا معنى لإضافتها يدوياً)
 const HIDE_IF_EMPTY = new Set(["icon", "value", "color", "href", "data_ar", "data_en"]);
+// حقول اختيارية تُخفى عند فراغها في العنصر نفسه — ملؤها غير مطلوب، وظهورها فارغةً يربك المستخدم
+// (عند الفراغ يعرض الموقع نصًا تلقائيًا/افتراضيًا أو لا يعرض شيئًا). تظهر فقط حيث توجد قيمة فعلية.
+const HIDE_EMPTY_BASES: Record<string, Set<string>> = {
+  // العنوان الرئيسي يُبنى من اسم التقنية، وقسم «كيف تساعد التقنية» وقسم التواصل الخاص اختياريان
+  techniques: new Set(["heading", "subheading", "help_section", "cta_badge", "cta_title", "cta_text"]),
+  // قسم التواصل السفلي الخاص بكل برنامج/خدمة (عند الفراغ يُستخدم القسم المشترك)
+  programs: new Set(["cta_badge", "cta_title", "cta_text"]),
+  services: new Set(["cta_badge", "cta_title", "cta_text"]),
+  // وجهة زر شريحة الواجهة (عند الفراغ يذهب إلى صفحة البرامج)
+  hero: new Set(["cta_href"]),
+  // شارة المدة ومدة العلاج في قصص النجاح (عند الفراغ لا تظهران في الموقع)
+  success: new Set(["duration_label", "meta_duration"]),
+};
 // حقول محتوى اختيارية: تُطوى إلى زر «+ إضافة» صغير داخل قسمها عند الفراغ — تبقى متاحة
 // للإضافة من مكانها الصحيح دون أن تزحم المحرّر بحقل فارغ.
 const COLLAPSIBLE_BASES = new Set([

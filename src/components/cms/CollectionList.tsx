@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { listCollection, deleteItem, reorderCollection, typeLabel, addLabelFor, type CmsItem } from "@/lib/cms/api";
 import { useCmsLang } from "@/lib/cms/i18n";
 import { groupLabel } from "@/lib/cms/groupLabels";
-import PageChrome from "@/components/cms/PageChrome";
+import PageChrome, { isHiddenSectionRow } from "@/components/cms/PageChrome";
 
 // أنواع المحتوى التي لصفحتها «رأس صفحة» قابل للتعديل من نفس القائمة (نوع ← مفتاح الصفحة)
 // محرّرات «محتوى وعناوين الصفحة» المعروضة أعلى كل قائمة (قد تكون أكثر من صفحة: صفحة القائمة + العناوين المشتركة لصفحات التفاصيل)
@@ -73,10 +73,10 @@ const DEDICATED_PAGES = new Set(["about", "careers", "home", "success", "special
   "gallery", "site", "program-detail", "service-detail", "technique-detail"]);
 // صفوف اتلغى استخدامها في الموقع ⇒ مش بتظهر في الـCMS عشان محدش يعدّل حاجة ملهاش أثر
 // روابط السوشيال في الفوتر بقت من «إعدادات الموقع» (نفس مصدر قسم «تابعنا»)
-// وأقسام أُخفيت من اللوحة مع بقاء قيمها الحالية في الموقع: «عنوان الصفحة ووصفها في محركات البحث» وصفحة «غير موجودة»
+// والصفوف المخفية من محرّر الصفحة نفسه (SEO، صفحة «غير موجودة»، رسائل التنبيه…) — مع بقاء قيمها في الموقع
 const RETIRED = (it: CmsItem) => {
   const page = String(it.page ?? ""), block = String(it.block ?? "");
-  return (page === "footer" && block === "social") || block === "seo" || (page === "site" && block === "notfound");
+  return (page === "footer" && block === "social") || isHiddenSectionRow(page, block, String(it.key ?? ""));
 };
 
 export default function CollectionList({ type }: { type: string }) {

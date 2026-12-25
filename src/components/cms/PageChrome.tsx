@@ -42,9 +42,24 @@ const HIDDEN_BLOCKS = new Set([
   "success.highlights",
   // صفحة «غير موجودة» (404): أُخفيت من اللوحة، وتبقى نصوصها الحالية تعمل في الموقع
   "site.notfound",
+  // تنبيهات معالج التقييم (رسائل الخطأ عند نقص البيانات) تبقى ثابتة من النظام
+  "assessment.wizard_messages",
 ]);
 // أقسام تُخفى من محرّر كل الصفحات: «عنوان الصفحة ووصفها في محركات البحث» (تبقى قيمها الحالية تعمل في الموقع)
 const HIDDEN_ALL_PAGES = new Set(["seo"]);
+// عناصر مفردة تُخفى من محرّر الصفحة (تبقى قيمها الحالية تعمل في الموقع):
+// عناوين فيها {name} تربك المحرّر، وتلميح تصفية الفروع، ونص المشاركة مع الفرع
+const HIDDEN_ITEMS = new Set([
+  "program-detail.labels.about", "technique-detail.labels.offers",
+  "assessment.wizard_form.region_hint", "assessment.wizard_result.share_branch",
+]);
+// رسائل النماذج: تبقى رسالة النجاح وزر «طلب جديد» فقط، أما رسائل التنبيه والخطأ و«جارٍ الإرسال» فثابتة من النظام
+const FORM_MESSAGES_KEEP = new Set(["success", "again"]);
+const isHiddenItem = (page: string, block: string, key: string) =>
+  HIDDEN_ITEMS.has(`${page}.${block}.${key}`) || (block === "form_messages" && !FORM_MESSAGES_KEEP.has(key));
+// صف «أقسام الصفحات» مخفي من اللوحة؟ (يُستخدم أيضًا في قائمة «أقسام الصفحات» العامة)
+export const isHiddenSectionRow = (page: string, block: string, key: string) =>
+  HIDDEN_BLOCKS.has(`${page}.${block}`) || HIDDEN_ALL_PAGES.has(block) || isHiddenItem(page, block, key);
 // صفحات تقرأ الرقم الإنجليزي للإحصائية من data_en.value (يظهر له حقل «الرقم بالإنجليزي»)
 const EN_VALUE_PAGES = new Set(["assessment", "specialists", "success"]);
 // بيانات عرض العنصر داخل اللوحة (من النظام): الاسم الودّي، نوعه، حقوله، تسميات حقوله، ملاحظة
@@ -147,7 +162,7 @@ const BLOCK_LABELS: Record<string, string> = {
   form_intro: "نموذج التقديم: العنوان",
   form_sections: "النموذج: العنوان ومجموعات الحقول",
   form_fields: "النموذج: الحقول والأزرار",
-  form_messages: "النموذج: رسائل النجاح والتنبيهات",
+  form_messages: "النموذج: رسالة نجاح الإرسال",
   wizard: "معالج التقييم: الخطوات والبطاقات والأزرار",
   wizard_form: "معالج التقييم: خطوة البيانات",
   wizard_messages: "معالج التقييم: التنبيهات",
@@ -207,7 +222,7 @@ const BLOCK_LABELS_EN: Record<string, string> = {
   form_intro: "Application form: heading",
   form_sections: "Form: heading and field groups",
   form_fields: "Form: fields and buttons",
-  form_messages: "Form: success and alert messages",
+  form_messages: "Form: success message",
   wizard: "Assessment wizard: steps, cards and buttons",
   wizard_form: "Assessment wizard: details step",
   wizard_messages: "Assessment wizard: alerts",
@@ -571,7 +586,7 @@ export default function PageChrome({ page, title, subtitle, anchor = "page-conte
   const blocks: { block: string; items: CmsItem[] }[] = [];
   for (const it of items) {
     const b = String(it.block ?? "");
-    if (HIDDEN_BLOCKS.has(`${page}.${b}`) || HIDDEN_ALL_PAGES.has(b)) continue; // بلوك انتقل تحكّمه لمكان آخر أو أُخفي من اللوحة
+    if (isHiddenSectionRow(page, b, String(it.key ?? ""))) continue; // بلوك/عنصر انتقل تحكّمه لمكان آخر أو أُخفي من اللوحة
     let g = blocks.find((x) => x.block === b);
     if (!g) { g = { block: b, items: [] }; blocks.push(g); }
     g.items.push(it);
