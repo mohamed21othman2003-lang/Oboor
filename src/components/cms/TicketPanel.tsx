@@ -4,6 +4,7 @@
 // مدة الإغلاق، الرد على العميل، الملاحظات الداخلية، وسجل كل الإجراءات باسم الموظف.
 import { useEffect, useState } from "react";
 import CustomSelect from "@/components/ui/Select";
+import AutoGrowTextarea from "@/components/cms/AutoGrowTextarea";
 import { useCmsLang } from "@/lib/cms/i18n";
 import {
   getTicket, ticketAction, statusLabel, categoryLabel, durationText, STATUS_META, REPLY_SLA_HOURS, roleShort,
@@ -186,15 +187,15 @@ export default function TicketPanel({
               <button key={k} type="button" onClick={() => setTab(k)} className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${tab === k ? "bg-[#0F6C73] text-white" : "bg-surface text-ink-soft hover:text-ink"}`}>{l}</button>
             ))}
           </div>
-          <textarea
+          <AutoGrowTextarea
             value={text}
-            onChange={(e) => setText(e.target.value)}
-            rows={3}
+            onChange={setText}
+            minRows={3}
             maxLength={2000}
             placeholder={tab === "note"
               ? t("ملاحظة تظهر للفريق فقط (مثال: تم التواصل وطلب الاتصال بعد العصر)…", "A note only the team sees…")
               : t(`اكتب ردك على ${customerName || "العميل"}…`, `Write your reply to ${customerName || "the customer"}…`)}
-            className="w-full resize-y rounded-lg border border-line bg-surface/40 px-3 py-2 text-sm text-ink outline-none focus:border-[#1FA6A8] focus:bg-white"
+            className="w-full rounded-lg border border-line bg-surface/40 px-3 py-2 text-sm text-ink outline-none focus:border-[#1FA6A8] focus:bg-white"
           />
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {tab === "reply" && <div className="w-[230px]"><CustomSelect value={channel} onChange={setChannel} options={channelOpts} placeholder="" /></div>}

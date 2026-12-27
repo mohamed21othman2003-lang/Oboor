@@ -1,7 +1,7 @@
 "use client";
 
 import { SHOW_BRANCH_MANAGER, HAS_PRIVACY_PAGE, SHOW_BRANCH_STORIES } from "@/lib/flags";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -17,6 +17,7 @@ import { GroupPreview } from "@/components/cms/SectionPreview";
 import { isVideo } from "@/lib/media";
 import { fieldLabelEn } from "@/lib/cms/fieldLabels";
 import CustomSelect from "@/components/ui/Select";
+import AutoGrowTextarea from "@/components/cms/AutoGrowTextarea";
 import { lockScroll } from "@/lib/scrollLock";
 // تحميل مكوّن قصّ الصورة عند الحاجة فقط (يقلّل حجم باندل المحرّر)
 const ImageCropModal = dynamic(() => import("@/components/cms/ImageCropModal"), { ssr: false });
@@ -593,24 +594,9 @@ function Label({ f, badge }: { f: FieldSchema; badge?: string }) {
 const INPUT = "w-full rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-ink outline-none transition-colors focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/20";
 
 // منطقة نص تكبر تلقائياً لتعرض كامل المحتوى (بدل قصّ النص في سطر واحد)
+// (تُعاد مطابقة الارتفاع أيضاً عند فتح قسم مطوي أو تغيير عرض الخانة)
 function AutoTextarea({ value, onChange, dir, className, minRows = 1 }: { value: string; onChange: (v: string) => void; dir?: string; className?: string; minRows?: number }) {
-  const ref = useRef<HTMLTextAreaElement>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
-  }, [value]);
-  return (
-    <textarea
-      ref={ref}
-      rows={minRows}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      dir={dir}
-      className={`${className ?? INPUT} resize-none overflow-hidden`}
-    />
-  );
+  return <AutoGrowTextarea value={value} onChange={onChange} dir={dir} minRows={minRows} className={className ?? INPUT} />;
 }
 
 const isSimpleArray = (v: unknown): v is (string | number)[] =>

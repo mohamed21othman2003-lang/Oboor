@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getMe, updateAccountEmail, changeAccountPassword, getEmailSettings, saveEmailSettings, sendTestEmail, type EmailSettings } from "@/lib/cms/api";
 import { useCmsLang } from "@/lib/cms/i18n";
+import AutoGrowTextarea from "@/components/cms/AutoGrowTextarea";
 import { useCmsUser } from "@/lib/cms/perms";
 
 // أيقونة عامة
@@ -357,7 +358,7 @@ export default function AccountPage() {
               </Field>
               <div className="sm:col-span-2">
                 <Field label={t("إيميلات التنبيه بالطلبات الجديدة — اختياري", "New-request alert emails — optional")}>
-                  <input dir="ltr" value={smtp.notify_emails || ""} onChange={(e) => setSmtpField("notify_emails", e.target.value)} placeholder="name@hdc.com.sa, name2@hdc.com.sa" className={INP} />
+                  <AutoGrowTextarea dir="ltr" value={smtp.notify_emails || ""} onChange={(v) => setSmtpField("notify_emails", v)} placeholder="name@hdc.com.sa, name2@hdc.com.sa" className={INP} />
                   <p className="mt-1.5 text-xs text-ink-soft">{t("البريد الرسمي لفريق التقنية أو خدمة العملاء: تصله رسالة تنبيه بالرقم المرجعي لكل رسالة أو شكوى أو طلب تسجيل جديد (دون بيانات العميل). لإضافة أكثر من بريد افصل بينها بفاصلة.", "Your team's official email: gets an alert with the reference of every new message, complaint or registration (no customer details). Several emails? Separate them with commas.")}{" "}
                     <Link href="/cms/guide#smtp-notify" target="_blank" rel="noopener" className="font-bold text-[#0F6C73] underline decoration-[#1FA6A8]/40 underline-offset-2 transition-colors hover:text-[#1FA6A8]">{t("متى تصل التنبيهات؟", "When do alerts arrive?")}</Link>
                   </p>

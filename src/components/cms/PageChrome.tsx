@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -8,6 +8,7 @@ import { listCollection, updateItem, createItem, deleteItem, uploadField, type C
 import { useCmsLang } from "@/lib/cms/i18n";
 import { CMS_ICONS, ICON_LABELS } from "@/lib/cms/icons";
 import { BlockPreview, type PItem } from "@/components/cms/SectionPreview";
+import AutoGrowTextarea from "@/components/cms/AutoGrowTextarea";
 // الحقول التي يحفظها المحرّر (تُجمع لكل عنصر عند «حفظ كل التغييرات»)
 const SAVE_FIELDS = ["title_ar", "title_en", "text_ar", "text_en", "tagline_ar", "tagline_en",
   "badge1_label_ar", "badge1_label_en", "badge1_value_ar", "badge1_value_en",
@@ -394,11 +395,6 @@ const ITEM_NOTES_EN: Record<string, string> = {
 // ملاحظة تعريفية لكل قسم (المفتاح = «الصفحة.البلوك») — توضّح أين يظهر المحتوى على الموقع
 // حتى لا يتوه المستخدم. previewPath = رابط الصفحة التي يظهر فيها فعلاً (لزر معاينة).
 const BLOCK_NOTES: Record<string, { ar: string; en: string; previewPath?: string; previewLabel_ar?: string; previewLabel_en?: string }> = {
-  "contact.info": {
-    ar: "هذه البطاقات تتحكّم في العناوين والوصف فقط. أمّا البريد الإلكتروني وأرقام الهاتف نفسها فتُدار من «إعدادات الموقع».",
-    en: "These cards control only the titles and descriptions. The actual email and phone numbers are managed in “Site Settings”.",
-    previewPath: "/cms/settings", previewLabel_ar: "افتح إعدادات الموقع", previewLabel_en: "Open Site Settings",
-  },
   "branches.features": {
     ar: "قسم «بيئتنا، أمان وتمكين» أسفل صفحة مراكزنا.",
     en: "The “Our Environment” section at the bottom of the Branches page.",
@@ -414,6 +410,67 @@ const BLOCK_NOTES: Record<string, { ar: string; en: string; previewPath?: string
   },
 };
 
+// أقسام يُعرض فيها محتوى يُدار من مكان آخر في اللوحة (القسم هنا يتحكّم في عنوانه ونصوصه فقط).
+// يظهر داخل القسم شرح قصير + زر «عدّل من هنا» يفتح مكان التعديل مباشرةً.
+type EditLink = { href: string; ar: string; en: string };
+const BRANCHES_LINK: EditLink = { href: "/cms/content/branches", ar: "مراكزنا", en: "Our Centers" };
+const SITE_CTA_LINK: EditLink = { href: "/cms/settings#block-cta_buttons", ar: "إعدادات الموقع", en: "Site Settings" };
+const CTA_SHARED = {
+  ar: "أزرار الشريط المشتركة بين الصفحات (مثل «تواصل عبر الواتساب») تُعدَّل من «إعدادات الموقع».",
+  en: "The bar buttons shared across pages (such as “Contact via WhatsApp”) are edited in “Site Settings”.",
+  links: [SITE_CTA_LINK],
+};
+const SHARED_FROM: Record<string, { ar: string; en: string; links: EditLink[] }> = {
+  "home.hero": { ar: "الصور والعناوين المتحركة أعلى الصفحة تُدار من «شرائح الهيرو».", en: "The rotating images and headings at the top are managed in “Hero Slides”.", links: [{ href: "/cms/content/hero", ar: "شرائح الهيرو", en: "Hero Slides" }] },
+  "home.smart_search": { ar: "بطاقات البرامج والخدمات والتقنيات في هذا القسم تُدار من «بطاقات البحث الذكي».", en: "The program, service and technique cards in this section are managed in “Smart Search Cards”.", links: [{ href: "/cms/content/service-cards", ar: "بطاقات البحث الذكي", en: "Smart Search Cards" }] },
+  "home.stats": { ar: "الأرقام نفسها تُدار من «الأرقام والإحصائيات».", en: "The numbers themselves are managed in “Numbers & Statistics”.", links: [{ href: "/cms/content/stats", ar: "الأرقام والإحصائيات", en: "Numbers & Statistics" }] },
+  "home.why_us": { ar: "بطاقات المميزات تُدار من «لماذا عبور؟ (المميزات)».", en: "The feature cards are managed in “Why Oboor? (Features)”.", links: [{ href: "/cms/content/features", ar: "لماذا عبور؟", en: "Why Oboor?" }] },
+  "home.success": { ar: "القصص نفسها تُدار من «أبطال عبور (قصص النجاح)».", en: "The stories themselves are managed in “Oboor’s Champions (Success Stories)”.", links: [{ href: "/cms/content/success", ar: "أبطال عبور", en: "Oboor’s Champions" }] },
+  "home.gallery": { ar: "الصور نفسها تُدار من «المعرض».", en: "The images themselves are managed in “Gallery”.", links: [{ href: "/cms/content/gallery", ar: "المعرض", en: "Gallery" }] },
+  "home.news": { ar: "الأخبار نفسها تُدار من «إعلامنا».", en: "The news items themselves are managed in “Media”.", links: [{ href: "/cms/content/news", ar: "إعلامنا", en: "Media" }] },
+  "about.specialists": { ar: "بطاقات الأخصائيين في هذا القسم هي أول ٣ أخصائيين في «رُوّادنا»، وتُعدَّل من هناك.", en: "The specialist cards in this section are the first 3 specialists in “Our Pioneers”, and are edited there.", links: [{ href: "/cms/content/specialists", ar: "رُوّادنا", en: "Our Pioneers" }] },
+  "about.branches": { ar: "الفروع المعروضة في البطاقات تُختار من «مراكزنا».", en: "The branches shown in the cards are chosen in “Our Centers”.", links: [BRANCHES_LINK] },
+  "programs.tabs": { ar: "بطاقات كل تبويب (الوصف والمميزات والفئة) تُدار من «بطاقات البحث الذكي».", en: "Each tab’s cards (description, features, category) are managed in “Smart Search Cards”.", links: [{ href: "/cms/content/service-cards", ar: "بطاقات البحث الذكي", en: "Smart Search Cards" }] },
+  "contact.info": { ar: "هذه البطاقات تتحكّم في العناوين والوصف فقط. أمّا البريد الإلكتروني وأرقام الهاتف نفسها فتُدار من «إعدادات الموقع».", en: "These cards control only the titles and descriptions. The actual email and phone numbers are managed in “Site Settings”.", links: [{ href: "/cms/settings#field-email", ar: "إعدادات الموقع", en: "Site Settings" }] },
+  "contact.map": { ar: "الفروع على الخريطة تُؤخذ من «مراكزنا».", en: "The branches on the map come from “Our Centers”.", links: [BRANCHES_LINK] },
+  "contact.social": { ar: "روابط حسابات التواصل الاجتماعي تُدار من «إعدادات الموقع».", en: "The social media links are managed in “Site Settings”.", links: [{ href: "/cms/settings#field-x_url", ar: "إعدادات الموقع", en: "Site Settings" }] },
+  ...Object.fromEntries(["branches", "programs", "specialists", "success", "program-detail", "service-detail", "technique-detail"].map((p) => [`${p}.cta`, CTA_SHARED])),
+};
+// عناصر بعينها (الصفحة.القسم.المفتاح) قائمتها أو بياناتها تُؤخذ من مكان آخر
+const ITEM_FROM: Record<string, EditLink[]> = {
+  "admission.form_fields.branch": [BRANCHES_LINK],
+  "contact.form_fields.branch": [BRANCHES_LINK],
+  "careers.form_fields.branch": [BRANCHES_LINK],
+  "assessment.wizard_form.region": [BRANCHES_LINK],
+  "admission.form_fields.service": [
+    { href: "/cms/content/programs", ar: "البرامج", en: "Programs" },
+    { href: "/cms/content/services", ar: "الخدمات العيادية", en: "Clinical Services" },
+    { href: "/cms/content/techniques", ar: "التقنيات", en: "Techniques" },
+  ],
+  "assessment.wizard.start": [{ href: "/cms/content/assessment-cards", ar: "بطاقات التقييم", en: "Assessment Cards" }],
+};
+// تصحيح ملاحظات محفوظة صارت غير دقيقة بعد تبسيط اللوحة
+const NOTE_OVERRIDE: Record<string, [string, string]> = {
+  "technique-detail.labels.targets": ["هذه العناوين مشتركة لكل صفحات التقنيات.", "These headings are shared by all technology pages."],
+};
+
+// زر «عدّل من هنا»: يفتح مكان التعديل في تبويب جديد حتى لا تضيع أي تعديلات غير محفوظة هنا
+function EditHere({ links, en }: { links: EditLink[]; en: boolean }) {
+  const many = links.length > 1;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      {many && <span className="text-[11px] font-semibold text-ink-soft">{en ? "Edit in:" : "عدّل من:"}</span>}
+      {links.map((l) => (
+        <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" data-edit-here={l.href}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-brand-dark">
+          {many ? (en ? l.en : l.ar) : (en ? "Edit here" : "عدّل من هنا")}
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3" /></svg>
+        </a>
+      ))}
+    </div>
+  );
+}
+
 const INPUT = "w-full rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-ink outline-none transition-colors focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/20";
 
 function resolveSrc(s: string): string {
@@ -422,19 +479,9 @@ function resolveSrc(s: string): string {
   return "/" + s.replace(/^\/+/, "");
 }
 
-// نص متعدّد الأسطر يتمدّد تلقائياً ليظهر كل المحتوى بلا تمرير داخلي
+// كل خانات النص تتمدّد تلقائياً مع الكلام ليظهر المحتوى كاملاً بلا تمرير داخلي
 function AutoTextarea({ value, onChange, dir, placeholder }: { value: string; onChange: (v: string) => void; dir?: string; placeholder?: string }) {
-  const ref = useRef<HTMLTextAreaElement>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
-  }, [value]);
-  return (
-    <textarea ref={ref} value={value} onChange={(e) => onChange(e.target.value)} dir={dir} rows={1} placeholder={placeholder}
-      className={INPUT + " resize-none overflow-hidden"} />
-  );
+  return <AutoGrowTextarea value={value} onChange={onChange} dir={dir} placeholder={placeholder} className={INPUT} />;
 }
 
 // عناصر يُعرض نصّها كفقرات منفصلة (حقل لكل فقرة) بدل صندوق واحد
@@ -645,6 +692,18 @@ export default function PageChrome({ page, title, subtitle, anchor = "page-conte
               </button>
               {isOpen && (
               <div className="space-y-3 border-t border-line p-3">
+                {SHARED_FROM[`${page}.${g.block}`] && (() => {
+                  const sf = SHARED_FROM[`${page}.${g.block}`];
+                  return (
+                    <div data-shared-from={`${page}.${g.block}`} className="rounded-lg border border-brand/30 bg-brand/5 px-3 py-2.5 text-xs leading-5 text-ink">
+                      <p className="flex items-start gap-1.5">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 shrink-0 text-brand"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></svg>
+                        <span>{en ? sf.en : sf.ar}</span>
+                      </p>
+                      <EditHere links={sf.links} en={en} />
+                    </div>
+                  );
+                })()}
                 {BLOCK_NOTES[`${page}.${g.block}`] && (() => {
                   const bn = BLOCK_NOTES[`${page}.${g.block}`];
                   return (
@@ -703,7 +762,17 @@ export default function PageChrome({ page, title, subtitle, anchor = "page-conte
                     <div key={it.id} className="rounded-xl border border-line bg-surface/40 p-3">
                       <p className="mb-2 text-xs font-bold text-ink">{(adm.label ? (en ? adm.label[1] || adm.label[0] : adm.label[0]) : "") || (en ? ITEM_LABELS_EN[key] : ITEM_LABELS[key]) || ITEM_LABELS[key] || String(it.title_ar || it.key || "")}</p>
                       {ITEM_NOTES[key] && <p className="mb-2 rounded-lg bg-brand/5 px-3 py-2 text-[11px] leading-5 text-ink-soft">ℹ️ {(en ? ITEM_NOTES_EN[key] : ITEM_NOTES[key]) || ITEM_NOTES[key]}</p>}
-                      {adm.note && <p className="mb-2 rounded-lg bg-brand/5 px-3 py-2 text-[11px] leading-5 text-ink-soft">ℹ️ {en ? adm.note[1] || adm.note[0] : adm.note[0]}</p>}
+                      {(() => {
+                        const note = NOTE_OVERRIDE[`${page}.${key}`] ?? adm.note;
+                        const from = ITEM_FROM[`${page}.${key}`];
+                        if (!note && !from) return null;
+                        return (
+                          <div className="mb-2 rounded-lg bg-brand/5 px-3 py-2 text-[11px] leading-5 text-ink-soft">
+                            {note && <p>ℹ️ {en ? note[1] || note[0] : note[0]}</p>}
+                            {from && <EditHere links={from} en={en} />}
+                          </div>
+                        );
+                      })()}
                       {hiddenCerts.has(it.id) && <p className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-800">⚠️ {t("هذه الشهادة مكرّرة أو بدون اسم، لذلك لا تظهر على الموقع. غيّرها لشهادة مختلفة أو احذفها.", "This certificate is a duplicate or has no name, so it isn't shown on the site. Change it to a different certificate or delete it.")}</p>}
                       <div className="space-y-2">
                         {(() => {
@@ -726,8 +795,8 @@ export default function PageChrome({ page, title, subtitle, anchor = "page-conte
                           <div>
                             <p className="mb-1 text-xs font-semibold text-ink-soft">{certItem ? t("الجهة المانحة", "Issuing body") : admLabel("tagline") || (en ? FIELD_LABELS_EN[key]?.tagline : FIELD_LABELS[key]?.tagline) || t("الترويسة الصغيرة (فوق العنوان)", "Eyebrow (above title)")}</p>
                             <div className="grid gap-2 sm:grid-cols-2">
-                              <input value={val(it, "tagline_ar")} onChange={(e) => setVal(it.id, "tagline_ar", e.target.value)} className={INPUT} placeholder={t("عربي", "Arabic")} />
-                              <input value={val(it, "tagline_en")} onChange={(e) => setVal(it.id, "tagline_en", e.target.value)} dir="ltr" className={INPUT} placeholder="English" />
+                              <AutoTextarea value={val(it, "tagline_ar")} onChange={(v) => setVal(it.id, "tagline_ar", v)} placeholder={t("عربي", "Arabic")} />
+                              <AutoTextarea value={val(it, "tagline_en")} onChange={(v) => setVal(it.id, "tagline_en", v)} dir="ltr" placeholder="English" />
                             </div>
                           </div>
                         )}
@@ -735,8 +804,8 @@ export default function PageChrome({ page, title, subtitle, anchor = "page-conte
                           <div>
                             <p className="mb-1 text-xs font-semibold text-ink-soft">{certItem ? t("اسم الشهادة", "Certificate name") : admLabel("title") || (en ? FIELD_LABELS_EN[key]?.title : FIELD_LABELS[key]?.title) || t("العنوان", "Title")}</p>
                             <div className="grid gap-2 sm:grid-cols-2">
-                              <input value={val(it, "title_ar")} onChange={(e) => setVal(it.id, "title_ar", e.target.value)} className={INPUT} placeholder={t("عربي", "Arabic")} />
-                              <input value={val(it, "title_en")} onChange={(e) => setVal(it.id, "title_en", e.target.value)} dir="ltr" className={INPUT} placeholder="English" />
+                              <AutoTextarea value={val(it, "title_ar")} onChange={(v) => setVal(it.id, "title_ar", v)} placeholder={t("عربي", "Arabic")} />
+                              <AutoTextarea value={val(it, "title_en")} onChange={(v) => setVal(it.id, "title_en", v)} dir="ltr" placeholder="English" />
                             </div>
                           </div>
                         )}
@@ -805,8 +874,8 @@ export default function PageChrome({ page, title, subtitle, anchor = "page-conte
                               <div key={b} className="mb-2 last:mb-0">
                                 <p className="mb-1 text-[11px] font-semibold text-ink-soft">{lbl}</p>
                                 <div className="grid gap-1.5 sm:grid-cols-2">
-                                  <input value={val(it, `${b}_value_ar`)} onChange={(e) => setVal(it.id, `${b}_value_ar`, e.target.value)} className={INPUT} placeholder={t("مثال: ١٤٤٦هـ أو مارس ٢٠٢٥", "Arabic, e.g. March 2025")} />
-                                  <input value={val(it, `${b}_value_en`)} onChange={(e) => setVal(it.id, `${b}_value_en`, e.target.value)} dir="ltr" className={INPUT} placeholder="English, e.g. March 2025" />
+                                  <AutoTextarea value={val(it, `${b}_value_ar`)} onChange={(v) => setVal(it.id, `${b}_value_ar`, v)} placeholder={t("مثال: ١٤٤٦هـ أو مارس ٢٠٢٥", "Arabic, e.g. March 2025")} />
+                                  <AutoTextarea value={val(it, `${b}_value_en`)} onChange={(v) => setVal(it.id, `${b}_value_en`, v)} dir="ltr" placeholder="English, e.g. March 2025" />
                                 </div>
                               </div>
                             ))}
@@ -820,10 +889,10 @@ export default function PageChrome({ page, title, subtitle, anchor = "page-conte
                               <div key={n} className="mb-2 last:mb-0">
                                 <p className="mb-1 text-[11px] font-semibold text-ink-soft">{t(n === 1 ? "الشارة الأولى" : "الشارة الثانية", `Badge ${n}`)}</p>
                                 <div className="grid gap-1.5 sm:grid-cols-2">
-                                  <input value={val(it, `badge${n}_label_ar`)} onChange={(e) => setVal(it.id, `badge${n}_label_ar`, e.target.value)} className={INPUT} placeholder={t("العنوان الصغير (عربي)", "Label (Arabic)")} />
-                                  <input value={val(it, `badge${n}_label_en`)} onChange={(e) => setVal(it.id, `badge${n}_label_en`, e.target.value)} dir="ltr" className={INPUT} placeholder={t("العنوان الصغير (إنجليزي)", "Label (English)")} />
-                                  <input value={val(it, `badge${n}_value_ar`)} onChange={(e) => setVal(it.id, `badge${n}_value_ar`, e.target.value)} className={INPUT} placeholder={t("النص الكبير (عربي)", "Value (Arabic)")} />
-                                  <input value={val(it, `badge${n}_value_en`)} onChange={(e) => setVal(it.id, `badge${n}_value_en`, e.target.value)} dir="ltr" className={INPUT} placeholder={t("النص الكبير (إنجليزي)", "Value (English)")} />
+                                  <AutoTextarea value={val(it, `badge${n}_label_ar`)} onChange={(v) => setVal(it.id, `badge${n}_label_ar`, v)} placeholder={t("العنوان الصغير (عربي)", "Label (Arabic)")} />
+                                  <AutoTextarea value={val(it, `badge${n}_label_en`)} onChange={(v) => setVal(it.id, `badge${n}_label_en`, v)} dir="ltr" placeholder={t("العنوان الصغير (إنجليزي)", "Label (English)")} />
+                                  <AutoTextarea value={val(it, `badge${n}_value_ar`)} onChange={(v) => setVal(it.id, `badge${n}_value_ar`, v)} placeholder={t("النص الكبير (عربي)", "Value (Arabic)")} />
+                                  <AutoTextarea value={val(it, `badge${n}_value_en`)} onChange={(v) => setVal(it.id, `badge${n}_value_en`, v)} dir="ltr" placeholder={t("النص الكبير (إنجليزي)", "Value (English)")} />
                                 </div>
                               </div>
                             ))}
