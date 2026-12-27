@@ -506,7 +506,8 @@ export default function CollectionEditor({ type, id }: { type: string; id: strin
               {showPreview ? (
                 <div className="lg:grid lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:gap-8 lg:items-start">
                   <div className="space-y-7">{g.rows.map(anchoredRow)}</div>
-                  <div className="mt-6 lg:mt-0 lg:sticky lg:top-4">
+                  {/* المعاينة تلتصق أسفل شريط اللوحة العلوي (لا تحته) وتبقى كاملة الظهور؛ الأطول من الشاشة يُمرَّر داخليًا */}
+                  <div className="mt-6 lg:mt-0 lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-100px)] lg:overflow-y-auto">
                     <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-soft">{t("كما يظهر في الموقع", "As shown on the site")}</p>
                     <GroupPreview type={type} bases={g.bases} values={values} lang={lang} />
                   </div>
